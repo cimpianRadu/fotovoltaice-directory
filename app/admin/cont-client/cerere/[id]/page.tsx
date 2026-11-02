@@ -33,7 +33,7 @@ export default async function AdminClientViewPage({ params }: Props) {
         </Link>
       </div>
       <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 sm:p-8">
-        <AccountLeadView data={data} demo />
+        <AccountLeadView data={data} demo adminFiles />
       </div>
     </div>
   );

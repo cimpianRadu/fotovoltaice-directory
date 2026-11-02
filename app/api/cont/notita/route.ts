@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getClaims } from '@/lib/sheets';
+import { getClaimsForLeadView } from '@/lib/sheets';
 import { addFirmNote, deleteFirmNote, leadForViewer, shownClaims } from '@/lib/client-account';
 import { NOTE_MAX } from '@/lib/client-account-shared';
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const access = await leadForViewer(leadId);
   if (!access) return NextResponse.json({ error: 'Intrați în cont ca să continuați.' }, { status: 401 });
   try {
-    const claim = shownClaims(await getClaims(), leadId).find((c) => c.timestamp === claimTs);
+    const claim = shownClaims(await getClaimsForLeadView(access.lead), leadId).find((c) => c.timestamp === claimTs);
     if (!claim) return NextResponse.json({ error: 'Firma nu mai apare la cererea dumneavoastră.' }, { status: 404 });
     const result = await addFirmNote({ lead: access.lead, claim, nota });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 409 });

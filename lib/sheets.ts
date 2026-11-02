@@ -1176,6 +1176,16 @@ export async function getClaimsForAccount(email: string): Promise<LeadClaim[]> {
   return [...claims, ...proba];
 }
 
+/**
+ * Revendicările pe care le vede clientul unei cereri. Rândurile de probă apar doar
+ * la cererile de test (`isTestLead`): un client real nu le vede niciodată.
+ */
+export async function getClaimsForLeadView(lead: Pick<NewLead, 'email'>): Promise<LeadClaim[]> {
+  if (!isTestLead(lead)) return getClaims();
+  const [claims, proba] = await Promise.all([getClaims(), getProbaClaims()]);
+  return [...claims, ...proba];
+}
+
 async function createSheetTab(title: string) {
   const auth = getAuth();
   const sheets = google.sheets({ version: 'v4', auth });

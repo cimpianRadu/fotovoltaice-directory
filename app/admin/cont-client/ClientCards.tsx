@@ -13,6 +13,7 @@ const when = (iso: string) =>
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
 
 const EMAIL_KINDS: Record<string, string> = {
+  nota: 'Firma a primit pe email mesajul lui despre ofertă',
   confirmare: 'I-am trimis emailul de confirmare, cu linkul spre pagină',
   preluare: 'I-am trimis emailul „firma X a preluat cererea”',
   oferta: 'I-am trimis emailul cu oferta unei firme',
@@ -46,6 +47,8 @@ function sentence(e: ClientCardEvent): string {
       return 'A cerut ștergerea datelor';
     case 'oferta_deschisa':
       return 'A deschis o ofertă';
+    case 'nota_oferta':
+      return `I-a scris lui ${String(p.firma ?? 'o firmă')} despre ofertă: „${String(p.nota ?? '')}”`;
     case 'email_trimis':
       return EMAIL_KINDS[String(p.kind)] ?? 'I-am trimis un email';
     default:

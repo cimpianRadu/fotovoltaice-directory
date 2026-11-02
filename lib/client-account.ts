@@ -14,6 +14,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from './db';
 import {
   getClaims,
+  getClaimsForLeadView,
   getCountyAlertPrefs,
   getDeactivatedEmailsForAlerts,
   getFirmEmailLinksForAlerts,
@@ -305,7 +306,7 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
   const summary = leadSummaryFor(lead);
   const companies = getCompanies();
   const [claims, reports, notes, clicks, sends, bump, offers] = await Promise.all([
-    getClaims(),
+    getClaimsForLeadView(lead),
     firmReports(lead.timestamp),
     firmNotes(lead.timestamp),
     getLeadClickStats([lead.timestamp]),
@@ -581,7 +582,7 @@ export async function closeFromAccount(lead: NewLead, req: CloseRequest): Promis
   const at = new Date().toISOString();
   await recordClientEvent(lead.timestamp, 'inchisa', { kind: req.kind });
   if (req.kind === 'aleasa') {
-    const claims = req.claimTs ? deliveredClaims(await getClaims(), lead.timestamp) : [];
+    const claims = req.claimTs ? deliveredClaims(await getClaimsForLeadView(lead), lead.timestamp) : [];
     const ours = claims.find((c) => c.timestamp === req.claimTs);
     const name = ours ? firmDisplayName(ours.numeFirma) : (req.firma || '').trim().slice(0, 120);
     await recordClientResponse(lead.timestamp, 'aleasa', at);

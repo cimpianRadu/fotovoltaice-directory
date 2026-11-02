@@ -182,6 +182,24 @@ export function offerOpenedFirmEmail(o: {
   };
 }
 
+export function offerNoteFirmEmail(o: {
+  firmName: string;
+  judet: string;
+  descriere: string;
+  nota: string;
+}): { subject: string; html: string } {
+  const body =
+    p(`Bună ziua, ${escapeHtml(o.firmName)},`) +
+    p(`Clientul din județul ${escapeHtml(o.judet)} v-a scris despre oferta pentru ${escapeHtml(o.descriere)}:`) +
+    p(`„${escapeHtml(o.nota).replace(/\n/g, '<br>')}”`) +
+    p('Vă poate ajuta când îl sunați. Detaliile cererii sunt în portal:') +
+    button(`${PORTAL_BASE_URL}/portal`, 'Deschideți portalul');
+  return {
+    subject: `Clientul din ${o.judet} v-a scris despre ofertă`,
+    html: emailFrame(body, 'Primiți acest mesaj pentru că ați trimis o ofertă prin portalul instalatori-fotovoltaice.ro.'),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Trimiterea
 
@@ -237,6 +255,23 @@ export async function sendLoginCodeEmail(email: string, code: string) {
   if (!clientEmailsLive()) return { ok: false, reason: 'oprit' };
   const { subject, html } = loginCodeEmail(code, await accountLink(email));
   return sendEmail({ to: email, subject, html, replyTo: REPLY_TO });
+}
+
+/** Către firmă, o dată pe mesaj, doar în fereastra de lucru (altfel îl trimite cronul). */
+export async function sendOfferNoteToFirm(
+  leadId: string,
+  noteId: number,
+  to: string,
+  o: Parameters<typeof offerNoteFirmEmail>[0],
+) {
+  if (!clientEmailsLive() || !inMessagingWindow()) return { ok: false, reason: 'în afara ferestrei' };
+  const kind = `nota:${noteId}`;
+  if (!(await claimSlot(leadId, kind))) return { ok: false, reason: 'deja trimis' };
+  const { subject, html } = offerNoteFirmEmail(o);
+  const res = await sendEmail({ to, subject, html, replyTo: REPLY_TO });
+  if (!res.ok) await releaseSlot(leadId, kind);
+  else await recordClientEvent(leadId, 'email_trimis', { kind: 'nota' });
+  return res;
 }
 
 /** Către firmă, o singură dată pe ofertă, doar în fereastra de lucru (altfel îl trimite cronul). */

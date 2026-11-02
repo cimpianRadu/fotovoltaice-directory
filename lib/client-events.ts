@@ -22,6 +22,7 @@ export const CLIENT_EVENTS = [
   'inchisa',
   'stergere',
   'oferta_deschisa',
+  'nota_oferta',
   // emailurile plecate
   'email_trimis',
 ] as const;

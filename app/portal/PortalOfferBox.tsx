@@ -96,6 +96,21 @@ export default function PortalOfferBox({
               ) : (
                 <span className="text-gray-500">Clientul n-a deschis-o încă. Primești email când o deschide.</span>
               )}
+              {o.notes.length > 0 && (
+                <div className="mt-2 rounded-md border border-amber-200 bg-white px-3 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                    Clientul ți-a scris despre ofertă
+                  </p>
+                  <ul className="mt-1 space-y-1.5">
+                    {o.notes.map((n) => (
+                      <li key={n.id} className="text-gray-900">
+                        <span className="mr-2 text-xs text-gray-400">{dayTime(n.at)}</span>
+                        <span className="whitespace-pre-line break-words">{n.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           ))}
         </ul>

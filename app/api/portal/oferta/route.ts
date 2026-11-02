@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       mesaj,
     });
     if (claim.firmStatus !== 'ofertat' && claim.firmStatus !== 'castigat') {
-      await setClaimFirmStatus(claim.timestamp, leadId, 'ofertat');
+      await setClaimFirmStatus(claim.timestamp, leadId, 'ofertat', claim.proba);
     }
 
     after(async () => {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
         const lead = await getFullLeadById(leadId);
         if (!lead) return;
         await sendOfferEmail(lead, id, firmName);
-        await sendEmail({
+        if (!claim.proba) await sendEmail({
           to: 'contact@instalatori-fotovoltaice.ro',
           subject: `[Ofertă prin platformă] ${lead.judet}: ${firmName}${valoare ? `, ${valoare.toLocaleString('ro-RO')} lei fără TVA` : ''}`,
           html: `<p>${escapeHtml(firmName)} a urcat o ofertă pentru ${escapeHtml(describeLead(lead))} (${escapeHtml(lead.judet)}), cererea ${escapeHtml(leadId)}: ${files.length} fișiere${putere ? `, ${putere} kW` : ''}.</p>${mesaj ? `<p>Mesaj: „${escapeHtml(mesaj)}”</p>` : ''}`,

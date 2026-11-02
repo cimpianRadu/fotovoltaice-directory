@@ -24,6 +24,8 @@ export interface PortalOffer {
   createdAt: string;
   files: { name: string; size: number }[];
   clientOpenedAt: string | null;
+  /** Ce a scris clientul despre oferta asta. */
+  notes: { id: number; text: string; at: string }[];
 }
 
 export interface PortalClaim {

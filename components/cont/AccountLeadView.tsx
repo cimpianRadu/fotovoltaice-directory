@@ -215,18 +215,132 @@ const DOT: Record<HistoryItem['kind'], string> = {
   renuntare: 'bg-red-500',
 };
 
+/**
+ * Mesajul clientului despre o ofertă (Radu, 2 nov 2026: „așa ar ști când sună, cum să
+ * se poziționeze”). Spre deosebire de notițele de mai jos, îl vede firma care a trimis
+ * oferta, în portal și pe email. Nu e chat: firma nu răspunde aici, îl sună.
+ */
+function OfferNotes({
+  leadId,
+  offer,
+  demo,
+  canWrite,
+}: {
+  leadId: string;
+  offer: AccountFirm['offers'][number];
+  demo: boolean;
+  canWrite: boolean;
+}) {
+  const [notes, setNotes] = useState<AccountNote[]>(offer.notes);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function add() {
+    const nota = draft.trim();
+    if (!nota) return;
+    if (demo) {
+      setNotes((n) => [...n, { id: -Date.now(), text: nota, at: new Date().toISOString() }]);
+      setDraft('');
+      setMsg(DEMO_NOTE);
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const json = await postJson('/api/cont/oferta-nota', { leadId, offerId: offer.id, nota });
+      setNotes((n) => [...n, json.note as AccountNote]);
+      setDraft('');
+      setMsg('Am trimis mesajul firmei.');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: number) {
+    if (!window.confirm('Ștergeți mesajul? Dacă firma l-a primit deja pe email, îl are în continuare.')) return;
+    if (!demo) {
+      try {
+        const res = await fetch('/api/cont/oferta-nota', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ leadId, id }),
+        });
+        if (!res.ok) throw new Error('Nu am putut șterge mesajul. Încercați din nou.');
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : String(err));
+        return;
+      }
+    }
+    setNotes((n) => n.filter((x) => x.id !== id));
+  }
+
+  if (!canWrite && !notes.length) return null;
+
+  return (
+    <div className="mt-3 border-t border-amber-200 pt-3">
+      {notes.length > 0 && (
+        <ul className="mb-3 space-y-2">
+          {notes.map((n) => (
+            <li key={n.id} className="rounded-lg border border-amber-200 bg-white px-3 py-2">
+              <p className="text-xs font-medium text-gray-500">Mesajul dumneavoastră către firmă · {dayTime(n.at)}</p>
+              <p className="mt-0.5 whitespace-pre-line break-words text-gray-800">{n.text}</p>
+              {canWrite && (
+                <button
+                  type="button"
+                  onClick={() => void remove(n.id)}
+                  className="mt-1 text-xs font-medium text-gray-500 hover:text-red-700 hover:underline"
+                >
+                  Ștergeți
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canWrite && (
+        <>
+          <label className="block font-medium text-amber-900">
+            Spuneți firmei ce părere aveți despre ofertă
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={2}
+              maxLength={NOTE_MAX}
+              placeholder="De exemplu: aș vrea și baterie, sunați-mă după ora 17"
+              className="mt-1.5 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button size="sm" variant="secondary" onClick={() => void add()} disabled={busy || !draft.trim()}>
+              {busy ? 'Se trimite…' : 'Trimiteți firmei'}
+            </Button>
+            <span className="text-xs text-amber-900/80">Firma vede ce scrieți aici și vă poate suna după ce citește.</span>
+          </div>
+        </>
+      )}
+      {msg && <p className="mt-2 text-gray-700">{msg}</p>}
+    </div>
+  );
+}
+
 function FirmCard({
   leadId,
   firm,
   demo,
   open,
   notesReady,
+  adminFiles,
 }: {
   leadId: string;
   firm: AccountFirm;
   demo: boolean;
   open: boolean;
   notesReady: boolean;
+  /** Din „Vezi ce vede clientul”: fișierele se deschid, dar nu se numără la client. */
+  adminFiles: boolean;
 }) {
   const withdrawn = Boolean(firm.withdrawnAt);
   const [report, setReport] = useState<FirmReport | null>(firm.report);
@@ -333,6 +447,7 @@ function FirmCard({
     }`;
 
   const history = firmHistory(firm, reports, notes);
+  const fakeFiles = demo && !adminFiles;
 
   return (
     <li className={`overflow-hidden rounded-xl border ${withdrawn ? 'border-red-200 bg-gray-50' : 'border-border bg-white'}`}>
@@ -371,7 +486,7 @@ function FirmCard({
       </div>
 
       {firm.offers.length > 0 && (
-        <div className="mx-5 mb-5 rounded-lg bg-amber-50 px-4 py-3">
+        <div className="mx-5 mb-5 space-y-4 rounded-lg bg-amber-50 px-4 py-3">
           {firm.offers.map((o) => (
             <div key={o.id} className="text-sm">
               <p className="font-semibold text-amber-900">
@@ -384,10 +499,10 @@ function FirmCard({
                 {o.files.map((f, i) => (
                   <li key={i}>
                     <a
-                      href={demo ? '#' : `/api/cont/oferta?id=${o.id}&f=${i}`}
-                      target={demo ? undefined : '_blank'}
+                      href={fakeFiles ? '#' : `/api/${adminFiles ? 'admin' : 'cont'}/oferta?id=${o.id}&f=${i}`}
+                      target={fakeFiles ? undefined : '_blank'}
                       rel="noreferrer"
-                      onClick={demo ? (e) => (e.preventDefault(), setMsg('Exemplu: în contul real se deschide fișierul ofertei.')) : undefined}
+                      onClick={fakeFiles ? (e) => (e.preventDefault(), setMsg('Exemplu: în contul real se deschide fișierul ofertei.')) : undefined}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-900 hover:border-amber-400"
                     >
                       <span aria-hidden>📄</span> {f.name}
@@ -396,6 +511,7 @@ function FirmCard({
                   </li>
                 ))}
               </ul>
+              <OfferNotes leadId={leadId} offer={o} demo={demo} canWrite={open && !withdrawn} />
             </div>
           ))}
         </div>
@@ -735,10 +851,13 @@ function CloseCard({ leadId, firms, demo }: { leadId: string; firms: AccountFirm
 export default function AccountLeadView({
   data,
   demo = false,
+  adminFiles = false,
   readyUrl,
 }: {
   data: AccountLeadData;
   demo?: boolean;
+  /** Vederea din admin, pe date reale: butoanele nu salvează, dar fișierele ofertelor se deschid. */
+  adminFiles?: boolean;
   /** La „mă informez”: linkul „Sunt gata pentru oferte” (lib/lead-client-token). */
   readyUrl?: string;
 }) {
@@ -795,7 +914,7 @@ export default function AccountLeadView({
         ) : (
           <ul className="mt-3 space-y-3">
             {firms.map((f) => (
-              <FirmCard key={f.claimTs} leadId={data.id} firm={f} demo={demo} open={data.open} notesReady={data.notesReady} />
+              <FirmCard key={f.claimTs} leadId={data.id} firm={f} demo={demo} open={data.open} notesReady={data.notesReady} adminFiles={adminFiles} />
             ))}
           </ul>
         )}

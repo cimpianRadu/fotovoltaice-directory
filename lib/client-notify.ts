@@ -17,7 +17,7 @@ import {
   inMessagingWindow,
   NOTIFY_EVENTS_SINCE,
 } from './client-account';
-import { sendClaimEmail, sendOfferEmail, sendOfferOpenedToFirm } from './email-cont';
+import { sendClaimEmail, sendOfferEmail, sendOfferNoteToFirm, sendOfferOpenedToFirm } from './email-cont';
 import { db } from './db';
 
 export async function notifyClientFirmTook(leadId: string, claimTs: string): Promise<void> {
@@ -49,7 +49,7 @@ export async function notifyClientFirmTook(leadId: string, claimTs: string): Pro
  * despre ceva de acum o lună nu mai ajută pe nimeni.
  */
 export async function sendPendingClientEmails(now = new Date()): Promise<{ preluari: number; oferte: number; deschise: number }> {
-  const out = { preluari: 0, oferte: 0, deschise: 0 };
+  const out = { preluari: 0, oferte: 0, deschise: 0, mesaje: 0 };
   if (!clientEmailsLive() || !inMessagingWindow(now)) return out;
   const since = new Date(Math.max(now.getTime() - 7 * 86_400_000, Date.parse(NOTIFY_EVENTS_SINCE))).toISOString();
   const sent = new Set(
@@ -93,6 +93,29 @@ export async function sendPendingClientEmails(now = new Date()): Promise<{ prelu
       });
       out.deschise++;
     }
+  }
+
+  // 4. Mesajele clientului despre ofertă, scrise în afara ferestrei de lucru.
+  const notes = await db()`
+    SELECT n.id, n.nota, o.lead_id, o.firm_name, o.firm_email
+    FROM offer_notes n JOIN offers o ON o.id = n.offer_id
+    WHERE o.withdrawn_at IS NULL AND n.created_at > ${since}
+  `.catch((err: unknown) => {
+    console.error('[cont] mesaje oferte:', err);
+    return [];
+  });
+  for (const n of notes) {
+    const leadId = String(n.lead_id);
+    if (sent.has(`${leadId}|nota:${n.id}`)) continue;
+    const lead = await getFullLeadById(leadId);
+    if (!lead) continue;
+    await sendOfferNoteToFirm(leadId, Number(n.id), String(n.firm_email), {
+      firmName: String(n.firm_name),
+      judet: lead.judet,
+      descriere: describeLead(lead),
+      nota: String(n.nota),
+    });
+    out.mesaje++;
   }
   return out;
 }

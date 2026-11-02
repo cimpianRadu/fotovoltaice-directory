@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getClaims } from '@/lib/sheets';
+import { getClaimsForLeadView } from '@/lib/sheets';
 import { deliveredClaims, isFirmReport, leadForViewer, reportFirm } from '@/lib/client-account';
 import { isRefuzReason } from '@/lib/client-account-shared';
 import { normalizeKw } from '@/lib/client-response-details';
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!access) return NextResponse.json({ error: 'Intrați în cont ca să răspundeți.' }, { status: 401 });
 
   try {
-    const claim = deliveredClaims(await getClaims(), leadId).find((c) => c.timestamp === claimTs);
+    const claim = deliveredClaims(await getClaimsForLeadView(access.lead), leadId).find((c) => c.timestamp === claimTs);
     if (!claim) return NextResponse.json({ error: 'Firma nu mai are cererea dumneavoastră.' }, { status: 404 });
     const putere = typeof body?.putere === 'string' ? normalizeKw(body.putere) : undefined;
     const motiv = isRefuzReason(body?.motiv) ? body.motiv : undefined;

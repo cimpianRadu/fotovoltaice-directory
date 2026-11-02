@@ -15,7 +15,7 @@ export default function TermeniConditii() {
 
       <article className="mt-6 prose prose-gray max-w-none">
         <h1>Termeni și Condiții</h1>
-        <p className="text-sm text-gray-500">Ultima actualizare: 29 octombrie 2026</p>
+        <p className="text-sm text-gray-500">Ultima actualizare: 2 noiembrie 2026</p>
 
         <p>
           Prin accesarea și utilizarea site-ului <strong>instalatori-fotovoltaice.ro</strong> acceptați
@@ -126,7 +126,9 @@ export default function TermeniConditii() {
           director, ca să știe cine îl va suna. În contul lui, clientul ne poate spune dacă firma l-a
           contactat. Ofertele trimise prin portal le vede doar clientul cererii și noi: nu le arătăm
           altor firme și nu le publicăm. Valorile din oferte le folosim doar adunate, fără numele
-          firmei.
+          firmei. Dacă clientul scrie un mesaj despre o ofertă primită prin portal, mesajul ajunge la
+          firma care a trimis oferta, în portal și pe email, iar noi îl putem citi. Firma îl folosește
+          doar pentru cererea respectivă.
         </p>
         <p>
           <strong>Când apare un cost.</strong> Firma datorează un comision doar dacă semnează un

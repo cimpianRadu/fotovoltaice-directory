@@ -20,6 +20,7 @@ import {
   sanitizeMesajPublic,
   type NewLead,
   isLeadInformez,
+  isTestLead,
 } from '@/lib/sheets';
 import { informezMotiv } from '@/lib/lead-alerts';
 import {
@@ -214,9 +215,15 @@ export default async function PortalPage() {
               createdAt: o.createdAt,
               files: o.files.map((f) => ({ name: f.name, size: f.size })),
               clientOpenedAt: o.clientOpenedAt,
+              notes: o.notes,
             })),
           // Pilotul cu 3 firme, după pornirea contului de client (lib/oferte).
-          canSendOffer: approved && !c.releasedAt && offersLive && isOfferPilotFirm(c.numeFirma),
+          // Contul de probă, doar pe cereri de test (vezi `offerClaimFor`).
+          canSendOffer:
+            approved &&
+            !c.releasedAt &&
+            offersLive &&
+            (isOfferPilotFirm(c.numeFirma) || Boolean(c.proba && lead && isTestLead(lead))),
           firmStatus: c.firmStatus,
           notes: c.firmNotes,
           tipLabel: lead ? getProjectTypeLabel(lead.tipProiect) : 'Cerere',

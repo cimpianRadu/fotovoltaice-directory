@@ -81,6 +81,7 @@ const DEMO_DATA: AccountLeadData = {
           firmName: 'Exemplu Solar SRL',
           createdAt: '2026-10-22T09:30:00.000Z',
           files: [{ name: 'Oferta-10kW-Campina.pdf', size: 1_240_000, contentType: 'application/pdf' }],
+          notes: [{ id: 1, text: 'Aș vrea și baterie. Mă puteți suna după ora 17?', at: '2026-10-22T18:20:00.000Z' }],
           valoareFaraTva: 31_500,
           putereKw: 10,
           mesaj: 'Am inclus și varianta cu baterie de 10 kWh, pe pagina 3.',
@@ -130,7 +131,9 @@ async function overview() {
     q`SELECT lead_id, at, firms_notified FROM lead_bumps ORDER BY at DESC LIMIT 10`,
     q`SELECT lead_id, firm_name, status, created_at FROM client_firm_reports ORDER BY created_at DESC LIMIT 15`,
     q`SELECT o.id, o.lead_id, o.firm_name, o.created_at, o.valoare_fara_tva, o.putere_kw,
-             (SELECT min(at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS opened
+             (SELECT min(at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS opened,
+             (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS opens,
+             (SELECT count(*)::int FROM offer_notes n WHERE n.offer_id = o.id) AS notes
       FROM offers o WHERE o.withdrawn_at IS NULL ORDER BY o.created_at DESC LIMIT 15`,
   ]);
   return { accounts: accounts[0], clicks7: clicks7[0], topClicked, sends, bumps, reports, offers };
@@ -354,6 +357,8 @@ export default async function ContClientAdminPage() {
                     {o.valoare_fara_tva ? ` · ${Number(o.valoare_fara_tva).toLocaleString('ro-RO')} lei` : ''}
                     {o.putere_kw ? ` · ${o.putere_kw} kW` : ''} ·{' '}
                     {o.opened ? <span className="text-emerald-700">deschisă {when(String(o.opened))}</span> : 'nedeschisă'}
+                    {Number(o.opens) > 1 ? ` · ${Number(o.opens)} deschideri` : ''}
+                    {Number(o.notes) > 0 ? ` · ${Number(o.notes)} ${Number(o.notes) === 1 ? 'mesaj' : 'mesaje'} de la client` : ''}
                   </li>
                 ))}
                 {!data.offers.length && <li className="px-3 py-3 text-slate-500">Nicio ofertă încă.</li>}

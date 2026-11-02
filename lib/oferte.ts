@@ -12,7 +12,7 @@ import { get, head } from '@vercel/blob';
 import { db } from './db';
 import { normalizeFirmName } from './sheets-shared';
 import type { OfferFile } from './oferte-shared';
-import { getClaims, getFirmEmailGroup, type LeadClaim } from './sheets';
+import { getClaimsForAccount, getFirmEmailGroup, getFullLeadById, isTestLead, type LeadClaim } from './sheets';
 import { clientOffersLive, deliveredClaims } from './client-account';
 
 /**
@@ -40,7 +40,18 @@ export interface OfferForClient {
   mesaj: string | null;
   /** Prima deschidere a unui fișier de către client. */
   clientOpenedAt: string | null;
+  /** Ce i-a scris clientul firmei despre ofertă. Vede firma acestei oferte, clientul și adminul. */
+  notes: OfferNote[];
 }
+
+export interface OfferNote {
+  id: number;
+  text: string;
+  at: string;
+}
+
+/** Destul pentru o discuție reală, puțin cât să nu devină chat. */
+const NOTES_PER_OFFER = 20;
 
 type Row = Record<string, unknown>;
 
@@ -56,7 +67,46 @@ function toOffer(r: Row): OfferForClient {
     putereKw: r.putere_kw === null || r.putere_kw === undefined ? null : Number(r.putere_kw),
     mesaj: (r.mesaj as string | null) ?? null,
     clientOpenedAt: r.client_opened_at ? new Date(r.client_opened_at as string).toISOString() : null,
+    notes: [],
   };
+}
+
+/** Citite separat și cu eroarea înghițită: fără tabel (înainte de migrarea 014) ofertele merg mai departe. */
+async function withNotes<T extends OfferForClient>(offers: T[]): Promise<T[]> {
+  if (!offers.length) return offers;
+  const rows = await db()`
+    SELECT id, offer_id, nota, created_at FROM offer_notes
+    WHERE offer_id = ANY(${offers.map((o) => o.id)}) ORDER BY created_at
+  `.catch((err: unknown) => {
+    console.error('[oferte] mesaje:', err);
+    return [];
+  });
+  return offers.map((o) => ({
+    ...o,
+    notes: rows
+      .filter((r) => Number(r.offer_id) === o.id)
+      .map((r) => ({ id: Number(r.id), text: String(r.nota), at: new Date(r.created_at as string).toISOString() })),
+  }));
+}
+
+export async function addOfferNote(
+  offerId: number,
+  leadId: string,
+  nota: string,
+): Promise<{ ok: true; note: OfferNote } | { ok: false; error: string }> {
+  const [{ n }] = await db()`SELECT count(*)::int AS n FROM offer_notes WHERE offer_id = ${offerId}`;
+  if (Number(n) >= NOTES_PER_OFFER) return { ok: false, error: 'Ați ajuns la numărul maxim de mesaje pe această ofertă.' };
+  const [row] = await db()`
+    INSERT INTO offer_notes (offer_id, lead_id, nota) VALUES (${offerId}, ${leadId}, ${nota})
+    RETURNING id, created_at
+  `;
+  return { ok: true, note: { id: Number(row.id), text: nota, at: new Date(row.created_at as string).toISOString() } };
+}
+
+/** Clientul își șterge mesajul. Fals dacă nu e pe cererea lui. */
+export async function deleteOfferNote(leadId: string, id: number): Promise<boolean> {
+  const rows = await db()`DELETE FROM offer_notes WHERE id = ${id} AND lead_id = ${leadId} RETURNING id`;
+  return rows.length > 0;
 }
 
 export async function offersForLead(leadId: string): Promise<OfferForClient[]> {
@@ -65,7 +115,7 @@ export async function offersForLead(leadId: string): Promise<OfferForClient[]> {
     FROM offers o WHERE o.lead_id = ${leadId} AND o.withdrawn_at IS NULL
     ORDER BY o.created_at
   `;
-  return rows.map(toOffer);
+  return withNotes(rows.map(toOffer));
 }
 
 /** Ofertele unei firme (toate adresele ei din portal), pe cereri. */
@@ -76,7 +126,7 @@ export async function offersForFirm(emails: string[]): Promise<(OfferForClient &
     FROM offers o WHERE o.firm_email = ANY(${emails}) AND o.withdrawn_at IS NULL
     ORDER BY o.created_at DESC
   `;
-  return rows.map((r) => ({ ...toOffer(r), leadId: String(r.lead_id) }));
+  return withNotes(rows.map((r) => ({ ...toOffer(r), leadId: String(r.lead_id) })));
 }
 
 export async function getOffer(id: number): Promise<(OfferForClient & { leadId: string; firmEmail: string; filesFull: OfferFile[] }) | null> {
@@ -140,8 +190,15 @@ export async function readOfferFile(pathname: string) {
  */
 export async function offerClaimFor(firmEmail: string, leadId: string): Promise<LeadClaim | null> {
   if (!clientOffersLive()) return null;
-  const [group, claims] = await Promise.all([getFirmEmailGroup(firmEmail), getClaims()]);
+  const [group, claims] = await Promise.all([getFirmEmailGroup(firmEmail), getClaimsForAccount(firmEmail)]);
   const mine = new Set(group.map((e) => e.toLowerCase()));
   const claim = deliveredClaims(claims, leadId).find((c) => mine.has((c.email || '').toLowerCase()));
-  return claim && isOfferPilotFirm(claim.numeFirma) ? claim : null;
+  if (!claim) return null;
+  // Contul de probă trimite oferte doar pe cereri de test: pe o cerere reală, oferta
+  // ar apărea pe pagina clientului și i-ar pleca email.
+  if (claim.proba) {
+    const lead = await getFullLeadById(leadId);
+    return lead && isTestLead(lead) ? claim : null;
+  }
+  return isOfferPilotFirm(claim.numeFirma) ? claim : null;
 }
