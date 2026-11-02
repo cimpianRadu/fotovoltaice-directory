@@ -68,7 +68,7 @@ export { FIRM_REPORT_OPTIONS, isFirmReport, BUMPS_PER_WEEK, type FirmReport } fr
  * mai rapid”, dar „doar partea de mesaje nu vreau să fim activi în weekend”):
  *   CLIENT_ACCOUNT=on  contul se vede: butonul „Urmăriți cererea” după formular.
  *   CLIENT_EMAILS=on   pleacă emailurile către clienți, după ce Radu aprobă textele.
- *   CLIENT_OFFERS=on   firmele din pilot pot trimite oferte din portal.
+ *   CLIENT_OFFERS=on   oprirea generală: doar firmele pornite din /admin/portal trimit oferte.
  */
 export function clientAccountLive(): boolean {
   return process.env.CLIENT_ACCOUNT === 'on';

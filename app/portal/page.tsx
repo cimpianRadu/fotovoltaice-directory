@@ -47,7 +47,7 @@ import {
 } from '@/lib/utils-shared';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import { type PortalClaim } from './PortalClaimCard';
-import { isOfferPilotFirm, offersForFirm } from '@/lib/oferte';
+import { firmCanSendOffers, offersForFirm } from '@/lib/oferte';
 import { clientOffersLive } from '@/lib/client-account';
 import PortalClaimList from './PortalClaimList';
 import PortalCountyAlerts from './PortalCountyAlerts';
@@ -154,6 +154,7 @@ export default async function PortalPage() {
       }),
     ]);
     const offersLive = clientOffersLive();
+    const offerFirmOn = offersLive && (await firmCanSendOffers(emails));
     const leadById = new Map(leads.map((l) => [l.timestamp, l]));
     const photosByLead = new Map<string, { pathname: string; fileName: string }[]>();
     for (const p of photos) {
@@ -224,7 +225,7 @@ export default async function PortalPage() {
             approved &&
             !c.releasedAt &&
             offersLive &&
-            (isOfferPilotFirm(c.numeFirma) || Boolean(c.proba && lead && isTestLead(lead))),
+            (offerFirmOn || Boolean(c.proba && lead && isTestLead(lead))),
           firmStatus: c.firmStatus,
           notes: c.firmNotes,
           tipLabel: lead ? getProjectTypeLabel(lead.tipProiect) : 'Cerere',

@@ -3,30 +3,45 @@
 // când le-a deschis clientul. Asta e ce câștigă firma: pe email sau WhatsApp nu
 // știe dacă oferta a fost văzută. Noi aflăm ce s-a ofertat și la ce preț.
 //
-// Pornit doar pentru firmele din pilot (OFFER_PILOT_FIRMS), după apelurile lui Radu.
+// Pornit firmă cu firmă, din /admin/portal (tabelul offer_firms), după apelurile lui Radu.
 // Nicio firmă nu vede ofertele altei firme: clientul le vede pe toate ale lui,
 // firma doar pe a ei, adminul pe toate.
 
 import 'server-only';
 import { get, head } from '@vercel/blob';
 import { db } from './db';
-import { normalizeFirmName } from './sheets-shared';
 import type { OfferFile } from './oferte-shared';
 import { getClaimsForAccount, getFirmEmailGroup, getFullLeadById, isTestLead, type LeadClaim } from './sheets';
 import { clientOffersLive, deliveredClaims } from './client-account';
 
 /**
- * Firmele din pilot (decizia din 22-23 oct 2026): cele mai active pe cereri în
- * ultimele 60 de zile. Potrivirea se face pe numele normalizat din revendicare.
+ * Adresele firmelor pornite din /admin/portal, cu data pornirii. Fără tabel sau cu
+ * baza picată răspunde gol: mai bine o firmă nu vede butonul o vreme decât să
+ * ajungă la clienți o ofertă de la o firmă nepornită.
  */
-export const OFFER_PILOT_FIRMS = ['Energia Verde Casa', 'Electro Prahova', 'AXIONET IoT'];
-
-export function isOfferPilotFirm(numeFirma: string): boolean {
-  const name = normalizeFirmName(numeFirma);
-  return OFFER_PILOT_FIRMS.some((f) => {
-    const pilot = normalizeFirmName(f);
-    return name === pilot || name.startsWith(`${pilot} `);
+export async function getOfferFirms(): Promise<Map<string, string>> {
+  const rows = await db()`SELECT email, added_at FROM offer_firms`.catch((err: unknown) => {
+    console.error('[oferte] firme pornite:', err);
+    return [];
   });
+  return new Map(rows.map((r) => [String(r.email), new Date(r.added_at as string).toISOString()]));
+}
+
+/** Toate adresele contului, ca firma să rămână pornită și cu un coleg adăugat după. */
+export async function setOfferFirm(emails: string[], on: boolean): Promise<void> {
+  const list = emails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!list.length) return;
+  if (on) {
+    await db()`INSERT INTO offer_firms (email) SELECT unnest(${list}::text[]) ON CONFLICT (email) DO NOTHING`;
+  } else {
+    await db()`DELETE FROM offer_firms WHERE email = ANY(${list})`;
+  }
+}
+
+/** Firma, cu oricare dintre adresele ei, e pornită. */
+export async function firmCanSendOffers(group: string[]): Promise<boolean> {
+  const firms = await getOfferFirms();
+  return group.some((e) => firms.has(e.trim().toLowerCase()));
 }
 
 export interface OfferForClient {
@@ -191,8 +206,8 @@ export async function readOfferFile(pathname: string) {
 
 /**
  * Revendicarea prin care firma logată poate trimite ofertă pe cerere: a ei
- * (orice adresă a firmei), cu datele clientului deblocate, neretrasă, firmă din
- * pilot, după pornirea contului de client. Altfel null.
+ * (orice adresă a firmei), cu datele clientului deblocate, neretrasă, firmă pornită
+ * din /admin/portal, cu CLIENT_OFFERS pornit. Altfel null.
  */
 export async function offerClaimFor(firmEmail: string, leadId: string): Promise<LeadClaim | null> {
   if (!clientOffersLive()) return null;
@@ -206,5 +221,5 @@ export async function offerClaimFor(firmEmail: string, leadId: string): Promise<
     const lead = await getFullLeadById(leadId);
     return lead && isTestLead(lead) ? claim : null;
   }
-  return isOfferPilotFirm(claim.numeFirma) ? claim : null;
+  return (await firmCanSendOffers(group)) ? claim : null;
 }

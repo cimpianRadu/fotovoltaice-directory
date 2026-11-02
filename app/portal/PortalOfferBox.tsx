@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { OFFER_MAX_BYTES, OFFER_MAX_FILES, OFFER_TYPES, fileSizeLabel, offerPrefix, safeOfferName } from '@/lib/oferte-shared';
 import type { PortalOffer } from './PortalClaimCard';
 
-// Oferta trimisă prin platformă, pe cardul cererii din portal (pilot din 23 oct
+// Oferta trimisă prin platformă, pe cardul cererii din portal (din 23 oct
 // 2026). Clientul o vede în contul lui, iar firma vede aici când a deschis-o și ce
 // i-a scris. Fișierele urcă direct din browser în Blob, ca pozele cererii.
 

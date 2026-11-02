@@ -15,7 +15,6 @@ import {
 } from '@/lib/client-account';
 import ClientCards from './ClientCards';
 import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerEmail } from '@/lib/email-cont';
-import { OFFER_PILOT_FIRMS } from '@/lib/oferte';
 
 export const dynamic = 'force-dynamic';
 
@@ -266,7 +265,7 @@ export default async function ContClientAdminPage() {
               windowOpen ? 'în fereastră' : 'în afara ferestrei, pleacă la prima dimineață lucrătoare'
             }).`,
           },
-          { on: offersOn, name: 'CLIENT_OFFERS', what: 'Firmele din pilot pot trimite oferte din portal.' },
+          { on: offersOn, name: 'CLIENT_OFFERS', what: 'Oprirea generală a ofertelor. Firmele se pornesc una câte una din /admin/portal, filtrul „Oferte pornite”.' },
         ].map((sw) => (
           <li key={sw.name} className="flex items-start gap-3 px-4 py-2.5">
             <span
@@ -348,7 +347,7 @@ export default async function ContClientAdminPage() {
                 {!data.reports.length && <li className="px-3 py-3 text-slate-500">Niciun răspuns încă.</li>}
               </ul>
               <h2 className="mt-5 text-sm font-semibold text-slate-900">
-                Oferte prin platformă <span className="font-normal text-slate-500">· pilot: {OFFER_PILOT_FIRMS.join(', ')}</span>
+                Oferte prin platformă <span className="font-normal text-slate-500">· firmele se pornesc din /admin/portal</span>
               </h2>
               <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
                 {data.offers.map((o) => (

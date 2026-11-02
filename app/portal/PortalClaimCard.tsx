@@ -43,7 +43,7 @@ export interface PortalClaim {
   offeredAt: string;
   /** Ofertele trimise prin platformă și când le-a deschis clientul (din 23 oct 2026). */
   offers: PortalOffer[];
-  /** Firma poate urca o ofertă aici: din pilot, cu datele clientului deblocate. */
+  /** Firma poate urca o ofertă aici: pornită din admin, cu datele clientului deblocate. */
   canSendOffer: boolean;
   firmStatus: ClaimStatus;
   notes: LeadNote[];

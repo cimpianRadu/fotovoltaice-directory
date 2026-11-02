@@ -48,6 +48,9 @@ import ApproveClaims, { type ClaimLeadDetail, type PortalClaimRow } from './Appr
 import FirmEmails, { type FirmEmailRow } from './FirmEmails';
 import GiveLead, { type GiveLeadFirm, type LeadOption } from './GiveLead';
 import AccountStatus from './AccountStatus';
+import OfferAccess from './OfferAccess';
+import { clientOffersLive } from '@/lib/client-account';
+import { getOfferFirms } from '@/lib/oferte';
 
 export const dynamic = 'force-dynamic';
 
@@ -133,6 +136,8 @@ interface PortalAccount {
    * Dezactivate"). Cardul stă doar pe filtrul lui, nu intră în cifre.
    */
   deactivated: DeactivatedAccount | null;
+  /** ISO: când au fost pornite ofertele prin platformă. Gol dacă nu sunt. */
+  offerSince: string;
 }
 
 /**
@@ -186,6 +191,7 @@ const FILTERS: { key: string; label: string; state?: AccountState }[] = [
   { key: 'necunoscut', label: 'Jurnalul nu știe', state: 'necunoscut' },
   { key: 'goi', label: 'Portal gol' },
   { key: 'fara-judete', label: 'Fără județe bifate' },
+  { key: 'oferte', label: 'Oferte pornite' },
   { key: 'dezactivate', label: 'Dezactivate' },
 ];
 
@@ -534,6 +540,13 @@ function AccountCard({
             cererile în CRM →
           </Link>
         )}
+        {!account.deactivated && (
+          <OfferAccess
+            label={firmName || account.email}
+            emails={account.addresses.map((a) => a.email)}
+            since={account.offerSince}
+          />
+        )}
         <AccountStatus
           label={firmName || account.email}
           emails={account.addresses.map((a) => a.email)}
@@ -602,6 +615,7 @@ export default async function PortalAccessPage({ searchParams }: Props) {
     );
   }
 
+  const offerFirms = await getOfferFirms();
   const companies = getCompanies();
   const leadById = new Map(leads.map((l) => [l.timestamp, l]));
 
@@ -752,6 +766,7 @@ export default async function PortalAccessPage({ searchParams }: Props) {
       giveFirm,
       giveOptions,
       deactivated: deactivatedList.find((d) => members.includes(d.email)) ?? null,
+      offerSince: members.map((m) => offerFirms.get(m)).find(Boolean) ?? '',
     };
   });
 
@@ -811,6 +826,8 @@ export default async function PortalAccessPage({ searchParams }: Props) {
     ? deactivatedAccounts
     : activeFilter.state
     ? accounts.filter((a) => stateOf(a) === activeFilter.state)
+    : activeFilter.key === 'oferte'
+    ? accounts.filter((a) => a.offerSince)
     : activeFilter.key === 'de-aprobat'
       ? accounts.filter((a) => a.pending > 0)
       : activeFilter.key === 'fara-miscare'
@@ -827,6 +844,7 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   const untouchedTotal = accounts.reduce((s, a) => s + a.untouched, 0);
   const withAccount = accounts.filter((a) => stateOf(a) === 'cont').length;
   const withCountyAlerts = accounts.filter(hasCountyAlerts).length;
+  const withOffers = accounts.filter((a) => a.offerSince).length;
 
   return (
     <div>
@@ -863,9 +881,16 @@ export default async function PortalAccessPage({ searchParams }: Props) {
             {f.key === 'dezactivate' && deactivatedAccounts.length > 0 && (
               <> ({deactivatedAccounts.length})</>
             )}
+            {f.key === 'oferte' && <> ({withOffers})</>}
           </Pill>
         ))}
       </div>
+
+      {!clientOffersLive() && (withOffers > 0 || activeFilter.key === 'oferte') && (
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          CLIENT_OFFERS e oprit: firmele pornite aici nu văd nimic până când îl pornești.
+        </p>
+      )}
 
       <p className="mt-4 text-xs text-slate-500">
         {visible.length} {visible.length === 1 ? 'firmă afișată' : 'firme afișate'}
