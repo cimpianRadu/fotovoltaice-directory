@@ -14,7 +14,7 @@ import {
   type AccountLeadData,
 } from '@/lib/client-account';
 import ClientCards from './ClientCards';
-import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerEmail, offerOpenedFirmEmail } from '@/lib/email-cont';
+import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerEmail } from '@/lib/email-cont';
 import { OFFER_PILOT_FIRMS } from '@/lib/oferte';
 
 export const dynamic = 'force-dynamic';
@@ -82,6 +82,7 @@ const DEMO_DATA: AccountLeadData = {
           createdAt: '2026-10-22T09:30:00.000Z',
           files: [{ name: 'Oferta-10kW-Campina.pdf', size: 1_240_000, contentType: 'application/pdf' }],
           notes: [{ id: 1, text: 'Aș vrea și baterie. Mă puteți suna după ora 17?', at: '2026-10-22T18:20:00.000Z' }],
+          clientOpens: 2,
           valoareFaraTva: 31_500,
           putereKw: 10,
           mesaj: 'Am inclus și varianta cu baterie de 10 kWh, pe pagina 3.',
@@ -416,15 +417,6 @@ export default async function ContClientAdminPage() {
           <EmailPreview title="2. Când o firmă preia cererea" email={claimEmail(DEMO_LEAD, firm, LINK)} />
           <EmailPreview title="3. Când firma trimite oferta prin platformă" email={offerEmail(DEMO_LEAD, firm.name, LINK)} />
           <EmailPreview title="4. Codul de intrare cerut din /cont" email={loginCodeEmail('482913', LINK)} />
-          <EmailPreview
-            title="5. Către firmă, când clientul îi deschide oferta"
-            email={offerOpenedFirmEmail({
-              firmName: firm.name,
-              judet: 'Prahova',
-              descriere: 'sistem fotovoltaic de 10 kW',
-              openedAt: '2026-10-22T18:12:00.000Z',
-            })}
-          />
         </div>
       </section>
       </details>

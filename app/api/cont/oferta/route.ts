@@ -1,12 +1,12 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
 import { getOffer, readOfferFile, recordOfferView } from '@/lib/oferte';
-import { describeLead, leadForViewer } from '@/lib/client-account';
-import { sendOfferOpenedToFirm } from '@/lib/email-cont';
+import { leadForViewer } from '@/lib/client-account';
 import { recordClientEvent } from '@/lib/client-events';
 
 // Singura poartă prin care clientul deschide un fișier de ofertă. Store-ul e
 // privat; aici se verifică dacă browserul are voie să vadă cererea, se notează
-// deschiderea, iar la prima deschidere firma află pe email.
+// deschiderea, iar firma o vede pe cardul din portal (fără email, Radu, 2 nov 2026:
+// nu la fiecare acțiune a clientului).
 
 export async function GET(request: NextRequest) {
   const id = Number(request.nextUrl.searchParams.get('id'));
@@ -28,14 +28,6 @@ export async function GET(request: NextRequest) {
     try {
       const first = await recordOfferView(offer.id, f, 'client');
       await recordClientEvent(offer.leadId, 'oferta_deschisa', { offerId: offer.id, prima: first });
-      if (first) {
-        await sendOfferOpenedToFirm(offer.leadId, offer.id, offer.firmEmail, {
-          firmName: offer.firmName,
-          judet: access.lead.judet,
-          descriere: describeLead(access.lead),
-          openedAt: new Date().toISOString(),
-        });
-      }
     } catch (err) {
       console.error('[cont] deschidere ofertă:', err);
     }

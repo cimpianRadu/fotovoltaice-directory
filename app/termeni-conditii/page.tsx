@@ -127,8 +127,8 @@ export default function TermeniConditii() {
           contactat. Ofertele trimise prin portal le vede doar clientul cererii și noi: nu le arătăm
           altor firme și nu le publicăm. Valorile din oferte le folosim doar adunate, fără numele
           firmei. Dacă clientul scrie un mesaj despre o ofertă primită prin portal, mesajul ajunge la
-          firma care a trimis oferta, în portal și pe email, iar noi îl putem citi. Firma îl folosește
-          doar pentru cererea respectivă.
+          firma care a trimis oferta, în portal, iar noi îl putem citi. Firma îl folosește doar pentru
+          cererea respectivă.
         </p>
         <p>
           <strong>Când apare un cost.</strong> Firma datorează un comision doar dacă semnează un

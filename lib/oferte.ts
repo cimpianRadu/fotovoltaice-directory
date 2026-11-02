@@ -40,6 +40,8 @@ export interface OfferForClient {
   mesaj: string | null;
   /** Prima deschidere a unui fișier de către client. */
   clientOpenedAt: string | null;
+  /** De câte ori a deschis clientul fișierele ofertei. */
+  clientOpens: number;
   /** Ce i-a scris clientul firmei despre ofertă. Vede firma acestei oferte, clientul și adminul. */
   notes: OfferNote[];
 }
@@ -67,6 +69,7 @@ function toOffer(r: Row): OfferForClient {
     putereKw: r.putere_kw === null || r.putere_kw === undefined ? null : Number(r.putere_kw),
     mesaj: (r.mesaj as string | null) ?? null,
     clientOpenedAt: r.client_opened_at ? new Date(r.client_opened_at as string).toISOString() : null,
+    clientOpens: Number(r.client_opens ?? 0),
     notes: [],
   };
 }
@@ -111,7 +114,8 @@ export async function deleteOfferNote(leadId: string, id: number): Promise<boole
 
 export async function offersForLead(leadId: string): Promise<OfferForClient[]> {
   const rows = await db()`
-    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at
+    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.lead_id = ${leadId} AND o.withdrawn_at IS NULL
     ORDER BY o.created_at
   `;
@@ -122,7 +126,8 @@ export async function offersForLead(leadId: string): Promise<OfferForClient[]> {
 export async function offersForFirm(emails: string[]): Promise<(OfferForClient & { leadId: string })[]> {
   if (!emails.length) return [];
   const rows = await db()`
-    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at
+    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.firm_email = ANY(${emails}) AND o.withdrawn_at IS NULL
     ORDER BY o.created_at DESC
   `;
@@ -131,7 +136,8 @@ export async function offersForFirm(emails: string[]): Promise<(OfferForClient &
 
 export async function getOffer(id: number): Promise<(OfferForClient & { leadId: string; firmEmail: string; filesFull: OfferFile[] }) | null> {
   const [r] = await db()`
-    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at
+    SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.id = ${id} AND o.withdrawn_at IS NULL
   `;
   if (!r) return null;

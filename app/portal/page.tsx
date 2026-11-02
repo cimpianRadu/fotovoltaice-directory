@@ -215,6 +215,7 @@ export default async function PortalPage() {
               createdAt: o.createdAt,
               files: o.files.map((f) => ({ name: f.name, size: f.size })),
               clientOpenedAt: o.clientOpenedAt,
+              clientOpens: o.clientOpens,
               notes: o.notes,
             })),
           // Pilotul cu 3 firme, după pornirea contului de client (lib/oferte).

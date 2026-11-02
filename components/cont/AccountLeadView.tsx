@@ -218,7 +218,7 @@ const DOT: Record<HistoryItem['kind'], string> = {
 /**
  * Mesajul clientului despre o ofertă (Radu, 2 nov 2026: „așa ar ști când sună, cum să
  * se poziționeze”). Spre deosebire de notițele de mai jos, îl vede firma care a trimis
- * oferta, în portal și pe email. Nu e chat: firma nu răspunde aici, îl sună.
+ * oferta, pe cardul din portal. Nu e chat: firma nu răspunde aici, îl sună.
  */
 function OfferNotes({
   leadId,
@@ -251,7 +251,7 @@ function OfferNotes({
       const json = await postJson('/api/cont/oferta-nota', { leadId, offerId: offer.id, nota });
       setNotes((n) => [...n, json.note as AccountNote]);
       setDraft('');
-      setMsg('Am trimis mesajul firmei.');
+      setMsg('Firma vede mesajul în portal.');
     } catch (err) {
       setMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -260,7 +260,7 @@ function OfferNotes({
   }
 
   async function remove(id: number) {
-    if (!window.confirm('Ștergeți mesajul? Dacă firma l-a primit deja pe email, îl are în continuare.')) return;
+    if (!window.confirm('Ștergeți mesajul? Firma nu îl va mai vedea.')) return;
     if (!demo) {
       try {
         const res = await fetch('/api/cont/oferta-nota', {

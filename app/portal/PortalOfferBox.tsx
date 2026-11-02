@@ -7,8 +7,8 @@ import { OFFER_MAX_BYTES, OFFER_MAX_FILES, OFFER_TYPES, fileSizeLabel, offerPref
 import type { PortalOffer } from './PortalClaimCard';
 
 // Oferta trimisă prin platformă, pe cardul cererii din portal (pilot din 23 oct
-// 2026). Clientul o vede în contul lui, iar firma află aici și pe email când a
-// deschis-o. Fișierele urcă direct din browser în Blob, ca pozele cererii.
+// 2026). Clientul o vede în contul lui, iar firma vede aici când a deschis-o și ce
+// i-a scris. Fișierele urcă direct din browser în Blob, ca pozele cererii.
 
 const dayTime = (iso: string) =>
   new Date(iso).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -92,9 +92,12 @@ export default function PortalOfferBox({
               Trimisă pe {dayTime(o.createdAt)} · {o.files.map((f) => f.name).join(', ')}
               <br />
               {o.clientOpenedAt ? (
-                <span className="font-semibold text-emerald-700">✓ Clientul a deschis-o pe {dayTime(o.clientOpenedAt)}</span>
+                <span className="font-semibold text-emerald-700">
+                  ✓ Clientul a deschis-o pe {dayTime(o.clientOpenedAt)}
+                  {o.clientOpens > 1 ? ` · de ${o.clientOpens} ori` : ''}
+                </span>
               ) : (
-                <span className="text-gray-500">Clientul n-a deschis-o încă. Primești email când o deschide.</span>
+                <span className="text-gray-500">Clientul n-a deschis-o încă.</span>
               )}
               {o.notes.length > 0 && (
                 <div className="mt-2 rounded-md border border-amber-200 bg-white px-3 py-2">

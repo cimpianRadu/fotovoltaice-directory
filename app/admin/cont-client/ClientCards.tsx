@@ -13,11 +13,9 @@ const when = (iso: string) =>
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
 
 const EMAIL_KINDS: Record<string, string> = {
-  nota: 'Firma a primit pe email mesajul lui despre ofertă',
   confirmare: 'I-am trimis emailul de confirmare, cu linkul spre pagină',
   preluare: 'I-am trimis emailul „firma X a preluat cererea”',
   oferta: 'I-am trimis emailul cu oferta unei firme',
-  deschis: 'Firmei i-am trimis „clientul a deschis oferta”',
   invitatie: 'I-am trimis invitația în cont, cu linkul spre pagină',
 };
 

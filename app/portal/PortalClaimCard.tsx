@@ -24,6 +24,7 @@ export interface PortalOffer {
   createdAt: string;
   files: { name: string; size: number }[];
   clientOpenedAt: string | null;
+  clientOpens: number;
   /** Ce a scris clientul despre oferta asta. */
   notes: { id: number; text: string; at: string }[];
 }
@@ -244,6 +245,8 @@ export default function PortalClaimCard({ claim }: { claim: PortalClaim }) {
   }
 
   const inactive = released;
+  const offerOpened = claim.offers.some((o) => o.clientOpenedAt);
+  const clientMessages = claim.offers.reduce((n, o) => n + o.notes.length, 0);
 
   return (
     <div className={`bg-white rounded-xl border border-border p-4 sm:p-5 ${inactive ? 'opacity-70' : ''}`}>
@@ -254,6 +257,24 @@ export default function PortalClaimCard({ claim }: { claim: PortalClaim }) {
             {claim.judet ? ` · ${claim.judet}` : ''}
           </h3>
           <p className="mt-0.5 text-xs text-gray-400">revendicat {fmtDate(claim.claimedAt)}</p>
+          {/* Firma nu primește email când clientul deschide oferta sau îi scrie
+              (Radu, 2 nov 2026), deci starea se citește din capul cardului. */}
+          {claim.offers.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  offerOpened ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                }`}
+              >
+                {offerOpened ? 'Oferta a fost deschisă' : 'Oferta nu a fost deschisă'}
+              </span>
+              {clientMessages > 0 && (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                  {clientMessages === 1 ? 'Un mesaj de la client' : `${clientMessages} mesaje de la client`}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <StatusBadge
           released={released}
