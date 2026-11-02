@@ -218,7 +218,8 @@ const DOT: Record<HistoryItem['kind'], string> = {
 /**
  * Mesajul clientului despre o ofertă (Radu, 2 nov 2026: „așa ar ști când sună, cum să
  * se poziționeze”). Spre deosebire de notițele de mai jos, îl vede firma care a trimis
- * oferta, pe cardul din portal. Nu e chat: firma nu răspunde aici, îl sună.
+ * oferta, pe cardul din portal și în rezumatul la două zile. Nu e chat: firma nu
+ * răspunde aici, îl sună.
  */
 function OfferNotes({
   leadId,
@@ -260,7 +261,7 @@ function OfferNotes({
   }
 
   async function remove(id: number) {
-    if (!window.confirm('Ștergeți mesajul? Firma nu îl va mai vedea.')) return;
+    if (!window.confirm('Ștergeți mesajul? Firma nu îl va mai vedea în portal.')) return;
     if (!demo) {
       try {
         const res = await fetch('/api/cont/oferta-nota', {

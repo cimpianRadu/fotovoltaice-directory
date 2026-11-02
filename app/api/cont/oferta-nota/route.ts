@@ -6,8 +6,8 @@ import { recordClientEvent } from '@/lib/client-events';
 import { addOfferNote, deleteOfferNote, getOffer } from '@/lib/oferte';
 
 // Mesajul clientului despre o ofertă (2 nov 2026): POST îl pune pe cardul din portal
-// al firmei care a făcut oferta, DELETE îl scoate din cont și din portal. Fără email:
-// firma nu primește un mesaj la fiecare acțiune a clientului.
+// al firmei care a făcut oferta, DELETE îl scoate din cont și din portal. Pe email îl
+// primește doar în rezumatul la două zile (lib/offer-digest).
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

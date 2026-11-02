@@ -5,8 +5,8 @@ import { recordClientEvent } from '@/lib/client-events';
 
 // Singura poartă prin care clientul deschide un fișier de ofertă. Store-ul e
 // privat; aici se verifică dacă browserul are voie să vadă cererea, se notează
-// deschiderea, iar firma o vede pe cardul din portal (fără email, Radu, 2 nov 2026:
-// nu la fiecare acțiune a clientului).
+// deschiderea. Firma o vede pe cardul din portal și în rezumatul la două zile
+// (lib/offer-digest), nu pe email la fiecare deschidere.
 
 export async function GET(request: NextRequest) {
   const id = Number(request.nextUrl.searchParams.get('id'));

@@ -16,6 +16,7 @@ const EMAIL_KINDS: Record<string, string> = {
   confirmare: 'I-am trimis emailul de confirmare, cu linkul spre pagină',
   preluare: 'I-am trimis emailul „firma X a preluat cererea”',
   oferta: 'I-am trimis emailul cu oferta unei firme',
+  digest_oferte: 'Firma a primit rezumatul cu noutățile despre oferta ei',
   invitatie: 'I-am trimis invitația în cont, cu linkul spre pagină',
 };
 

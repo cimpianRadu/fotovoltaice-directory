@@ -14,7 +14,8 @@ import {
   type AccountLeadData,
 } from '@/lib/client-account';
 import ClientCards from './ClientCards';
-import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerEmail } from '@/lib/email-cont';
+import { collectOfferDigests, type OfferDigest } from '@/lib/offer-digest';
+import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerDigestEmail, offerEmail } from '@/lib/email-cont';
 
 export const dynamic = 'force-dynamic';
 
@@ -148,6 +149,9 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
+// Ce ar pleca, fără să trimită nimic. Cu baza picată, pagina merge mai departe.
+const pendingOfferDigests = () => collectOfferDigests().catch((): OfferDigest[] => []);
+
 function EmailPreview({ title, email }: { title: string; email: { subject: string; html: string } }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
@@ -165,6 +169,7 @@ export default async function ContClientAdminPage() {
   const emailsOn = clientEmailsLive();
   const offersOn = clientOffersLive();
   const windowOpen = inMessagingWindow();
+  const offerDigests = await pendingOfferDigests();
   let data: Awaited<ReturnType<typeof overview>> | null = null;
   let cards: ClientCard[] = [];
   let funnel: ExperimentFunnel | null = null;
@@ -380,6 +385,24 @@ export default async function ContClientAdminPage() {
 
       </details>
 
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold text-slate-900">Rezumatul de oferte către firme</h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Cel mult un email la 2 zile, doar dacă un client a deschis o ofertă sau a scris. Pleacă din cronul de dimineață,
+          luni–vineri.{' '}
+          {emailsOn ? 'Ce vezi aici pleacă la următoarea rulare.' : 'CLIENT_EMAILS e oprit aici, deci nu pleacă nimic.'}
+        </p>
+        {offerDigests.length ? (
+          <div className="mt-3 grid gap-4 lg:grid-cols-2">
+            {offerDigests.map((d) => (
+              <EmailPreview key={d.to} title={`Către ${d.to}`} email={d.email} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-500">Nimic de trimis acum.</p>
+        )}
+      </section>
+
       <details className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <summary className="cursor-pointer text-sm font-semibold text-slate-900">Exemple pe date inventate: pagina și emailurile</summary>
       <section className="mt-10">
@@ -416,6 +439,17 @@ export default async function ContClientAdminPage() {
           <EmailPreview title="2. Când o firmă preia cererea" email={claimEmail(DEMO_LEAD, firm, LINK)} />
           <EmailPreview title="3. Când firma trimite oferta prin platformă" email={offerEmail(DEMO_LEAD, firm.name, LINK)} />
           <EmailPreview title="4. Codul de intrare cerut din /cont" email={loginCodeEmail('482913', LINK)} />
+          <EmailPreview
+            title="5. Către firmă, cel mult o dată la 2 zile, doar cu noutăți"
+            email={offerDigestEmail({
+              firmName: firm.name,
+              unsubscribeUrl: '#',
+              items: [
+                { judet: 'Prahova', descriere: 'sistem fotovoltaic de 10 kW', opens: 2, notes: ['Aș vrea și baterie. Mă puteți suna după ora 17?'] },
+                { judet: 'Dolj', descriere: 'sistem fotovoltaic de 6 kW', opens: 1, notes: [] },
+              ],
+            })}
+          />
         </div>
       </section>
       </details>

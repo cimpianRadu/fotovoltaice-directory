@@ -127,6 +127,54 @@ export function claimEmail(lead: LeadForEmail, firm: FirmForEmail, link: string)
 // ---------------------------------------------------------------------------
 // 3. O firmă a trimis oferta prin platformă
 
+export interface OfferDigestItem {
+  judet: string;
+  descriere: string;
+  /** De câte ori a deschis clientul oferta de la ultimul rezumat. */
+  opens: number;
+  /** Ce a scris clientul de la ultimul rezumat. */
+  notes: string[];
+}
+
+/** Rezumatul către firmă, cel mult o dată la două zile (lib/offer-digest). */
+export function offerDigestEmail(o: {
+  firmName: string;
+  items: OfferDigestItem[];
+  unsubscribeUrl: string;
+}): { subject: string; html: string } {
+  const single = o.items.length === 1 ? o.items[0] : null;
+  const subject = single
+    ? single.notes.length
+      ? `Clientul din ${single.judet} v-a scris despre ofertă`
+      : `Clientul din ${single.judet} a deschis oferta`
+    : `Noutăți la ${o.items.length} oferte trimise prin portal`;
+  const blocks = o.items
+    .map((i) => {
+      const opened = i.opens === 1 ? 'A deschis oferta.' : i.opens > 1 ? `A deschis oferta de ${i.opens} ori.` : '';
+      const notes = i.notes
+        .map(
+          (n) =>
+            `<div style="margin-top:8px;padding:6px 10px;border-left:3px solid #f59e0b;background:#fffbeb;color:#111827">„${escapeHtml(n).replace(/\n/g, '<br>')}”</div>`,
+        )
+        .join('');
+      return `<div style="margin:0 0 12px;padding:12px 14px;border:1px solid #e5e7eb;border-radius:8px;font-size:14px;line-height:1.5;color:#374151"><strong style="color:#111827">${escapeHtml(i.judet)} · ${escapeHtml(i.descriere)}</strong>${opened ? `<div style="margin-top:4px">${opened}</div>` : ''}${notes}</div>`;
+    })
+    .join('');
+  const body =
+    p(`Bună ziua, ${escapeHtml(o.firmName)},`) +
+    p('Noutăți de la clienții cărora le-ați trimis oferte prin portal:') +
+    blocks +
+    p('Vă poate ajuta când îi sunați. Detaliile cererilor sunt în portal:') +
+    button(`${PORTAL_BASE_URL}/portal`, 'Deschideți portalul');
+  return {
+    subject,
+    html: emailFrame(
+      body,
+      `Primiți acest rezumat pentru că ați trimis oferte prin portal, cel mult o dată la două zile și doar când există noutăți. <a href="${o.unsubscribeUrl}" style="color:#6b7280">Nu mai vreau emailuri</a>`,
+    ),
+  };
+}
+
 export function offerEmail(lead: LeadForEmail, firmName: string, link: string): { subject: string; html: string } {
   const body =
     greeting(lead) +

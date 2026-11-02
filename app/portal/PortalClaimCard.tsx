@@ -257,8 +257,8 @@ export default function PortalClaimCard({ claim }: { claim: PortalClaim }) {
             {claim.judet ? ` · ${claim.judet}` : ''}
           </h3>
           <p className="mt-0.5 text-xs text-gray-400">revendicat {fmtDate(claim.claimedAt)}</p>
-          {/* Firma nu primește email când clientul deschide oferta sau îi scrie
-              (Radu, 2 nov 2026), deci starea se citește din capul cardului. */}
+          {/* Pe email firma primește doar rezumatul la două zile (Radu, 2 nov 2026),
+              deci starea se citește din capul cardului. */}
           {claim.offers.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <span

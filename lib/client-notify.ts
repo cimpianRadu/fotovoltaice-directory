@@ -12,12 +12,12 @@ import { isLeadClosed } from './sheets-shared';
 import {
   clientEmailsLive,
   companyForClaim,
-  describeLead,
   firmDisplayName,
   inMessagingWindow,
   NOTIFY_EVENTS_SINCE,
 } from './client-account';
 import { sendClaimEmail, sendOfferEmail } from './email-cont';
+import { sendOfferDigests } from './offer-digest';
 import { db } from './db';
 
 export async function notifyClientFirmTook(leadId: string, claimTs: string): Promise<void> {
@@ -48,8 +48,8 @@ export async function notifyClientFirmTook(leadId: string, claimTs: string): Pro
  * Doar evenimentele din ultimele 7 zile și de după NOTIFY_EVENTS_SINCE: un anunț
  * despre ceva de acum o lună nu mai ajută pe nimeni.
  */
-export async function sendPendingClientEmails(now = new Date()): Promise<{ preluari: number; oferte: number }> {
-  const out = { preluari: 0, oferte: 0 };
+export async function sendPendingClientEmails(now = new Date()): Promise<{ preluari: number; oferte: number; digesturi: number }> {
+  const out = { preluari: 0, oferte: 0, digesturi: 0 };
   if (!clientEmailsLive() || !inMessagingWindow(now)) return out;
   const since = new Date(Math.max(now.getTime() - 7 * 86_400_000, Date.parse(NOTIFY_EVENTS_SINCE))).toISOString();
   const sent = new Set(
@@ -80,5 +80,8 @@ export async function sendPendingClientEmails(now = new Date()): Promise<{ prelu
     await sendOfferEmail(lead, Number(o.id), String(o.firm_name));
     out.oferte++;
   }
+
+  // 3. Rezumatul către firme: ce au făcut clienții cu ofertele lor, cel mult la 2 zile.
+  out.digesturi = await sendOfferDigests(now);
   return out;
 }
