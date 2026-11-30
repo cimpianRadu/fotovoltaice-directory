@@ -43,9 +43,12 @@ import {
   getInvertorLabel,
   getTimelineLabel,
   getWorkTypeShort,
+  isRetrofit,
 } from './utils-shared';
 import {
+  WATT_FIRME_CERERI_NOI_ZILE,
   WATT_FIRME_MESAJE_PE_ZI,
+  cereriNoiText,
   introWattFirme,
   wattFirmeActiv,
   type WattFirmeMesaj,
@@ -137,7 +140,12 @@ async function numeFirma(email: string): Promise<string> {
 }
 
 export async function stareWattFirme(email: string): Promise<WattFirmeStare> {
-  const [c, folosite, anunt] = await Promise.all([conversatie(email), mesajeAzi(email), anuntNevazut(email)]);
+  const [c, folosite, anunt, cereriNoi] = await Promise.all([
+    conversatie(email),
+    mesajeAzi(email),
+    anuntNevazut(email),
+    stareCereriNoi(email),
+  ]);
   const nume = c?.numeFirma || (await numeFirma(email));
   const mesaje = c?.mesaje.afisare.length
     ? c.mesaje.afisare
@@ -148,6 +156,7 @@ export async function stareWattFirme(email: string): Promise<WattFirmeStare> {
     mesaje,
     ramase: Math.max(0, WATT_FIRME_MESAJE_PE_ZI - folosite),
     anunt,
+    cereriNoi,
   };
 }
 
@@ -344,7 +353,12 @@ async function cereriCuPrecalificare(email: string, judet: string): Promise<stri
   });
 }
 
-async function cereriPotrivite(email: string, judet: string, segment: string): Promise<string> {
+/**
+ * Cererile pe care firma le poate prelua acum (locuri libere, nepreluate de ea),
+ * din județele ei de alertă, ordonate după fapte. O folosesc și unealta
+ * `cereri_potrivite`, și balonul cu cererile noi.
+ */
+async function candidatePotrivite(email: string, judet: string, segment: string) {
   const [pref, publice, conv, claims, emails] = await Promise.all([
     getCountyAlertPref(email),
     getPublicLeads(),
@@ -382,11 +396,15 @@ async function cereriPotrivite(email: string, judet: string, segment: string): P
         (gata ? 8 : 0) + (l.verificata ? 4 : 0) + (cuWatt.has(l.id) ? 2 : 0) + (l.arePoze ? 1 : 0) -
         (l.seInformeaza ? 16 : 0) -
         (zile(l.id) > 30 ? 6 : 0);
-      return { l, libere, motive, rang };
+      return { l, libere, motive, rang, gata };
     })
     .filter((x) => x.libere > 0)
     .sort((a, b) => b.rang - a.rang || b.l.id.localeCompare(a.l.id));
+  return { judete, candidate, zile };
+}
 
+async function cereriPotrivite(email: string, judet: string, segment: string): Promise<string> {
+  const { judete, candidate, zile } = await candidatePotrivite(email, judet, segment);
   const cereri = candidate.slice(0, 8).map(({ l, libere, motive }) => ({
     link: `${SITE}/cereri?cerere=${encodeURIComponent(l.id)}`,
     trimisa: zile(l.id) === 0 ? 'azi' : `acum ${zile(l.id)} zile`,
@@ -409,6 +427,96 @@ async function cereriPotrivite(email: string, judet: string, segment: string): P
     cereri,
     nota: 'Ordinea vine din ce a declarat clientul și din ce am verificat noi. Nu avem date despre cât de probabil e ca o cerere să se închidă.',
   });
+}
+
+// ---------------------------------------------------------------------------
+// Cererile noi (30 nov 2026, ideea lui Radu: Watt vine el cu cererile, nu
+// așteaptă să fie întrebat). Salutul generic a fost văzut de 22 de firme și
+// deschis de niciuna; balonul arată acum cererile noi din județele firmei, iar la
+// click lista e deja scrisă în conversație, fără model și fără să consume un mesaj.
+
+type Candidat = Awaited<ReturnType<typeof candidatePotrivite>>['candidate'][number];
+
+function rezumatScurt({ l, gata }: Candidat): string {
+  const kw = l.putere ? (/kw/i.test(l.putere) ? l.putere : `${l.putere} kW`) : '';
+  // La baterie sau extindere, puterea declarată e a sistemului care există deja.
+  const putere = kw && isRetrofit(l.tipLucrare) ? `are deja ${kw}` : kw;
+  // „Baterii prin AFM” → „baterii prin AFM”; numele de program rămân cum sunt.
+  const mic = (x: string) => (x === 'Electric Up' ? x : x.charAt(0).toLowerCase() + x.slice(1));
+  return [
+    l.judet,
+    l.segment === 'comercial' ? 'firmă' : 'locuință',
+    l.tipLucrare && l.tipLucrare !== 'sistem-nou' ? mic(getWorkTypeShort(l.tipLucrare)) : '',
+    putere,
+    l.capacitateBaterie ? `baterie ${l.capacitateBaterie} kWh` : '',
+    l.finantare ? mic(getFinancingShort(l.finantare)) : '',
+    gata ? 'gata de ofertă' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Cererile din ultimele 7 zile (sau de după `deLa`), din județele firmei, pe care le poate prelua acum. */
+async function cereriNoiPentru(email: string, deLa = ''): Promise<{ judete: string[]; candidate: Candidat[] }> {
+  const { judete, candidate } = await candidatePotrivite(email, '', '');
+  const prag = new Date(Date.now() - WATT_FIRME_CERERI_NOI_ZILE * 86400000).toISOString();
+  const start = deLa && deLa > prag ? deLa : prag;
+  return { judete, candidate: candidate.filter((x) => x.l.id > start) };
+}
+
+async function stareCereriNoi(email: string): Promise<WattFirmeStare['cereriNoi']> {
+  try {
+    const { judete, candidate } = await cereriNoiPentru(email);
+    if (!candidate.length) return null;
+    return {
+      judete,
+      // Toate, nu primele N: browserul le numără pe cele de după ultima vizită.
+      cereri: candidate.map((x) => ({ id: x.l.id, rezumat: rezumatScurt(x), gata: x.gata })),
+    };
+  } catch (err) {
+    // Fără listă, bula merge mai departe ca înainte.
+    console.error('[watt-firme] cereri noi:', err);
+    return null;
+  }
+}
+
+/**
+ * Firma a deschis bula din balonul cu cererile noi: lista intră în conversație
+ * ca replică a lui Watt (fără model), ca firma să poată întreba mai departe
+ * despre ele și modelul să știe despre ce e vorba.
+ */
+export async function adaugaCereriNoi(email: string, deLa: string): Promise<void> {
+  const { judete, candidate } = await cereriNoiPentru(email, deLa);
+  if (!candidate.length) return;
+  const c = (await conversatie(email)) || {
+    email,
+    numeFirma: await numeFirma(email),
+    mesaje: { api: [], afisare: [] },
+    replici: 0,
+  };
+  const unde = judete.length === 1 ? `în ${judete[0]}` : judete.length ? 'în județele dumneavoastră' : 'pe platformă';
+  const cand = deLa ? 'de la ultima vizită' : `din ultimele ${WATT_FIRME_CERERI_NOI_ZILE} zile`;
+  const primele = candidate.slice(0, 5);
+  const linii = primele.map((x, i) => `${i + 1}. ${rezumatScurt(x)} → /cereri?cerere=${encodeURIComponent(x.l.id)}`);
+  // Fără punct după link: ar intra în adresă.
+  const rest = candidate.length > primele.length ? `\n\nCelelalte ${candidate.length - primele.length} sunt pe /cereri` : '';
+  const text =
+    `${cereriNoiText(candidate.length)} ${unde} ${cand}, pe care le puteți prelua acum. Cele mai potrivite întâi:\n\n` +
+    `${linii.join('\n')}${rest}\n\n` +
+    'Vă spun mai multe despre oricare dintre ele. Ce a confirmat clientul și contactul se văd după preluare.';
+
+  const acum = new Date().toISOString();
+  if (!c.mesaje.afisare.length) {
+    c.mesaje.afisare.push({ rol: 'asistent', text: introWattFirme(c.numeFirma), la: acum });
+  }
+  c.mesaje.afisare.push({ rol: 'asistent', text, la: acum, cereriNoi: true });
+  // Istoricul modelului alternează user/assistant, ca la anunț. Linkurile
+  // complete, ca modelul să le poată da mai departe.
+  c.mesaje.api.push(
+    { role: 'user', content: '[Firma a deschis bula Watt din balonul cu cererile noi.]' },
+    { role: 'assistant', content: text.replace(/→ \/cereri/g, `→ ${SITE}/cereri`) },
+  );
+  await salveaza(c);
 }
 
 async function runTool(email: string, name: string, input: Record<string, unknown>): Promise<string> {
@@ -611,9 +719,10 @@ export async function raspundeFirmei(
   await salveaza(c, cost, true);
   // Numărat după reușită: o eroare de la model nu-i consumă firmei un mesaj.
   await numaraMesaj(email);
-  // Răspuns la anunț = ultimul mesaj afișat înainte de al firmei era un anunț.
+  // Răspuns la anunț (sau la lista cererilor noi) = ultimul mesaj afișat înainte de al firmei.
   const anterior = c.mesaje.afisare[c.mesaje.afisare.length - 3];
-  await noteazaEveniment(email, 'mesaj', `${sursa}${anterior?.anunt ? ':anunt' : ''}`).catch((err) =>
+  const la = anterior?.anunt ? ':anunt' : anterior?.cereriNoi ? ':cereri' : '';
+  await noteazaEveniment(email, 'mesaj', `${sursa}${la}`).catch((err) =>
     console.error('[watt-firme] eveniment mesaj:', err),
   );
   console.log(JSON.stringify({ tag: 'watt-firme', email, unelte, usage, costUsd: Math.round(cost * 100000) / 100000 }));
@@ -651,6 +760,21 @@ export interface WattFirmeMasuratori {
   balon: { afisat: number; inchis: number; deschis: number };
   /** Balonul de salut („Bună ziua! Sunt Watt AI…”), cât timp nu e niciun anunț activ. */
   salut: { afisat: number; inchis: number; deschis: number };
+  /**
+   * Balonul cu cererile noi din județele firmei (din 30 nov 2026). Afișările se
+   * numără o dată pe lot (cea mai nouă cerere din balon), firmele o dată.
+   */
+  cereri: {
+    afisat: number;
+    inchis: number;
+    deschis: number;
+    firmeAfisat: number;
+    firmeDeschis: number;
+    /** Deschideri cu butonul „Care e cea mai potrivită pentru mine?” (restul: lista). */
+    cuIntrebare: number;
+    /** Mesaje scrise imediat după lista din balon. */
+    mesajeDupa: number;
+  };
   note: { util: number; nuPrea: number };
   linkuri: number;
   /**
@@ -683,6 +807,11 @@ async function masuratori(numePeEmail: Map<string, string>): Promise<WattFirmeMa
     new Set(ev.filter((e) => e.tip === tip && f(e.detalii)).map((e) => e.firma_email)).size;
   const cate = (tip: string, f: (d: string) => boolean = () => true) =>
     ev.filter((e) => e.tip === tip && f(e.detalii)).length;
+  const eCereri = (d: string) => d.startsWith('cereri:');
+  // Din 1 dec, deschiderea din bula extinsă poartă și „|intrebare” când firma a
+  // apăsat butonul cu întrebarea, nu pe cel cu lista.
+  const eSalut = (d: string) => d === 'salut' || d.startsWith('salut|');
+  const eAnunt = (d: string) => !eSalut(d) && !eCereri(d);
   const prim = ev.find((e) => e.tip === 'afisat');
   const dela = prim ? new Date(String(prim.la)).toISOString() : null;
 
@@ -733,14 +862,23 @@ async function masuratori(numePeEmail: Map<string, string>): Promise<WattFirmeMa
       laAnunt: cate('mesaj', (d) => d.endsWith(':anunt')),
     },
     balon: {
-      afisat: cate('teaser_afisat', (d) => d !== 'salut'),
-      inchis: cate('teaser_inchis', (d) => d !== 'salut'),
-      deschis: cate('teaser_deschis', (d) => d !== 'salut'),
+      afisat: cate('teaser_afisat', eAnunt),
+      inchis: cate('teaser_inchis', eAnunt),
+      deschis: cate('teaser_deschis', eAnunt),
     },
     salut: {
-      afisat: cate('teaser_afisat', (d) => d === 'salut'),
-      inchis: cate('teaser_inchis', (d) => d === 'salut'),
-      deschis: cate('teaser_deschis', (d) => d === 'salut'),
+      afisat: cate('teaser_afisat', eSalut),
+      inchis: cate('teaser_inchis', eSalut),
+      deschis: cate('teaser_deschis', eSalut),
+    },
+    cereri: {
+      afisat: cate('teaser_afisat', eCereri),
+      inchis: cate('teaser_inchis', eCereri),
+      deschis: cate('teaser_deschis', eCereri),
+      firmeAfisat: firmeCu('teaser_afisat', eCereri),
+      firmeDeschis: firmeCu('teaser_deschis', eCereri),
+      cuIntrebare: cate('teaser_deschis', (d) => eCereri(d) && d.endsWith('|intrebare')),
+      mesajeDupa: cate('mesaj', (d) => d.endsWith(':cereri')),
     },
     note: { util: cate('nota', (d) => d.startsWith('util')), nuPrea: cate('nota', (d) => d.startsWith('nu_prea')) },
     linkuri: cate('link'),

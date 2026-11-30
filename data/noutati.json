@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-11-30",
+    "titlu": "Cererile noi din județele dumneavoastră, de la Watt AI",
+    "text": "Când intrați pe site și au apărut cereri noi în județele pentru care primiți alerte, bula Watt AI se deschide singură și vă spune câte sunt și câte sunt gata de ofertă. Cu un buton vedeți lista, cele mai potrivite întâi, cu linkul spre fiecare cerere, iar cu celălalt îl întrebați pe Watt care vi se potrivește cel mai bine. Lista nu consumă din cele 5 mesaje pe zi.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
     "data": "2026-11-25",
     "titlu": "Alertele, la cel mult două adrese ale firmei",
     "text": "Dacă aveți mai mulți colegi în portal, alertele cu cereri noi și rezumatul de luni ajung acum la cel mult două adrese, nu la fiecare coleg, ca să nu primiți același email de patru ori. Toți colegii văd în continuare aceleași cereri. Cine vrea să primească și el alertele apasă „Trimite-le și la mine” la Alerte pe județ.",

@@ -59,6 +59,18 @@ html[data-watt] [data-partner-carousel] {
   }
 }
 
+/* Bula Watt pentru firme se extinde din pastilă (colțul stânga-jos). */
+@keyframes wattGrow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Bottom sheet (filtre pe mobil) */
 @keyframes sheetUp {
   from {

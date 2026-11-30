@@ -17,6 +17,26 @@ export interface WattFirmeMesaj {
   anunt?: boolean;
   /** Uneltele chemate pentru replica asta (doar în /admin, pentru evaluări). */
   unelte?: string[];
+  /** Lista cererilor noi, pusă de server când firma deschide bula din balonul lor (fără model). */
+  cereriNoi?: boolean;
+}
+
+/** O cerere nouă din județele firmei, pentru balonul de deasupra bulei. Doar date publice de pe card. */
+export interface WattFirmeCerereNoua {
+  /** Id-ul cererii (timestamp ISO): firma a văzut-o dacă e mai vechi decât ultima ei vizită. */
+  id: string;
+  /** „Prahova · locuință · 8 kW · baterie 10 kWh · bani proprii” */
+  rezumat: string;
+  gata: boolean;
+}
+
+/** Fereastra cererilor noi la prima vizită (fără „ultima vizită” în browser). */
+export const WATT_FIRME_CERERI_NOI_ZILE = 7;
+
+/** „1 cerere nouă”, „3 cereri noi”, „21 de cereri noi”. */
+export function cereriNoiText(n: number): string {
+  if (n === 1) return '1 cerere nouă';
+  return n % 100 >= 20 || n % 100 === 0 ? `${n} de cereri noi` : `${n} cereri noi`;
 }
 
 /** Ce primește bula la încărcare. */
@@ -27,6 +47,12 @@ export interface WattFirmeStare {
   ramase?: number;
   /** Anunțul încă nevăzut de firmă: punct pe bulă și primul mesaj la deschidere. */
   anunt?: { id: number; text: string } | null;
+  /**
+   * Cererile deschise din ultimele 7 zile, din județele firmei, pe care le poate
+   * prelua acum, ordonate ca în `cereri_potrivite`. Browserul le păstrează doar
+   * pe cele de după ultima vizită și, dacă rămâne vreuna, arată balonul.
+   */
+  cereriNoi?: { judete: string[]; cereri: WattFirmeCerereNoua[] } | null;
 }
 
 /** Balonul de salut de deasupra bulei, până când firma o deschide sau îl închide. */

@@ -4,6 +4,7 @@
 //   GET                  → starea bulei (mesajele, câte mai are azi, anunțul nevăzut)
 //   POST { mesaj }       → o replică (cel mult 5 pe zi de firmă)
 //   POST { vazut: id }   → firma a deschis bula cu anunțul afișat
+//   POST { cereriNoi, deLa } → firma a deschis bula din balonul cererilor noi: lista intră în conversație
 //   POST { eveniment, detalii } → o măsurătoare (bula afișată, deschisă, balonul, un link, o notă)
 
 import { NextResponse } from 'next/server';
@@ -13,6 +14,7 @@ import { acorduriLipsa } from '@/lib/acorduri';
 import {
   EVENIMENTE_BULA,
   WattFirmeEroare,
+  adaugaCereriNoi,
   marcheazaAnunt,
   noteazaEveniment,
   raspundeFirmei,
@@ -61,6 +63,18 @@ export async function POST(request: Request) {
     const detalii = typeof body.detalii === 'string' ? body.detalii : '';
     await noteazaEveniment(email, body.eveniment, detalii).catch((err) => console.error('[watt-firme] eveniment:', err));
     return NextResponse.json({ ok: true }, { headers });
+  }
+
+  if (body.cereriNoi === true) {
+    // `deLa` = cea mai nouă cerere văzută de firmă (din browser); gol la prima vizită.
+    const deLa = typeof body.deLa === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(body.deLa) ? body.deLa : '';
+    try {
+      await adaugaCereriNoi(email, deLa);
+      return NextResponse.json(await stareWattFirme(email), { headers });
+    } catch (err) {
+      console.error('[watt-firme] cereri noi în conversație:', err);
+      return NextResponse.json({ error: 'eroare' }, { status: 500 });
+    }
   }
 
   if (typeof body.vazut === 'number') {

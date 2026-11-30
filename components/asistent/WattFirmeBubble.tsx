@@ -6,13 +6,27 @@
 // punct și un balon scurt cu începutul lui; firma îl poate închide și lucra
 // mai departe. Dreapta e a caruselului de parteneri, iar popup-ul „Cere o
 // ofertă” (pentru clienți) nu apare la firmele logate.
+//
+// Din 1 dec 2026, fără anunț, balonul arată cererile noi din județele firmei
+// (de la ultima vizită, sau din ultimele 7 zile la prima): salutul generic a
+// fost văzut de 22 de firme și deschis din balon de niciuna. La click, lista e
+// deja scrisă în conversație. Salutul rămâne doar când nu e nimic nou.
+// Tot din 1 dec (Radu, 30 nov: balonul arăta ca o notificare și nu se vedea că
+// e Watt), pastila însăși se extinde într-un card: cine e Watt, ce e nou și două
+// întrebări gata scrise.
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics';
 import { PORTAL_HINT_COOKIE } from '@/lib/portal-auth';
 import { ACORDURI_ACCEPTATE_EVENT } from '@/lib/acorduri-shared';
-import { SALUT_WATT_FIRME, WATT_FIRME_MAX_CARACTERE, type WattFirmeStare } from '@/lib/watt-firme-shared';
+import {
+  WATT_FIRME_CERERI_NOI_ZILE,
+  WATT_FIRME_MAX_CARACTERE,
+  cereriNoiText,
+  type WattFirmeCerereNoua,
+  type WattFirmeStare,
+} from '@/lib/watt-firme-shared';
 
 // Trei, nu mai multe (Radu, 19 nov 2026): restul le poate scrie firma.
 const INTREBARI = [
@@ -21,9 +35,15 @@ const INTREBARI = [
   'Cum funcționează platforma pentru firme?',
 ];
 
+/** Prima frază din bula extinsă, deasupra celor două întrebări gata scrise. */
+const INTRO_EXTINS =
+  'Bună ziua! Sunt Watt AI și vă ajut să vedeți care sunt cele mai promițătoare cereri pentru firma dumneavoastră. Mă puteți întreba orice.';
+
 const cheieTeaser = (id: number) => `watt-firme-anunt-inchis-${id}`;
 /** Salutul apare până când firma deschide bula sau îl închide, o singură dată. */
 const CHEIE_SALUT = 'watt-firme-salut-inchis';
+/** Cea mai nouă cerere arătată firmei în balon (id = timestamp ISO): „ultima vizită”. */
+const CHEIE_CERERI = 'watt-firme-cereri-vazute';
 
 const citeste = (k: string) => {
   try {
@@ -37,7 +57,24 @@ const scrie = (k: string) => {
     localStorage.setItem(k, '1');
   } catch {}
 };
+const citesteText = (k: string) => {
+  try {
+    return localStorage.getItem(k) || '';
+  } catch {
+    return '';
+  }
+};
+const scrieText = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+};
 const CHEIE_NOTE = 'watt-firme-note';
+
+/** Id-ul celei mai noi cereri din listă (id-urile sunt timestamp-uri ISO). */
+function celMaiNou(cereri: WattFirmeCerereNoua[]): string {
+  return cereri.reduce((max, c) => (c.id > max ? c.id : max), '');
+}
 
 /** O măsurătoare pentru /admin/watt-firme. Pierderea uneia nu strică nimic. */
 function eveniment(tip: string, detalii = '') {
@@ -103,8 +140,12 @@ export default function WattFirmeBubble() {
   const pathname = usePathname();
   // Crește la bifarea acordurilor din /portal (pagina nu se reîncarcă acolo).
   const [acorduriBifate, setAcorduriBifate] = useState(0);
-  // Balonul de deasupra bulei: anunțul lui Radu, iar fără anunț salutul lui Watt.
-  const [balon, setBalon] = useState<null | 'anunt' | 'salut'>(null);
+  // Balonul de deasupra bulei: anunțul lui Radu; fără anunț, cererile noi; fără
+  // cereri noi, salutul lui Watt (o singură dată).
+  const [balon, setBalon] = useState<null | 'anunt' | 'cereri' | 'salut'>(null);
+  // Cererile noi de după ultima vizită și „ultima vizită” însăși (gol la prima).
+  const [noi, setNoi] = useState<WattFirmeCerereNoua[]>([]);
+  const [deLa, setDeLa] = useState('');
   const [text, setText] = useState('');
   const [trimite, setTrimite] = useState(false);
   const [eroare, setEroare] = useState('');
@@ -140,9 +181,19 @@ export default function WattFirmeBubble() {
         pornitRef.current = true;
         setStare(s);
         eveniment('afisat');
+        const vazutePana = citesteText(CHEIE_CERERI);
+        const cereri = (s.cereriNoi?.cereri || []).filter((c) => c.id > vazutePana);
         if (s.anunt && !citeste(cheieTeaser(s.anunt.id))) {
           setBalon('anunt');
           eveniment('teaser_afisat', String(s.anunt.id));
+        } else if (!s.anunt && cereri.length) {
+          setNoi(cereri);
+          setDeLa(vazutePana);
+          setTimeout(() => {
+            if (anulat) return;
+            setBalon('cereri');
+            eveniment('teaser_afisat', `cereri:${celMaiNou(cereri)}`);
+          }, 1500);
         } else if (!s.anunt && !citeste(CHEIE_SALUT)) {
           // O clipă după încărcare, ca să nu sară în ochi odată cu pagina.
           setTimeout(() => {
@@ -159,8 +210,16 @@ export default function WattFirmeBubble() {
   }, [pathname, acorduriBifate]);
 
   useEffect(() => {
-    if (deschis) setTimeout(() => listaRef.current?.scrollTo({ top: listaRef.current.scrollHeight }), 0);
-  }, [deschis, stare?.mesaje?.length, trimite]);
+    if (!deschis) return;
+    setTimeout(() => {
+      const lista = listaRef.current;
+      if (!lista) return;
+      // Lista cererilor noi e lungă: se citește de sus, nu de la sfârșit.
+      const ultim = stare?.mesaje?.[stare.mesaje.length - 1];
+      const el = lista.lastElementChild as HTMLElement | null;
+      lista.scrollTo({ top: !trimite && ultim?.cereriNoi && el ? el.offsetTop - 12 : lista.scrollHeight });
+    }, 0);
+  }, [deschis, stare?.mesaje, trimite]);
 
   if (!stare?.pornit) return null;
 
@@ -169,8 +228,33 @@ export default function WattFirmeBubble() {
   const ramase = stare.ramase ?? 0;
   const aScris = mesaje.some((m) => m.rol === 'firma');
 
+  const lot = celMaiNou(noi);
+  const judete = stare.cereriNoi?.judete || [];
+  const gataNoi = noi.filter((c) => c.gata).length;
+
+  const extinsa =
+    !!balon && !deschis && (balon === 'salut' || (balon === 'anunt' && !!anunt) || (balon === 'cereri' && noi.length > 0));
+  // Cele două butoane din bula extinsă. Fără `intrebare` doar se deschide (lista
+  // sau anunțul, fără model); cu `intrebare` se trimite și întrebarea (un mesaj).
+  const optiuni: { text: string; intrebare?: string }[] =
+    balon === 'cereri'
+      ? [
+          { text: noi.length === 1 ? 'Vedeți cererea nouă' : `Vedeți cele ${cereriNoiText(noi.length)}` },
+          { text: 'Care e cea mai potrivită pentru mine?', intrebare: 'Care dintre cererile noi e cea mai potrivită pentru mine?' },
+        ]
+      : balon === 'anunt'
+        ? [{ text: 'Citiți anunțul' }]
+        : [
+            { text: INTREBARI[0], intrebare: INTREBARI[0] },
+            { text: INTREBARI[2], intrebare: INTREBARI[2] },
+          ];
+
   function inchideBalon() {
-    if (balon === 'anunt' && anunt) {
+    if (balon === 'cereri') {
+      eveniment('teaser_inchis', `cereri:${lot}`);
+      scrieText(CHEIE_CERERI, lot);
+      scrie(CHEIE_SALUT);
+    } else if (balon === 'anunt' && anunt) {
       eveniment('teaser_inchis', String(anunt.id));
       scrie(cheieTeaser(anunt.id));
     } else if (balon === 'salut') {
@@ -180,15 +264,37 @@ export default function WattFirmeBubble() {
     setBalon(null);
   }
 
-  async function deschide(din: 'bula' | 'balon' = 'bula') {
+  async function deschide(din: 'bula' | 'balon' = 'bula', intrebare = '') {
     setDeschis(true);
-    if (din === 'balon') eveniment('teaser_deschis', balon === 'anunt' && anunt ? String(anunt.id) : 'salut');
+    const cuCereri = balon === 'cereri' && noi.length > 0;
+    if (din === 'balon') {
+      const cu = intrebare ? '|intrebare' : '';
+      eveniment('teaser_deschis', cuCereri ? `cereri:${lot}${cu}` : balon === 'anunt' && anunt ? String(anunt.id) : `salut${cu}`);
+    }
     setBalon(null);
     // Odată deschisă bula, salutul și-a făcut treaba.
     scrie(CHEIE_SALUT);
-    trackEvent('watt_firme_deschis', { anunt: anunt ? 'da' : 'nu' });
-    eveniment('deschis', `${din}${anunt ? ':anunt' : ''}`);
-    if (!anunt) return;
+    trackEvent('watt_firme_deschis', { anunt: anunt ? 'da' : 'nu', cereri: cuCereri ? 'da' : 'nu' });
+    eveniment('deschis', `${din}${anunt ? ':anunt' : cuCereri ? ':cereri' : ''}`);
+    if (cuCereri) {
+      // Lista intră în conversație abia acum, scrisă de server (fără model).
+      scrieText(CHEIE_CERERI, lot);
+      setNoi([]);
+      const r = await fetch('/api/watt-firme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cereriNoi: true, deLa }),
+      }).catch(() => null);
+      const s = r?.ok ? ((await r.json()) as WattFirmeStare) : null;
+      if (s?.pornit) setStare(s);
+      // „Care e cea mai potrivită?”: întrebarea vine după listă, ca Watt s-o aibă în față.
+      if (intrebare) await trimiteMesaj(intrebare, 'rapid');
+      return;
+    }
+    if (!anunt) {
+      if (intrebare) await trimiteMesaj(intrebare, 'rapid');
+      return;
+    }
     // Anunțul intră în conversație abia când firma deschide bula.
     const r = await fetch('/api/watt-firme', {
       method: 'POST',
@@ -268,7 +374,7 @@ export default function WattFirmeBubble() {
             </button>
           </div>
 
-          <div ref={listaRef} className="flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4" aria-live="polite">
+          <div ref={listaRef} className="relative flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4" aria-live="polite">
             {mesaje.map((m, i) =>
               m.rol === 'firma' ? (
                 <div key={i} className="flex justify-end">
@@ -280,12 +386,14 @@ export default function WattFirmeBubble() {
                 <div key={i} className="flex items-end gap-2">
                   <Avatar />
                   <div className="max-w-[85%]">
-                    {m.anunt && (
-                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">Anunț</p>
+                    {(m.anunt || m.cereriNoi) && (
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                        {m.anunt ? 'Anunț' : 'Cereri noi'}
+                      </p>
                     )}
                     <p
                       className={`whitespace-pre-line rounded-2xl rounded-bl-sm border px-3.5 py-2 text-sm leading-relaxed text-gray-800 ${
-                        m.anunt ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'
+                        m.anunt || m.cereriNoi ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'
                       }`}
                     >
                       <TextCuLinkuri text={m.text} />
@@ -389,49 +497,93 @@ export default function WattFirmeBubble() {
         </div>
       )}
 
-      {/* Balonul de deasupra bulei: anunțul (începutul lui) sau salutul. Se închide cu ×, bula rămâne. */}
-      {balon && !deschis && (balon === 'salut' || anunt) && (
-        <div className="fixed bottom-24 left-4 z-40 w-[min(310px,calc(100vw-2rem))] rounded-2xl rounded-bl-sm border border-amber-200 bg-white p-3.5 pr-9 text-sm text-gray-800 shadow-xl animate-[fadeInUp_300ms_ease-out]">
-          <button type="button" onClick={() => void deschide('balon')} className="flex items-start gap-2.5 text-left">
-            <Avatar />
-            <span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-amber-700">
-                {balon === 'anunt' ? 'Watt AI · anunț' : 'Watt AI'}
-              </span>
-              <span className={`leading-snug ${balon === 'anunt' ? 'line-clamp-4' : ''}`}>
-                {balon === 'anunt' && anunt ? anunt.text : SALUT_WATT_FIRME}
-              </span>
-              <span className="mt-1.5 block text-xs font-semibold text-primary-dark">Întrebați-mă →</span>
+      {/* Bula extinsă: pastila „Watt AI” crește într-un card cu prezentarea lui
+          Watt și două întrebări gata scrise (anunțul, cererile noi sau salutul).
+          Cu × se strânge la loc în pastilă. */}
+      {extinsa ? (
+        <div
+          role="dialog"
+          aria-label="Watt AI pentru firme"
+          className="fixed bottom-4 left-4 z-40 w-[min(340px,calc(100vw-2rem))] origin-bottom-left overflow-hidden rounded-3xl bg-white shadow-2xl ring-4 ring-white animate-[wattGrow_280ms_cubic-bezier(0.2,0.9,0.3,1.15)]"
+        >
+          <div className="flex items-center gap-2.5 bg-primary py-2.5 pl-4 pr-2.5 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
+              <Fulger className="h-5 w-5" />
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={inchideBalon}
-            aria-label="Închide mesajul"
-            className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-50 hover:text-gray-600"
-          >
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-      )}
+            <span className="flex-1 text-base font-semibold">Watt AI</span>
+            <button
+              type="button"
+              onClick={inchideBalon}
+              aria-label="Restrânge Watt AI"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/15 hover:text-white"
+            >
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
 
-      <button
-        type="button"
-        onClick={() => (deschis ? setDeschis(false) : void deschide())}
-        aria-label={deschis ? 'Închide Watt AI' : 'Deschide Watt AI pentru firme'}
-        title="Watt AI pentru firme"
-        className="fixed bottom-4 left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark"
-      >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
-          <Fulger className="h-5 w-5" />
-        </span>
-        Watt AI
-        {anunt && !deschis && (
-          <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white" aria-hidden />
-        )}
-      </button>
+          <div className="space-y-3 px-4 pb-4 pt-3.5 text-sm text-gray-800">
+            {balon === 'anunt' && anunt ? (
+              <div>
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">Anunț</p>
+                <p className="line-clamp-5 leading-snug">{anunt.text}</p>
+              </div>
+            ) : (
+              <p className="leading-snug text-gray-700">{INTRO_EXTINS}</p>
+            )}
+
+            {balon === 'cereri' && (
+              <button
+                type="button"
+                onClick={() => void deschide('balon')}
+                className="block w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-left hover:bg-amber-100/70"
+              >
+                <span className="block font-semibold leading-snug text-gray-900">
+                  {cereriNoiText(noi.length)}{' '}
+                  {judete.length === 1 ? `în ${judete[0]}` : judete.length ? 'în județele dumneavoastră' : 'pe platformă'}{' '}
+                  {deLa ? 'de la ultima vizită' : `din ultimele ${WATT_FIRME_CERERI_NOI_ZILE} zile`}
+                  {gataNoi > 0 ? `, ${gataNoi} gata de ofertă` : ''}
+                </span>
+                <span className="mt-1 block text-xs leading-snug text-gray-600">{noi[0].rezumat}</span>
+              </button>
+            )}
+
+            <div className="space-y-2">
+              {optiuni.map((o, i) => (
+                <button
+                  key={o.text}
+                  type="button"
+                  onClick={() => void deschide('balon', o.intrebare)}
+                  className={
+                    i === 0
+                      ? 'block w-full rounded-xl bg-primary px-3.5 py-2.5 text-left font-semibold text-white hover:bg-primary-dark'
+                      : 'block w-full rounded-xl border border-primary/40 bg-white px-3.5 py-2.5 text-left text-secondary-dark hover:bg-primary/10'
+                  }
+                >
+                  {o.text}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => (deschis ? setDeschis(false) : void deschide())}
+          aria-label={deschis ? 'Închide Watt AI' : 'Deschide Watt AI pentru firme'}
+          title="Watt AI pentru firme"
+          className="fixed bottom-4 left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
+            <Fulger className="h-5 w-5" />
+          </span>
+          Watt AI
+          {(anunt || noi.length > 0) && !deschis && (
+            <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white" aria-hidden />
+          )}
+        </button>
+      )}
     </>
   );
 }

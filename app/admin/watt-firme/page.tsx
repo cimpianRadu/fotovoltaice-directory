@@ -78,10 +78,22 @@ export default async function WattFirmePage() {
             <Rand eticheta="Afișat (o dată pe firmă și anunț)" valoare={m.balon.afisat} />
             <Rand eticheta="Deschis din balon" valoare={m.balon.deschis} nota={pct(m.balon.deschis, m.balon.afisat)} />
             <Rand eticheta="Închis cu ×" valoare={m.balon.inchis} nota={pct(m.balon.inchis, m.balon.afisat)} />
-            <h3 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Balonul de salut</h3>
+            <h3 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Balonul de salut (bula extinsă din 1 dec)</h3>
             <Rand eticheta="Afișat (o dată pe firmă)" valoare={m.salut.afisat} />
             <Rand eticheta="Deschis din balon" valoare={m.salut.deschis} nota={pct(m.salut.deschis, m.salut.afisat)} />
             <Rand eticheta="Închis cu ×" valoare={m.salut.inchis} nota={pct(m.salut.inchis, m.salut.afisat)} />
+            <h3 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Balonul cu cererile noi (din 1 dec)
+            </h3>
+            <Rand eticheta="Afișat (o dată pe firmă și lot)" valoare={m.cereri.afisat} nota={`${m.cereri.firmeAfisat} firme`} />
+            <Rand
+              eticheta="Deschis din balon"
+              valoare={m.cereri.deschis}
+              nota={`${pct(m.cereri.deschis, m.cereri.afisat)} · ${m.cereri.firmeDeschis} firme`}
+            />
+            <Rand eticheta="din care cu „Care e cea mai potrivită?”" valoare={m.cereri.cuIntrebare} />
+            <Rand eticheta="Închis cu ×" valoare={m.cereri.inchis} nota={pct(m.cereri.inchis, m.cereri.afisat)} />
+            <Rand eticheta="Mesaje scrise după listă" valoare={m.cereri.mesajeDupa} />
           </div>
           <div>
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Rezultat</h3>
