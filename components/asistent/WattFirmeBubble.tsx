@@ -572,15 +572,30 @@ export default function WattFirmeBubble() {
           type="button"
           onClick={() => (deschis ? setDeschis(false) : void deschide())}
           aria-label={deschis ? 'Închide Watt AI' : 'Deschide Watt AI pentru firme'}
-          title="Watt AI pentru firme"
-          className="fixed bottom-4 left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark"
+          aria-expanded={deschis}
+          title={deschis ? 'Închide' : 'Watt AI pentru firme'}
+          className={
+            // Deschis: pastila devine un buton rotund cu ×, pe același portocaliu, ca să se
+            // vadă că fereastra de deasupra îi aparține și că de aici se închide (Radu, 1 dec).
+            deschis
+              ? 'fixed bottom-4 left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark'
+              : 'fixed bottom-4 left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark'
+          }
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
-            <Fulger className="h-5 w-5" />
-          </span>
-          Watt AI
-          {(anunt || noi.length > 0) && !deschis && (
-            <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white" aria-hidden />
+          {deschis ? (
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
+                <Fulger className="h-5 w-5" />
+              </span>
+              Watt AI
+              {(anunt || noi.length > 0) && (
+                <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white" aria-hidden />
+              )}
+            </>
           )}
         </button>
       )}
