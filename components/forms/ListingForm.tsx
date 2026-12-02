@@ -11,6 +11,7 @@ import { getAttribution } from '@/lib/attribution';
 import { trackEvent } from '@/lib/analytics';
 import { getAnreCodeLabel, formatAnreDate, type ResolvedCert } from '@/lib/anre-shared';
 import { PRICING } from '@/lib/pricing';
+import PremiumPreview from '@/components/promo/PremiumPreview';
 
 const specializationOptions = [
   { value: 'hale-industriale', label: 'Hale industriale' },
@@ -436,42 +437,23 @@ export default function ListingForm({ traffic = null }: { traffic?: ListingTraff
 
         {/* Bifa de Premium stă înainte de GDPR, nu după buton: e singurul loc din
             flux unde firma poate cere oferta plătită fără să părăsească formularul. */}
-        <div className="rounded-xl border-2 border-secondary/40 bg-linear-to-r from-secondary/5 via-white to-primary/5 p-4">
-          <div className="flex items-start gap-2">
-            <input
-              type="checkbox"
-              id="interes-premium"
-              name="interesPremium"
-              checked={values.interesPremium}
-              onChange={(e) => {
-                setField('interesPremium', e.target.checked);
-                // Interesul se vede și la cine bifează fără să trimită formularul;
-                // la trimitere rămâne `interes_premium` pe listing_form_submitted.
-                trackEvent('premium_bifa', {
-                  bifat: e.target.checked ? 'da' : 'nu',
-                  judet: values.judet || 'nespecificat',
-                  vizualizari_judet: countyViews ?? 0,
-                });
-              }}
-              className="mt-0.5 w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-            />
-            <label htmlFor="interes-premium" className="text-sm text-gray-700 leading-relaxed">
-              <strong className="text-gray-900">Vreau și oferta de Partener Premium</strong> (
-              {PRICING.premium.monthly}€/lună): sus pe pagina județului meu, în rotația de pe homepage
-              și ghiduri, profil complet și raport lunar. Te sunăm cu detaliile, fără nicio obligație.{' '}
-              <a
-                href="/publicitate/premium"
-                target="_blank"
-                rel="noopener"
-                className="text-secondary-dark underline hover:no-underline"
-              >
-                Ce înseamnă Premium
-              </a>
-            </label>
-          </div>
+        <div className="rounded-xl border-2 border-secondary/40 bg-linear-to-r from-secondary/5 via-white to-primary/5 p-4 sm:p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary-dark">★ Partener Premium</p>
+          <h3 className="mt-1 text-lg font-bold text-gray-900">Vrei să te vadă mai mulți clienți?</h3>
+          <p className="mt-1 mb-4 text-sm text-gray-600 leading-relaxed">
+            Listarea e gratuită și rămâne gratuită. Premium e opțional: {PRICING.premium.monthly} € + TVA pe lună,
+            fără contract minim.
+          </p>
+
+          <PremiumPreview
+            numeFirma={values.numeFirma}
+            judet={values.judet}
+            website={values.website}
+            anreCerts={anreCheck.status === 'found-active' ? anreCheck.certs : []}
+          />
 
           {traffic && traffic.visitors > 0 && (
-            <p className="mt-3 ml-6 text-xs text-gray-700 leading-relaxed">
+            <p className="mt-4 text-sm text-gray-700 leading-relaxed">
               {values.judet && countyViews !== null ? (
                 <>
                   Pagina județului <strong>{values.judet}</strong>:{' '}
@@ -487,14 +469,49 @@ export default function ListingForm({ traffic = null }: { traffic?: ListingTraff
             </p>
           )}
 
-          {values.interesPremium && (
-            <PremiumPreview
-              numeFirma={values.numeFirma}
-              judet={values.judet}
-              website={values.website}
-              anreCerts={anreCheck.status === 'found-active' ? anreCheck.certs : []}
+          <label
+            htmlFor="interes-premium"
+            className={`mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors ${
+              values.interesPremium
+                ? 'border-secondary bg-secondary/5'
+                : 'border-secondary/30 bg-white hover:border-secondary/60'
+            }`}
+          >
+            <input
+              type="checkbox"
+              id="interes-premium"
+              name="interesPremium"
+              checked={values.interesPremium}
+              onChange={(e) => {
+                setField('interesPremium', e.target.checked);
+                // Interesul se vede și la cine bifează fără să trimită formularul;
+                // la trimitere rămâne `interes_premium` pe listing_form_submitted.
+                trackEvent('premium_bifa', {
+                  bifat: e.target.checked ? 'da' : 'nu',
+                  judet: values.judet || 'nespecificat',
+                  vizualizari_judet: countyViews ?? 0,
+                });
+              }}
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
             />
-          )}
+            <span>
+              <span className="block text-sm font-semibold text-gray-900">
+                Da, mă interesează să fiu Partener Premium
+              </span>
+              <span className="mt-0.5 block text-xs text-gray-600 leading-relaxed">
+                Te sunăm cu detaliile. Bifa nu te obligă la nimic.
+              </span>
+            </span>
+          </label>
+
+          <a
+            href="/publicitate/premium"
+            target="_blank"
+            rel="noopener"
+            className="mt-3 inline-block text-sm font-medium text-secondary-dark underline hover:no-underline"
+          >
+            Vezi tot ce include Premium
+          </a>
         </div>
 
         <div>
@@ -537,73 +554,6 @@ export default function ListingForm({ traffic = null }: { traffic?: ListingTraff
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </>
-  );
-}
-
-// Cum ar arăta firma în blocul „Promovate" de sus de pe pagina județului.
-// Copiază aspectul din PromovateSection + CompanyCard, cu datele din formular.
-function PremiumPreview({
-  numeFirma,
-  judet,
-  website,
-  anreCerts,
-}: {
-  numeFirma: string;
-  judet: string;
-  website: string;
-  anreCerts: ResolvedCert[];
-}) {
-  const name = numeFirma.trim() || 'Numele firmei tale';
-  const place = judet || 'județul tău';
-  const initial = name.charAt(0).toUpperCase();
-  const domain = website.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
-
-  return (
-    <div className="mt-4">
-      <p className="text-xs font-semibold text-gray-900 mb-2">
-        Așa ai apărea sus pe pagina {judet ? `județului ${judet}` : 'județului tău'}, înaintea listei:
-      </p>
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4" aria-label="Previzualizare Premium">
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Publicitate</p>
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary-dark">★ Promovate</p>
-        <p className="text-xs text-gray-500 mt-0.5 mb-3">Firme partenere din {place}</p>
-        <div className="flex flex-col p-4 rounded-xl border border-border bg-white shadow-sm max-w-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="w-10 h-10 shrink-0 rounded-lg bg-secondary/10 text-secondary-dark font-bold flex items-center justify-center">
-              {initial}
-            </span>
-            <div className="min-w-0">
-              <p className="font-semibold text-gray-900 break-words">{name}</p>
-              <p className="text-sm text-gray-500 flex items-center gap-2 flex-wrap">
-                {place}
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-secondary/10 text-secondary-dark">
-                  ★ Premium
-                </span>
-              </p>
-            </div>
-          </div>
-          <p className="text-sm text-gray-600 mb-3">
-            Descrierea lungă a firmei, cu logo și linkuri social, apare pe profilul complet.
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {/* Atestatele apar doar dacă verificarea ANRE de mai sus le-a găsit. */}
-            {anreCerts.map((c) => (
-              <span
-                key={c.code}
-                className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-50 border border-green-200 text-green-800"
-              >
-                {getAnreCodeLabel(c.code)}
-              </span>
-            ))}
-            {domain && (
-              <span className="inline-flex px-2 py-0.5 rounded-full text-xs text-gray-600 border border-gray-200 truncate max-w-[12rem]">
-                {domain}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
