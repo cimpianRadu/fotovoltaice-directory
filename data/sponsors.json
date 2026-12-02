@@ -9,7 +9,7 @@
       "location": "Agent Safety Broker",
       "logo": "/logos/rca-non-stop.png",
       "baseUrl": "https://www.safetyleasing.ro",
-      "active": true,
+      "active": false,
       "run": {
         "start": "2026-08-19",
         "days": 65
