@@ -42,6 +42,7 @@ import {
   paybackYears,
 } from '@/lib/battery-savings';
 import { DEFAULT_TARIFF_RON_PER_KWH } from '@/lib/pv-constants';
+import SeasonalTariffNote from '@/components/SeasonalTariffNote';
 
 /**
  * Tariful implicit. Era rescris aici cu un comentariu „aceeași valoare ca în
@@ -217,20 +218,20 @@ export default function BatteryWidget({ sursa = 'widget-baterie', guideHref }: P
       display: `${num(buyPrice, 2)} lei`,
       value: buyPrice,
       min: 0.8,
-      max: 2,
+      max: 2.2,
       step: 0.05,
       set: setBuyPrice,
-      hint: 'Prețul de pe factură, cu tot cu distribuție și taxe. Implicit 1,30 lei, mijlocul intervalului rezidențial.',
+      hint: 'Prețul de pe factură, cu tot cu distribuție și taxe. Implicit 1,15 lei: oferta Hidroelectrica pentru prosumatori din decembrie 2026, zona București.',
     },
     inject: {
       label: 'recuperezi',
-      display: `${num(injectionPrice, 2)} lei`,
+      display: `${num(injectionPrice, 3)} lei`,
       value: injectionPrice,
       min: 0,
       max: 2,
-      step: 0.05,
+      step: 0.005,
       set: setInjectionPrice,
-      hint: 'Cât primești înapoi pentru 1 kWh injectat. Sub compensare cantitativă e prețul energiei active din contract, nu un preț de nimic — de-aici vine cea mai mare parte din rezultat.',
+      hint: 'Cât primești pentru 1 kWh trimis în rețea. Implicit 0,395 lei: oferta Hidroelectrica din decembrie 2026. La alți furnizori diferă mult, vezi prețul din contractul tău.',
     },
     kwp: {
       label: 'sistem',
@@ -670,6 +671,8 @@ export default function BatteryWidget({ sursa = 'widget-baterie', guideHref }: P
             )}
             </div>
 
+            <SeasonalTariffNote buy={buyPrice} sell={injectionPrice} className="mt-3" />
+
             {/* Amortizarea: singura cifră care spune dacă merită, și singura care
                 leagă pasul 3 de ăsta. Subvenția se vede aici, nu în punctaj. */}
             <div className="mt-3 grid grid-cols-2 gap-2.5">
@@ -721,7 +724,7 @@ export default function BatteryWidget({ sursa = 'widget-baterie', guideHref }: P
                 {/* `formatCurrency` rotunjește la leu întreg, deci 1,25 și 1,30
                     ar apărea amândouă ca „1 RON". Prețurile unitare se scriu cu
                     două zecimale, ca pe chip-uri. */}
-                <b>La prețurile astea bateria nu se justifică.</b> Recuperezi {num(injectionPrice, 2)} lei/kWh la
+                <b>La prețurile astea bateria nu se justifică.</b> Recuperezi {num(injectionPrice, 3)} lei/kWh la
                 injecție și cumperi cu {num(buyPrice, 2)} lei/kWh, iar din fiecare kWh stocat se pierd{' '}
                 {num((1 - ROUND_TRIP) * 100)}% la conversie. Bateria are sens pentru backup, nu pentru factură.
               </Note>
@@ -803,7 +806,7 @@ export default function BatteryWidget({ sursa = 'widget-baterie', guideHref }: P
           <p className="mt-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
             <b>Cifrele sunt din ordinul aprobat.</b> Ordinul ministrului mediului nr. 1.904/2026,
             publicat în Monitorul Oficial nr. 775 din 14 septembrie 2026 (în vigoare 14.09.2026),
-            art. 5, 6, 16 și 19. Înscrierea persoanelor fizice: 20–25 noiembrie 2026 (Dispoziția AFM nr. 454/2026).
+            art. 5, 6, 16 și 19. Înscrierea persoanelor fizice a fost între 20 și 25 noiembrie 2026 (Dispoziția AFM nr. 454/2026).
           </p>
 
           <div className="mt-2.5 overflow-x-auto">
@@ -844,9 +847,10 @@ export default function BatteryWidget({ sursa = 'widget-baterie', guideHref }: P
             randament dus-întors {num(ROUND_TRIP * 100)}% pe sistemul complet, invertor și BMS incluse (88-92%),
             capacitate utilizabilă {num(USABLE_FRACTION * 100)}% din cea nominală (DoD al bateriilor LFP, 90-100%),
             producție {formatNumber(DEFAULT_YIELD_KWH_PER_KWP)} kWh/kWp pe an, media țării, împărțită pe luni după
-            forma sezonieră PVGIS. Prețul de recuperare implicit, {num(DEFAULT_INJECTION_PRICE, 3)} lei/kWh, e prețul
-            energiei active — sub compensare cantitativă asta primești pentru surplus, conform art. 73¹ alin. (3) din
-            Legea nr. 160/2026, nu un preț de piață mult mai mic. Pune-ți cifrele de pe factura ta, sunt singurele care
+            forma sezonieră PVGIS. Prețurile implicite,{' '}
+            {num(DEFAULT_BUY_PRICE, 2)} lei/kWh cumpărat și {num(DEFAULT_INJECTION_PRICE, 3)} lei/kWh trimis în rețea, sunt
+            din oferta Hidroelectrica pentru prosumatori (Viitor Hidro, decembrie 2026, zona București); primul e
+            calculat de noi din ofertă. Pune-ți cifrele de pe factura ta, sunt singurele care
             contează. <b className="text-gray-600">Calculul se face lună cu lună</b>, fiindcă în decembrie panourile
             produc a treia parte din cât produc în iulie, iar o baterie plină vara poate sta goală iarna. Consumul, în
             schimb, e ținut constant: un profil lunar de consum nu avem de unde lua fără să-l inventăm.

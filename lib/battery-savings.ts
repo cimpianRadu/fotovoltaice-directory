@@ -17,7 +17,7 @@
  */
 
 import { bracketFor, DAYS_PER_MONTH } from './battery-sizing';
-import { DEFAULT_YIELD, DEFAULT_TARIFF_RON_PER_KWH, MONTHLY_SHARES, DAYS_IN_MONTH } from './pv-constants';
+import { DEFAULT_YIELD, MONTHLY_SHARES, DAYS_IN_MONTH } from './pv-constants';
 
 /**
  * Randamentul dus-întors al sistemului complet (invertor + BMS), nu al celulei.
@@ -46,31 +46,29 @@ export const USABLE_FRACTION = 0.95;
 export const INSTANT_SELF_CONSUMPTION = 0.25;
 
 /**
- * Producția specifică medie pe țară, kWh/kWp/an, și prețul implicit la care
- * CUMPERI, lei/kWh cu tot cu rețea și taxe. Amândouă din `lib/pv-constants.ts`,
- * modulul fără dependențe de date: `pv-estimate` le exportă tot de acolo, deci
- * calculatorul de sistem și cel de baterii nu mai pot ajunge la cifre diferite.
+ * Producția specifică medie pe țară, kWh/kWp/an. Din `lib/pv-constants.ts`, modulul
+ * fără dependențe de date, ca la calculatorul de sistem.
  */
 export const DEFAULT_YIELD_KWH_PER_KWP = DEFAULT_YIELD;
-export const DEFAULT_BUY_PRICE = DEFAULT_TARIFF_RON_PER_KWH;
 
 /**
- * Prețul implicit la care RECUPEREZI energia injectată, lei/kWh.
+ * Prețurile implicite: cât plătești pe un kWh cumpărat și cât primești pe un kWh
+ * trimis în rețea. Vin AMÂNDOUĂ din aceeași ofertă, Viitor Hidro pentru prosumatori
+ * (Hidroelectrica, cod C3-0112-3112-26, decembrie 2026). O pereche amestecată
+ * (cumpărare de la un furnizor, vânzare de la altul) dă un rezultat pe care nu-l
+ * are nimeni pe factură.
  *
- * Nu e un preț de vânzare inventat. Legea nr. 160/2026, art. 73¹ alin. (3):
- * pentru prosumatorii sub 200 kW furnizorul compensează cantitativ „la prețul
- * energiei active din contract", explicit FĂRĂ componenta de furnizare, TVA,
- * transport, distribuție, servicii de sistem, cogenerare, certificate verzi și
- * acciză. Valoarea de aici e prețul energiei active publicat în ghidul nostru
- * `de-ce-creste-pretul-energiei-2026` (Electrica, fără TVA).
+ * - vânzare: 0,395 lei/kWh, scris în ofertă;
+ * - cumpărare: 1,15 lei/kWh cu TVA, calculat: clientul fără panouri plătește 1,19 în
+ *   zona București la 0,515 energie activă, prosumatorul are 0,48, deci
+ *   1,19 − 0,035 × 1,21 = 1,148. Ghidurile `prosumator-hidroelectrica-2026-...` și
+ *   `pret-kwh-curent-electric-pe-furnizor-2026-...`.
  *
- * De ce contează că e 0,745 și nu 0,40: sub compensare cantitativă surplusul NU
- * se pierde la un preț de nimic, se recuperează aproape de prețul energiei.
- * Diferența pe care o salvează bateria sunt componentele de rețea și taxele, nu
- * tot tariful. Un calculator care pune 0,40 aici face bateria să pară de două
- * ori mai rentabilă decât e sub regimul valabil azi.
+ * Până pe 2 dec 2026 erau 1,30 și 0,745 (energia activă Electrica), iar economia
+ * ieșea prea mică față de ofertele publicate.
  */
-export const DEFAULT_INJECTION_PRICE = 0.745;
+export const DEFAULT_BUY_PRICE = 1.15;
+export const DEFAULT_INJECTION_PRICE = 0.395;
 
 export interface SavingsInput {
   /** Consumul lunar al casei, kWh. */

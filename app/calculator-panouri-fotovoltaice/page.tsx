@@ -146,8 +146,8 @@ export default function CalculatorPage() {
             Pentru o firmă, profitabilitatea sistemului fotovoltaic nu vine doar din producția totală, ci mai ales din
             <strong> cât din această producție o consumă direct firma</strong>. Energia autoconsumată elimină plata către furnizor
             (în 2026, tarifele tipice sunt între 1,20 și 1,50 RON/kWh), pe când energia injectată în rețea este plătită
-            de furnizor la <strong>tariful prosumator</strong> (aproximativ 0,30 RON/kWh, schemă reglementată).
-            Diferența de aproape 4× explică de ce un autoconsum de 80% generează mult mai mult cash decât unul de 40%,
+            de furnizor la un <strong>preț mult mai mic</strong>, care depinde de contract (calculatorul pornește de la
+            0,30 RON/kWh, o presupunere prudentă). Diferența de aproape 4× explică de ce un autoconsum de 80% generează mult mai mult cash decât unul de 40%,
             chiar pentru același sistem instalat.
           </p>
           <p>

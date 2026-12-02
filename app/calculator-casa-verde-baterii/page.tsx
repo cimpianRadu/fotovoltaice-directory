@@ -81,7 +81,7 @@ const faqs = [
   {
     question: 'Când se deschide sesiunea de înscrieri la Casa Verde Baterii?',
     answer:
-      'Persoanele fizice se înscriu între 20 noiembrie 2026, ora 10:00, și 25 noiembrie 2026, ora 23:59, prin aplicația AFM. Datele sunt fixate prin Dispoziția președintelui AFM nr. 454 din 6 noiembrie 2026, care alocă sesiunii 400 milioane lei. Instalatorii se validează înainte, între 16 noiembrie, ora 10:00, și 20 noiembrie 2026, ora 23:59. Ghidul e aprobat prin Ordinul ministrului mediului nr. 1.904 din 11 septembrie 2026 (Monitorul Oficial nr. 775 din 14 septembrie 2026) și modificat prin Ordinul nr. 2.314 din 13 noiembrie 2026 (Monitorul Oficial nr. 953 din 16 noiembrie 2026), care a schimbat punctajul. Selecția se face pe punctaj după închiderea sesiunii, deci prima zi nu dă avantaj. Calculatorul folosește cifrele din cele două ordine.',
+      'Persoanele fizice s-au înscris între 20 noiembrie 2026, ora 10:00, și 25 noiembrie 2026, ora 23:59, prin aplicația AFM. Datele sunt fixate prin Dispoziția președintelui AFM nr. 454 din 6 noiembrie 2026, care alocă sesiunii 400 milioane lei. Instalatorii se validează înainte, între 16 noiembrie, ora 10:00, și 20 noiembrie 2026, ora 23:59. Ghidul e aprobat prin Ordinul ministrului mediului nr. 1.904 din 11 septembrie 2026 (Monitorul Oficial nr. 775 din 14 septembrie 2026) și modificat prin Ordinul nr. 2.314 din 13 noiembrie 2026 (Monitorul Oficial nr. 953 din 16 noiembrie 2026), care a schimbat punctajul. Selecția se face pe punctaj după închiderea sesiunii, deci prima zi nu dă avantaj. Calculatorul folosește cifrele din cele două ordine.',
   },
 ];
 
@@ -159,7 +159,7 @@ export default function CalculatorCasaVerdeBateriiPage() {
             caută și răspunsul la „când se deschide": datele din dispoziția AFM. */}
         <div className="mb-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-gray-800">
           <strong>Unde e programul acum:</strong> {ORDER_LABEL} (semnat pe {SIGNED_LABEL}) a fost
-          publicat în {MO_LABEL}, în vigoare din 14 septembrie 2026. Persoanele fizice se înscriu
+          publicat în {MO_LABEL}, în vigoare din 14 septembrie 2026. Persoanele fizice s-au înscris
           între <strong>20 noiembrie, ora 10:00, și 25 noiembrie 2026, ora 23:59</strong>, după
           validarea instalatorilor din 16–20 noiembrie (Dispoziția președintelui AFM nr. 454 din 6
           noiembrie 2026). <strong>Punctajul s-a schimbat</strong> prin Ordinul nr. 2.314 din 13
@@ -333,7 +333,7 @@ export default function CalculatorCasaVerdeBateriiPage() {
           <p>
             <strong>Regulile finale.</strong> Ordinul e publicat: {ORDER_LABEL} (semnat pe{' '}
             {SIGNED_LABEL}) a apărut în {MO_LABEL}, în vigoare din 14 septembrie 2026. Cifrele
-            din calculator sunt cele din ordin. Înscrierea persoanelor fizice e între 20 și 25
+            din calculator sunt cele din ordin. Înscrierea persoanelor fizice a fost între 20 și 25
             noiembrie 2026 (Dispoziția președintelui AFM nr. 454 din 6 noiembrie 2026).
             Explicația articol cu articol, cu eligibilitate, dosar și termene, e în{' '}
             <Link href={GUIDE_HREF} className="text-primary-dark underline hover:no-underline">

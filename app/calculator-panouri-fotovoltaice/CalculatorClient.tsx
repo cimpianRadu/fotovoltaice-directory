@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import SeasonalTariffNote, { PriceUsedLine } from '@/components/SeasonalTariffNote';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { useSegment } from '@/components/segment/SegmentProvider';
 import { formatCurrency, formatNumber, slugifyCounty } from '@/lib/utils-shared';
@@ -291,15 +292,14 @@ export default function CalculatorClient({ priceCurve }: { priceCurve: KitPriceC
               className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
             />
             <p className="mt-1 text-xs text-gray-500 leading-relaxed">
-              Cât valorează surplusul pe care îl trimiteți în rețea. Valoarea implicită este cea din
-              regimul aplicat până acum.{' '}
+              Cât primiți pentru un kWh trimis în rețea. 0,30 este o presupunere prudentă: Hidroelectrica dă
+              0,395 în ofertele din decembrie 2026, iar E.ON sub 0,15 vara. Puneți aici prețul din contractul
+              dumneavoastră.{' '}
               <strong>
-                Legea 160/2026 schimbă regula: pentru prosumatorii sub 200 kW, compensarea devine lunară,
-                la prețul energiei din contract.
+                Pentru prosumatorii de cel mult 200 kW, compensarea este lunară, pentru energia livrată din
+                26 iulie 2026
               </strong>{' '}
-              Legea este în vigoare din 26 iulie 2026, dar ANRE are termen până la aproximativ 24 septembrie
-              să publice metodologia, deci până atunci regula nouă nu este operațională. Dacă vreți să vedeți
-              cum arată calculul după, puneți aici tariful dumneavoastră.{' '}
+              (Ordinul ANRE 67/2026): ce trimiteți peste consumul din aceeași lună se plătește în bani.{' '}
               <Link
                 href="/ghid/legea-160-2026-prosumatori-compensare-lunara-gaz-surplus"
                 className="text-primary-dark font-medium hover:underline whitespace-nowrap"
@@ -307,6 +307,11 @@ export default function CalculatorClient({ priceCurve }: { priceCurve: KitPriceC
                 Ce schimbă legea →
               </Link>
             </p>
+            {isRezidential ? (
+              <SeasonalTariffNote buy={Number(tarif) || 0} sell={Math.max(Number(pretSurplus) || 0, 0)} className="mt-2" />
+            ) : (
+              <PriceUsedLine buy={Number(tarif) || 0} sell={Math.max(Number(pretSurplus) || 0, 0)} className="mt-2" />
+            )}
           </div>
 
           {isRezidential && (
@@ -420,6 +425,11 @@ export default function CalculatorClient({ priceCurve }: { priceCurve: KitPriceC
               <p className="text-xs text-gray-500 mt-1">
                 {formatCurrency(result.economieAutoconsum)} autoconsum + {formatCurrency(result.venitInjectat)} injectat
               </p>
+              <PriceUsedLine
+                buy={Number(tarif) || 0}
+                sell={Math.max(Number(pretSurplus) || 0, 0)}
+                className="mt-2 border-t border-border pt-2"
+              />
             </div>
             <div className="bg-white rounded-xl border border-border p-5">
               <p className="text-xs uppercase tracking-wider text-gray-500 mb-1">Amortizare</p>
