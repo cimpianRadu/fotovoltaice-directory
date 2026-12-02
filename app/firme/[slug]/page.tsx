@@ -193,6 +193,19 @@ export default async function CompanyDetailPage({ params }: Props) {
                       </Link>
                     </p>
                   )}
+                  {company.documentsUrl && (
+                    <p className="text-xs text-gray-500">
+                      Documentele publicate de firmă:{' '}
+                      <a
+                        href={company.documentsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="text-primary-dark hover:underline"
+                      >
+                        atestate și certificate
+                      </a>
+                    </p>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-gray-500">Nicio certificare ANRE sau ISO confirmată.</p>

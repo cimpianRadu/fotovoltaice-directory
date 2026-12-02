@@ -15261,13 +15261,13 @@
       "slug": "powersense",
       "name": "PowerSense S.R.L.",
       "cui": "RO29144594",
-      "description": "PowerSense este o companie din județul Vâlcea (sediu în Brezoi, punct de lucru în Râmnicu Vâlcea) specializată în proiectarea și instalarea sistemelor fotovoltaice pentru clienți rezidențiali, comerciali și industriali. Oferă soluții complete, de la consultanță și dimensionare după consumul real până la montaj, punere în funcțiune, monitorizarea producției și consumului și mentenanță. Lucrează cu invertoare Fronius, Huawei, Victron Energy, Solis și Deye, plus sisteme de stocare (inclusiv BYD), și pune la dispoziție un configurator online pentru dimensionarea sistemului.",
+      "description": "PowerSense este o companie din județul Vâlcea, înființată în 2011. Proiectează și instalează, cu echipe proprii și în toată România, sisteme fotovoltaice și baterii de stocare pentru locuințe, companii și industrie. Oferă soluții complete, de la consultanță și dimensionare după consumul real până la montaj, punere în funcțiune, monitorizarea producției și consumului și mentenanță. Lucrează cu invertoare Fronius, Huawei, Victron Energy, Solis și Deye, plus sisteme de stocare (inclusiv BYD), și pune la dispoziție un configurator online pentru dimensionarea sistemului. Este instalator certificat Huawei FusionSolar, cu certificat valabil până la 13 octombrie 2027. Adresa de contact, pentru corespondență și programări, este Calea București 255B, 240291 Râmnicu Vâlcea, județul Vâlcea, iar firma are și un birou în Cluj-Napoca. Sediul social și fiscal este în Calea Eroilor 175, Brezoi, județul Vâlcea.",
       "founded": 2011,
       "employees": 2,
       "location": {
         "city": "Râmnicu Vâlcea",
         "county": "Vâlcea",
-        "address": "Punct de lucru: Calea București 255B, Râmnicu Vâlcea (sediu social: Ors. Brezoi, Str. Calea Eroilor, Nr. 175)"
+        "address": "Calea București 255B, Râmnicu Vâlcea 240291 (adresă de contact, pentru corespondență și programări). Sediu social și fiscal: Calea Eroilor 175, Brezoi, jud. Vâlcea. Birou în Cluj-Napoca"
       },
       "contact": {
         "phone": "+40799444222",
@@ -15275,14 +15275,59 @@
         "website": "https://powersense.ro"
       },
       "coverage": [
-        "Vâlcea"
+        "Alba",
+        "Arad",
+        "Argeș",
+        "Bacău",
+        "Bihor",
+        "Bistrița-Năsăud",
+        "Botoșani",
+        "Brăila",
+        "Brașov",
+        "București",
+        "Buzău",
+        "Călărași",
+        "Caraș-Severin",
+        "Cluj",
+        "Constanța",
+        "Covasna",
+        "Dâmbovița",
+        "Dolj",
+        "Galați",
+        "Giurgiu",
+        "Gorj",
+        "Harghita",
+        "Hunedoara",
+        "Ialomița",
+        "Iași",
+        "Ilfov",
+        "Maramureș",
+        "Mehedinți",
+        "Mureș",
+        "Neamț",
+        "Olt",
+        "Prahova",
+        "Sălaj",
+        "Satu Mare",
+        "Sibiu",
+        "Suceava",
+        "Teleorman",
+        "Timiș",
+        "Tulcea",
+        "Vaslui",
+        "Vâlcea",
+        "Vrancea"
       ],
       "specializations": [
         "rezidential",
         "hale-industriale",
         "retail"
       ],
-      "certifications": [],
+      "certifications": [
+        "ISO-9001",
+        "ISO-14001",
+        "ISO-45001"
+      ],
       "capacity": {
         "minProjectKw": 0,
         "maxProjectKw": 0,
@@ -15332,12 +15377,13 @@
       "featured": false,
       "verified": true,
       "createdAt": "2026-07-20",
-      "updatedAt": "2026-07-20",
+      "updatedAt": "2026-12-02",
       "segment": "ambele",
       "anreMatch": {
         "societate": "POWERSENSE ",
         "judet": "Valcea"
-      }
+      },
+      "documentsUrl": "https://powersense.ro/certificari-autorizari/"
     },
     {
       "id": "sunlux-energy",

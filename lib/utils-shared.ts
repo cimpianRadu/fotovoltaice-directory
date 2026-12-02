@@ -84,6 +84,8 @@ export interface Company {
   createdAt: string;
   updatedAt: string;
   anreMatch: { societate: string; judet: string } | null;
+  // Pagina firmei cu documentele publice (atestat ANRE, certificate). Doar la cererea firmei.
+  documentsUrl?: string;
   // Market segment served. Defaults to 'comercial' when absent (legacy entries).
   segment?: Segment;
   // Recenzii de la clienți, publicate manual după acordul clientului. Absent pe
