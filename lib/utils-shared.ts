@@ -362,12 +362,6 @@ export const STORAGE_OPTIONS = [
   { value: 'nu-stiu', label: 'Nu m-am hotărât' },
 ] as const;
 
-export const WALLBOX_OPTIONS = [
-  { value: 'da', label: 'Da' },
-  { value: 'nu', label: 'Nu' },
-  { value: 'nu-stiu', label: 'Nu m-am hotărât' },
-] as const;
-
 // „Mă informez" e opțiune onestă intenționat: separă clientul care cumpără de
 // cel care compară prețuri, exact ca la finanțare. O cerere „mă informez" e tot
 // o cerere, dar firma știe să n-o sune de trei ori pe zi.

@@ -18,7 +18,6 @@ import {
   BUDGET_REZIDENTIAL,
   FINANCING_COMERCIAL,
   STORAGE_OPTIONS,
-  WALLBOX_OPTIONS,
   TIMELINE_OPTIONS,
   WORK_TYPES,
   isRetrofit,
@@ -1198,7 +1197,6 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
 
   const panelSelects: FieldSpec[] = [
     { name: 'stocare', label: 'Baterie de stocare', options: opts(STORAGE_OPTIONS) },
-    { name: 'wallbox', label: 'Stație de încărcare auto', options: opts(WALLBOX_OPTIONS) },
   ];
 
   const step4Selects: FieldSpec[] = [
@@ -1532,6 +1530,31 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
                 />
               )}
             </div>
+
+            {/* Stația de încărcare (3 dec 2026): cât a fost dropdown opțional pe
+                pasul pozelor, o completau 8 din 182 de cereri pe lună. Nebifat
+                rămâne gol, nu „nu”: omul poate doar n-a citit rândul. */}
+            <label
+              htmlFor="wallbox"
+              className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-all ${
+                extra.wallbox === 'da'
+                  ? 'border-primary bg-primary/5'
+                  : 'border-gray-300 bg-white hover:border-primary/50 hover:bg-primary/5'
+              }`}
+            >
+              <input
+                type="checkbox"
+                id="wallbox"
+                name="wallbox"
+                checked={extra.wallbox === 'da'}
+                onChange={(e) => setExtraField('wallbox', e.target.checked ? 'da' : '')}
+                className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+              />
+              <span className="text-sm text-gray-900">
+                <span className="font-medium">Vreau și stație de încărcare auto</span>
+                <span className="block text-xs text-gray-600">Pentru mașină electrică sau hibrid plug-in.</span>
+              </span>
+            </label>
 
             <div className="flex items-start gap-2">
               <input
