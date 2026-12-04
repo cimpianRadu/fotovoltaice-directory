@@ -40,7 +40,9 @@ const FORMS = [
     // obligatorie. Din 19 nov 2026 se alege „Doar baterie”, ca testul să treacă
     // și prin întrebarea obligatorie despre invertorul existent (`invertorTip`).
     // `fazare` (alimentarea electrică) e obligatorie la pasul 4 din 13 nov 2026.
-    selects: [{ name: 'judet', step: 1 }, { name: 'tipLucrare', step: 3, prefer: 'Doar baterie' }, { name: 'tipAcoperis', step: 3 }, { name: 'termen', step: 3 }, { name: 'finantare', step: 3, prefer: 'Baterii prin AFM' }, { name: 'dependentaFinantare', step: 3 }, { name: 'buget', step: 3 }, { name: 'bransament', step: 3 }, { name: 'fazare', step: 3 }, { name: 'invertorTip', step: 3, prefer: 'Hibrid' }],
+    // Din 4 dec 2026 „Baterii prin AFM” nu mai e în listă: finanțarea e „Fonduri
+    // proprii”, deci întrebarea „Cât depinde de finanțare?” nu mai apare aici.
+    selects: [{ name: 'judet', step: 1 }, { name: 'tipLucrare', step: 3, prefer: 'Doar baterie' }, { name: 'tipAcoperis', step: 3 }, { name: 'termen', step: 3 }, { name: 'finantare', step: 3, prefer: 'Fonduri proprii' }, { name: 'buget', step: 3 }, { name: 'bransament', step: 3 }, { name: 'fazare', step: 3 }, { name: 'invertorTip', step: 3, prefer: 'Hibrid' }],
   },
   {
     id: 'listing', label: 'Listare firmă (/listeaza-firma)', path: '/listeaza-firma',

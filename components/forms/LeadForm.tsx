@@ -21,7 +21,6 @@ import {
   TIMELINE_OPTIONS,
   WORK_TYPES,
   isRetrofit,
-  CALL_WINDOW_OPTIONS,
   BLOCAJ_OPTIONS,
   isSeInformeaza,
   SCOP_OPTIONS,
@@ -552,7 +551,6 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     telefon: '',
     email: '',
     mesaj: '',
-    intervalApel: '',
   });
   const [details, setDetails] = useState<Record<Step4Key, string>>(EMPTY_STEP4);
   // Slug-urile firmelor cerute cu numele; serverul le traduce în nume din director.
@@ -796,7 +794,6 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
           // „a răspuns că nu știe". Vezi validarea din /api/leads.
           putereNecunoscuta: unknown.putere ? 'on' : '',
           gdpr: gdpr ? 'on' : '',
-          intervalApel: values.intervalApel,
           sourcePage: src(),
           // Canalul reținut la intrarea în sesiune, nu ce e în URL acum: la pasul
           // 4 al formularului parametrii de campanie au dispărut demult.
@@ -1462,38 +1459,6 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
                 onChange={(e) => set('email', e.target.value)}
               />
             </div>
-
-            {/* Opțional deliberat: un câmp obligatoriu în plus pe pasul de contact
-                costă mai mult decât aduce. Cine îl completează primește un apel
-                când poate răspunde, cine nu, e sunat ca până acum. */}
-            <fieldset>
-              <legend className="block text-sm font-medium text-gray-700">
-                Când vă putem suna? <span className="text-gray-400">(opțional)</span>
-              </legend>
-              <p className="mt-1 text-xs text-gray-500">
-                Instalatorul vede intervalul înainte să vă sune.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {CALL_WINDOW_OPTIONS.map((o) => {
-                  const on = values.intervalApel === o.value;
-                  return (
-                    <button
-                      key={o.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => set('intervalApel', on ? '' : o.value)}
-                      className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
-                        on
-                          ? 'border-primary bg-primary/10 font-semibold text-secondary-dark'
-                          : 'border-border bg-white text-gray-600 hover:border-primary/40'
-                      }`}
-                    >
-                      {o.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
           </div>
         )}
 

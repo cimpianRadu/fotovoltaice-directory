@@ -256,14 +256,19 @@ export const FINANCING_REZIDENTIAL = [
   // 16 nov 2026, cerut de Radu: programul n-are sesiune anunțată, iar opțiunea
   // doar trimitea oamenii să aștepte ceva ce nu vine. Cererile vechi își
   // păstrează eticheta (LEGACY_FINANCING_LABELS mai jos).
-  { value: 'afm-baterii', label: 'Baterii prin AFM (am deja panouri)' },
+  // „Baterii prin AFM (am deja panouri)” scos pe 4 dec 2026, cerut de Radu:
+  // înscrierea la Casa Verde Baterii s-a închis pe 25 nov, după ea au mai venit
+  // 3 cereri și niciuna din 28 nov. Cine a depus deja așteaptă rezultatele; cine
+  // n-a depus nu mai are la ce să se înscrie. Revine ca „Am fost aprobat” când
+  // AFM publică listele.
   { value: 'nu-stiu', label: 'Nu știu încă, vreau să aflu' },
 ] as const;
 
 export const FINANCING_COMERCIAL = [
   { value: 'fonduri-proprii', label: 'Fonduri proprii' },
   { value: 'credit', label: 'Vreau finanțare sau credit' },
-  { value: 'electric-up', label: 'Electric Up' },
+  // „Electric Up” scos pe 4 dec 2026: nicio sesiune din mai 2024 și nicio
+  // cerere care să-l aleagă din 1 sept.
   { value: 'alt-program', label: 'Alt program (Fond Modernizare, SME Eco-Tech, AFIR)' },
   { value: 'nu-stiu', label: 'Nu știu încă, vreau să aflu' },
 ] as const;
@@ -313,6 +318,8 @@ export function getBudgetLabel(slug: string): string {
 // Valori care nu mai sunt în formular, dar există pe cereri vechi.
 const LEGACY_FINANCING_LABELS: Record<string, string> = {
   'casa-verde': 'Aștept Casa Verde (AFM)',
+  'afm-baterii': 'Baterii prin AFM (am deja panouri)',
+  'electric-up': 'Electric Up',
 };
 
 const FINANCING_LABELS: Record<string, string> = {
@@ -639,6 +646,8 @@ export type ClientResponse = (typeof CLIENT_RESPONSES)[number];
 // proiect, e singura variabilă din formular care atinge direct problema
 // măsurată: din cei 7 clienți întrebați dacă i-a sunat vreo firmă, 5 au spus nu.
 // Un om sunat când poate răspunde e un om care răspunde.
+// Scos din formular pe 4 dec 2026 (cerut de Radu, pasul de contact cere doar ce
+// folosește firma). Lista rămâne pentru etichetele cererilor vechi.
 export const CALL_WINDOW_OPTIONS = [
   { value: 'dimineata', label: 'Dimineața (9-12)' },
   { value: 'dupa-amiaza', label: 'După-amiaza (12-17)' },
