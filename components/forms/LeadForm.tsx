@@ -124,6 +124,18 @@ const STEPS = [
 // pe 11 nov 2026 `detalii` era pasul de trimitere; de atunci trimiterea e
 // `poze`, iar `lead_form_submitted` rămâne măsura comparabilă în timp.
 const SUBMIT_STEP = STEPS.findIndex((s) => s.id === 'poze');
+
+// Câte un eveniment cu nume propriu pe pas (4 dec 2026). `lead_step_poze` pleacă
+// doar după ce serverul a salvat cererea, deci e egal cu `lead_form_submitted`;
+// `lead_step_extra` doar când obiectivul de după trimitere s-a salvat.
+const STEP_EVENTS = {
+  proiect: 'lead_step_proiect',
+  zona: 'lead_step_zona',
+  contact: 'lead_step_contact',
+  detalii: 'lead_step_detalii',
+  poze: 'lead_step_poze',
+  extra: 'lead_step_extra',
+} as const;
 const EXTRA_STEP = STEPS.findIndex((s) => s.id === 'extra');
 
 // iOS Safari focusează primul câmp invalid la submit, dar nu scrollează fiabil
@@ -586,6 +598,8 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
   // întrebarea se pune din nou.
   const [consumIntrebat, setConsumIntrebat] = useState('');
   const startedRef = useRef(false);
+  // `lead_contact_started` pleacă o singură dată pe formular (4 dec 2026).
+  const contactStartedRef = useRef(false);
 
   const counties = getCounties();
   const { segment, setSegment } = useSegment();
@@ -646,6 +660,30 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
       segment,
       source_page: src(),
     });
+    // Din 4 dec 2026, și un eveniment cu numele pasului: pâlnia Umami deosebește
+    // pașii doar prin numele evenimentului, nu prin parametrul `name`, iar un
+    // același eveniment pus de mai multe ori în pâlnie dă aceeași cifră peste
+    // tot. `lead_step_completed` rămâne, pentru comparația cu istoricul.
+    // Vezi docs/PALNIE_FORMULARE.md.
+    const stepEvent = STEP_EVENTS[STEPS[index].id as keyof typeof STEP_EVENTS];
+    if (stepEvent) trackEvent(stepEvent, { segment });
+  }
+
+  // Prima atingere a unui câmp de la pasul de contact: desparte „a văzut pasul
+  // și a plecat” de „a început să scrie și s-a oprit”.
+  function contactFocused(e: React.FocusEvent<HTMLDivElement>) {
+    if (contactStartedRef.current) return;
+    const field = (e.target as HTMLInputElement).name || (e.target as HTMLElement).id || 'altul';
+    contactStartedRef.current = true;
+    trackEvent('lead_contact_started', { field, segment });
+  }
+
+  // Validare eșuată, pe câmp: zero erori + abandon mare înseamnă că oamenii nu
+  // se împotmolesc într-un câmp, ci pleacă la vederea pasului.
+  function trackInvalid(el: Element | null | undefined, sursa: 'browser' | 'server' = 'browser') {
+    const field =
+      (el as HTMLInputElement | null)?.name || (el as HTMLElement | null)?.id || 'necunoscut';
+    trackEvent('lead_step_error', { step: STEPS[step].id, field, sursa, segment });
   }
 
   // Pasul nou începe de sus. `offsetTop` ar fi greșit aici, e relativ la
@@ -666,7 +704,9 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     // noValidate ține bula nativă sub controlul nostru, dar regulile rămân cele
     // de pe câmpuri. Doar pasul curent e montat, deci se validează doar el.
     if (form && !form.checkValidity()) {
-      focusField(form.querySelector(':invalid'));
+      const invalid = form.querySelector(':invalid');
+      trackInvalid(invalid);
+      focusField(invalid);
       return;
     }
     completeStep(step);
@@ -732,7 +772,9 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
 
     const form = e.currentTarget;
     if (!form.checkValidity()) {
-      focusField(form.querySelector(':invalid'));
+      const invalid = form.querySelector(':invalid');
+      trackInvalid(invalid);
+      focusField(invalid);
       return;
     }
 
@@ -771,6 +813,12 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         if (typeof err.field === 'string') {
+          trackEvent('lead_step_error', {
+            step: STEPS[step].id,
+            field: err.field,
+            sursa: 'server',
+            segment,
+          });
           focusField(form.elements.namedItem(err.field));
         }
         throw new Error(typeof err.error === 'string' ? err.error : 'Eroare la trimitere');
@@ -1359,7 +1407,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
+          <div className="space-y-4" onFocus={contactFocused}>
             {isRezidential ? (
               <Input
                 label="Nume și prenume"

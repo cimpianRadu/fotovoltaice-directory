@@ -10,6 +10,19 @@ type EventName =
   // ÎNAINTE, o singură dată per pas per sesiune de completare: raportul dintre
   // pași arată unde pică omul, ceea ce `lead_form_submitted` singur nu spunea.
   | 'lead_step_completed'
+  // Din 4 dec 2026, câte un nume de eveniment pe pas, trimis lângă
+  // `lead_step_completed`: pâlnia Umami deosebește pașii doar prin numele
+  // evenimentului. Plus prima atingere a unui câmp de contact (`field`) și
+  // validările eșuate (`step`, `field`, `sursa` browser/server).
+  // Vezi docs/PALNIE_FORMULARE.md și scripts/lead-funnel.mjs.
+  | 'lead_step_proiect'
+  | 'lead_step_zona'
+  | 'lead_step_contact'
+  | 'lead_step_detalii'
+  | 'lead_step_poze'
+  | 'lead_step_extra'
+  | 'lead_contact_started'
+  | 'lead_step_error'
   | 'lead_step_back'
   | 'lead_form_submitted'
   // Pasul pozelor, înaintea trimiterii (11 nov 2026): `actiune` cu_poze /
