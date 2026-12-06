@@ -253,8 +253,10 @@ async function verifyAndClean(browserResults) {
     const mine = rows.find((row) => (row[f.emailCol] || '') === myEmail);
     res.sheetFound = Boolean(mine);
     if (f.id === 'lead' && mine) {
+      // Din 4 dec 2026 testul alege „Fonduri proprii” (programele au ieșit din
+      // lista rezidențială), deci întrebarea nu apare și BD trebuie să fie goală.
       res.dependenta = mine[55] || '';
-      if (!res.dependenta && !res.error) res.error = 'coloana BD (dependența de finanțare) a rămas goală';
+      if (res.dependenta && !res.error) res.error = `coloana BD (dependența de finanțare) are „${res.dependenta}” la fonduri proprii`;
       res.invertor = mine[56] || '';
       if (res.invertor !== 'hibrid' && !res.error) res.error = `coloana BE (invertorul) are „${res.invertor}”, nu „hibrid”`;
     }
@@ -286,7 +288,7 @@ async function verifyAndClean(browserResults) {
   const summary = FORMS.map((f) => {
     const r = browserResults[f.id];
     const pass =
-      r.submitOk === true && r.sheetFound === true && r.checklist !== false && (f.id !== 'lead' || (Boolean(r.dependenta) && r.invertor === 'hibrid'));
+      r.submitOk === true && r.sheetFound === true && r.checklist !== false && (f.id !== 'lead' || (!r.dependenta && r.invertor === 'hibrid'));
     return { id: f.id, form: f.label, pass, apiStatus: r.apiStatus, sheetFound: r.sheetFound ?? null, error: r.error, apiBody: r.apiBody, fill: r.fill, cleanedRows: r.cleanedRows, checklist: r.checklist ?? null, dependenta: r.dependenta ?? null, invertor: r.invertor ?? null, screen: r.screen };
   });
   const allPass = summary.every((s) => s.pass) && !cleanupError;
