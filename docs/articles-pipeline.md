@@ -891,12 +891,8 @@ _(Adaugă intrări noi `💡 de extins` când apar pagini pe poz 8-20 cu impresi
 
 #### Topic C — Dimensionare și backup
 
-#### #103 — Câte Panouri Îți Trebuie după Factură: 200, 300, 400, 500 kWh pe Lună (Tabel 2026)
-- **Status:** 💡 idee · adăugat 2026-11-28 (Radu, AEO)
-- **Cluster:** AEO I3 (zero; citați panourifotovoltaice.net, energieacasa).
-- **Unghi:** tabel consum lunar → kWp → număr de panouri → suprafață → preț orientativ, pe randamentul PVGIS pe regiuni (cifrele din ghidurile de județ). Fără calculator nou: link spre /calculator-panouri-fotovoltaice.
-- **Delimitare:** `sistem-fotovoltaic-3-5-10-kw-casa-...` și `centrala-electrica-panouri-fotovoltaice-...`. Dacă suprapunerea trece de ~30%, extindere pe primul (secțiune „după factură”).
-- **Backup (AEO I4):** fără URL nou. `baterie-stocare-casa-backup-...` primește în „🔧 De extins” o primă propoziție care răspunde direct „panourile fără baterie nu merg la pană de curent”.
+#### ~~#103 — Câte Panouri Îți Trebuie după Factură~~ ✅ PUBLICAT 2026-12-07 → [/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026](/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026), vezi „✅ Publicate recent”
+- **Backup (AEO I4)** rămâne de făcut: `baterie-stocare-casa-backup-...` primește în „🔧 De extins” prima propoziție „panourile fără baterie nu merg la pană de curent” (neadăugat încă).
 
 #### Topic D 🆕 — Pentru instalatori: unde găsești clienți
 
@@ -1924,6 +1920,20 @@ kit panouri fotovoltaice 5 kw cu acumulatori pret     590
 ---
 
 ## ✅ Publicate recent (pentru referință CTR)
+
+### Câte Panouri Fotovoltaice Îmi Trebuie? Tabel după Consum (#103)
+- **Publicat:** 2026-12-07 (rutina de luni) → [/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026](/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026)
+- **Conținut:** 13 secțiuni + 10 FAQ, 8 tabele: răspunsul scurt (200-500 kWh, București/Cluj), formula în 3 pași cu exemplu, tabel 150-800 kWh pe Dolj/București/Cluj/Suceava, câte panouri la 200/300/400/500 kWh, tabel pe toate cele 42 de județe (300 și 500 kWh), panouri de 400/450/500 W, suprafața (LONGi LR5-54HTH 450 W, 1.722 × 1.134 mm), producția lunară iarna vs vara, compensarea lunară (Legea 160, Ord. ANRE 67), preț pe treaptă de putere, consumatori mari, consumul din factură, CTA `/cere-oferta?sursa=ghid-cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026`.
+- **Surse:** `data/pvgis-yields.json` (aceleași valori ca în calculator) + forma lunară din `data/pvgis-monthly.json` scalată la totalul anual; prețuri din ghidurile kit 3/5/10 kW (11 aug), 5 kW (5 nov), 10 kW (13 nov); cifrele centrală/pompă din ghidul centralei electrice; mediana 6,5 kW și 53% trifazat din raportul pe 175 de cereri; ANRE ~324.000 PF / 2.070 MW (iunie 2026). Pentru 8 kW nu avem preț citit, deci lipsește. Cele 4 județe cu serii PVGIS în conflict (Constanța, Tulcea, Covasna, Caraș-Severin) sunt semnalate în text.
+- **Delimitare:** `panouri-fotovoltaice-casa-2026-de-unde-incepi-pasi` are un tabel scurt la `pas-3-cati-kw` (4 rânduri); #103 e pagina completă pe dimensionare, cu link reciproc de pus la următoarea atingere a lui #100.
+- **Recheck:** Request Indexing în GSC; CTR la 14/30 zile; AEO I3 („câte panouri îmi trebuie”) la următoarea rulare ChatGPT.
+- **Intrarea originală:**
+  #### #103 — Câte Panouri Îți Trebuie după Factură: 200, 300, 400, 500 kWh pe Lună (Tabel 2026)
+  - **Status:** 💡 idee · adăugat 2026-11-28 (Radu, AEO)
+  - **Cluster:** AEO I3 (zero; citați panourifotovoltaice.net, energieacasa).
+  - **Unghi:** tabel consum lunar → kWp → număr de panouri → suprafață → preț orientativ, pe randamentul PVGIS pe regiuni (cifrele din ghidurile de județ). Fără calculator nou: link spre /calculator-panouri-fotovoltaice.
+  - **Delimitare:** `sistem-fotovoltaic-3-5-10-kw-casa-...` și `centrala-electrica-panouri-fotovoltaice-...`. Dacă suprapunerea trece de ~30%, extindere pe primul (secțiune „după factură”).
+  - **Backup (AEO I4):** fără URL nou. `baterie-stocare-casa-backup-...` primește în „🔧 De extins” o primă propoziție care răspunde direct „panourile fără baterie nu merg la pană de curent”.
 
 ### Baterie la Sistem Fotovoltaic Existent 2026: Cost, Invertor (#102)
 - **Publicat:** 2026-12-05 (rutina de sâmbătă) → [/ghid/baterie-la-sistem-fotovoltaic-existent-cost-invertor-casa-verde-2026](/ghid/baterie-la-sistem-fotovoltaic-existent-cost-invertor-casa-verde-2026)
