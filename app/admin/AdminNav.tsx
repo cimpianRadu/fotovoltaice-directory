@@ -12,6 +12,7 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
     label: 'Cereri',
     tabs: [
       { href: '/admin/cereri', label: 'Toate cererile' },
+      { href: '/admin/situatie', label: 'Situația cererilor' },
       { href: '/admin/inchideri', label: 'De închis' },
       { href: '/admin/informez', label: 'Se informează' },
       { href: '/admin/asistent', label: 'Watt AI' },
