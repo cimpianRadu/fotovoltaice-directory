@@ -19,6 +19,7 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
       { href: '/admin/watt-firme', label: 'Watt firme' },
       { href: '/admin/whatsapp', label: 'WhatsApp' },
       { href: '/admin/emailuri', label: 'Emailuri către clienți' },
+      { href: '/admin/rapoarte-prosumator', label: 'Rapoarte prosumator' },
       { href: '/admin/cont-client', label: 'Experiment cont client' },
       { href: '/admin/crm', label: 'CRM vechi' },
     ],

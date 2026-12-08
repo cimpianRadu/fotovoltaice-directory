@@ -122,7 +122,20 @@ type EventName =
   | 'watt_firme_mesaj'
   | 'rezumat_ai_deschis'
   | 'rezumat_ai_nota'
-  | 'rezumat_ai_setare';
+  | 'rezumat_ai_setare'
+  // Raportul de prosumator (8 dec 2026), /raport-prosumator. Câte un nume pe
+  // pas, ca pâlnia Umami să-i deosebească (vezi docs/PALNIE_RAPORT_PROSUMATOR.md):
+  // sistem → contact (= trimis, locul rezervat) → fișiere → detalii.
+  // `raport_cta_click` vine din ghiduri, cu `sursa` = slug-ul ghidului.
+  | 'raport_cta_click'
+  | 'raport_form_started'
+  | 'raport_step_sistem'
+  | 'raport_contact_started'
+  | 'raport_step_error'
+  | 'raport_form_submitted'
+  | 'raport_fisier_incarcat'
+  | 'raport_step_fisiere'
+  | 'raport_step_detalii';
 
 type EventProps = Record<string, string | number | boolean>;
 

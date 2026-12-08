@@ -7,6 +7,8 @@ import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import FAQ from '@/components/seo/FAQ';
 import InstallerCta from '@/components/InstallerCta';
+import RaportProsumatorCta from '@/components/RaportProsumatorCta';
+import { RAPORT_GUIDES } from '@/lib/raport-prosumator-shared';
 import FinantareB2B, { FINANTARE_B2B_GUIDES } from '@/components/FinantareB2B';
 import Markdown from '@/components/ui/Markdown';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
@@ -231,6 +233,12 @@ export default async function GuidePage({ params }: Props) {
                 </section>
                 {/* CTA după prima secțiune — puțini ajung la finalul articolului */}
                 {i === 0 && ctaBlock}
+                {/* Raportul de prosumator, pe ghidurile citite de cei care au deja
+                    panouri: după a doua secțiune (sau după singura). */}
+                {RAPORT_GUIDES.has(guide.slug) &&
+                  i === Math.min(1, guide.sections.length - 1) && (
+                    <RaportProsumatorCta sursa={`ghid/${guide.slug}`} />
+                  )}
                 {/* Widget interactiv, montat imediat după secțiunea pe care o pune în
                     practică. Vezi GUIDE_WIDGET pentru maparea slug -> secțiune. */}
                 {GUIDE_WIDGET[guide.slug] === section.id && (

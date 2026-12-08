@@ -15,7 +15,7 @@ export default function PoliticaConfidentialitate() {
 
       <article className="mt-6 prose prose-gray max-w-none">
         <h1>Politica de Confidențialitate</h1>
-        <p className="text-sm text-gray-500">Ultima actualizare: 20 noiembrie 2026</p>
+        <p className="text-sm text-gray-500">Ultima actualizare: 21 decembrie 2026</p>
 
         <p>
           Instalatori Fotovoltaice România (&quot;noi&quot;, &quot;site-ul&quot;) operează site-ul{' '}
@@ -47,6 +47,13 @@ export default function PoliticaConfidentialitate() {
           <li>
             <strong>Watt AI pentru firme:</strong> mesajele scrise de persoanele din firmele logate
             și răspunsurile asistentului
+          </li>
+          <li>
+            <strong>Raportul de prosumator:</strong> adresa de email, puterea sistemului, județul și
+            localitatea, iar opțional data montajului, costul și firma care l-a montat. Pentru raport
+            încărcați factura de energie (care conține numele, adresa locului de consum și consumul)
+            și, opțional, capturi din aplicația invertorului. Le folosim doar ca să vă facem și să vă
+            trimitem raportul; nu le transmitem firmelor de instalare
           </li>
           <li>
             <strong>Newsletter / Waitlist:</strong> adresa de email
@@ -97,6 +104,9 @@ export default function PoliticaConfidentialitate() {
             notițele dumneavoastră, dacă firmele care au preluat-o v-au contactat
           </li>
           <li>Procesarea cererilor de listare a firmelor pe platformă</li>
+          <li>
+            Realizarea raportului de prosumator cerut de dumneavoastră și trimiterea lui pe email
+          </li>
           <li>Trimiterea de comunicări solicitate (newsletter)</li>
           <li>Îmbunătățirea funcționalității site-ului</li>
           <li>
@@ -111,6 +121,10 @@ export default function PoliticaConfidentialitate() {
           <li>
             <strong>Consimțământ</strong> (art. 6 alin. 1 lit. a GDPR): pentru trimiterea formularelor și
             abonarea la newsletter
+          </li>
+          <li>
+            <strong>Executarea unui serviciu cerut</strong> (art. 6 alin. 1 lit. b GDPR): pentru
+            raportul de prosumator, din momentul în care îl cereți
           </li>
           <li>
             <strong>Interes legitim</strong> (art. 6 alin. 1 lit. f GDPR): pentru analytics anonim și
@@ -154,8 +168,8 @@ export default function PoliticaConfidentialitate() {
         <ul>
           <li><strong>Google (Google Workspace):</strong> stocarea cererilor și comunicare prin email</li>
           <li><strong>Resend:</strong> trimiterea notificărilor prin email</li>
-          <li><strong>Vercel:</strong> găzduirea site-ului și, prin Vercel Blob, pozele adăugate la cerere (accesibile doar firmei care o preia) și fișierele ofertelor trimise de firme (accesibile doar clientului cererii)</li>
-          <li><strong>Neon:</strong> baza de date a contului de client și adresa montajului, găzduită în Frankfurt (UE)</li>
+          <li><strong>Vercel:</strong> găzduirea site-ului și, prin Vercel Blob, pozele adăugate la cerere (accesibile doar firmei care o preia) și fișierele ofertelor trimise de firme (accesibile doar clientului cererii), precum și facturile și capturile încărcate pentru raportul de prosumator (accesibile doar nouă)</li>
+          <li><strong>Neon:</strong> baza de date a contului de client, adresa montajului și cererile de raport de prosumator, găzduită în Frankfurt (UE)</li>
           <li><strong>Umami:</strong> analytics fără cookie-uri, pe date agregate</li>
           <li>
             <strong>Anthropic:</strong> Watt AI, asistentul de după trimiterea cererii, opțional. Primește detaliile tehnice ale cererii (fără nume, telefon sau email) și mesajele pe care
@@ -176,6 +190,11 @@ export default function PoliticaConfidentialitate() {
         <h2>6. Durata stocării</h2>
         <ul>
           <li>Cererile de ofertă, împreună cu pozele adăugate: 12 luni de la trimitere</li>
+          <li>
+            Raportul de prosumator: factura și capturile se șterg la 30 de zile după ce vă trimitem
+            raportul (sau la 60 de zile de la cerere, dacă raportul nu s-a mai făcut). Emailul și datele
+            sistemului: 12 luni de la cerere, sau până cereți ștergerea
+          </li>
           <li>Adresa montajului: cât e păstrată cererea, sau până o ștergeți din contul de client</li>
           <li>Conversația cu asistentul AI și ce ați confirmat în ea: cât e păstrată cererea</li>
           <li>

@@ -29,6 +29,8 @@ const HIDE_ON = [
   '/ghid/cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri',
   '/ghid/casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii',
   '/ghid/lead-uri-instalatori-fotovoltaice-2026-cost-pe-lead-vs-comision',
+  // Cine e aici are deja panouri și completează alt formular (8 dec 2026).
+  '/raport-prosumator',
 ];
 
 export default function CtaPopup() {
