@@ -5,11 +5,20 @@
  * tabelul `campanie_furnizori` din Neon, pe care îl arată /admin/campanie.
  *
  *   node scripts/campanie-furnizori.mjs azi
- *       JSON: firmele active de verificat pentru răspuns și follow-up-urile
- *       scadente azi, cu textul gata completat.
+ *       JSON: firmele active de verificat pentru răspuns, follow-up-urile
+ *       scadente azi și primele emailuri de trimis azi (`noi`, din coada
+ *       locală clienti/campanie-furnizori/coada.json), cu textul gata completat.
+ *       Traficul din primul email se ia live din Umami (ultimele 30 de zile).
+ *   node scripts/campanie-furnizori.mjs trimisnou <email>
+ *       După ce a plecat primul email la o firmă din coadă: o trece în Neon ca
+ *       „activ”, cu primul email azi și follow-up-urile planificate.
  *   node scripts/campanie-furnizori.mjs trimis <email> <fu1|fu2|fu3>
  *   node scripts/campanie-furnizori.mjs raspuns <email> <email|fu1|fu2|fu3> [nota]
  *   node scripts/campanie-furnizori.mjs respins <email> [nota]
+ *   node scripts/campanie-furnizori.mjs mesaj <email> "<AAAA-LL-ZZ OO:MM>" [nota]
+ *       Mesaj nou de la o firmă care nu mai e „activ” (din `doarAnunta`): ține
+ *       minte ora lui (a României), ca să nu fie anunțat și mâine, și adaugă
+ *       nota. Starea firmei NU se schimbă și nu i se trimite nimic.
  *   node scripts/campanie-furnizori.mjs adauga <email> <primul_email AAAA-LL-ZZ> <firma> <subiect> [inbound]
  *       Planul follow-up-urilor se calculează din cadența din
  *       data/campanie-furnizori.json. O firmă inbound intră ca „manual”.
@@ -22,7 +31,7 @@
  *
  * DATABASE_URL din mediu sau din .env.local (același endpoint ca producția).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
@@ -40,7 +49,118 @@ function databaseUrl() {
 }
 
 const sql = neon(databaseUrl());
+const COADA = path.join(ROOT, 'clienti/campanie-furnizori/coada.json');
+
+function envLocal(key) {
+  if (process.env[key]) return process.env[key];
+  const line = readFileSync(path.join(ROOT, '.env.local'), 'utf8')
+    .split('\n')
+    .find((l) => l.startsWith(`${key}=`));
+  return line ? line.slice(key.length + 1).trim().replace(/^["']|["']$/g, '') : '';
+}
+
+/** Coada locală a primelor emailuri (ignorată de git). Lipsă = coadă goală. */
+function coada() {
+  try {
+    return JSON.parse(readFileSync(COADA, 'utf8')).firme ?? [];
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return [];
+    throw e;
+  }
+}
+
+/** Vizualizări, vizitatori și creșterea pe ultimele 30 de zile, din Umami. */
+async function trafic30() {
+  const key = envLocal('UMAMI_API_KEY');
+  if (!key) throw new Error('UMAMI_API_KEY lipsește');
+  const end = Date.now();
+  const url = new URL('https://api.umami.is/v1/websites/49a078c7-23dc-4a96-9c37-73bb15e9b7ba/stats');
+  url.searchParams.set('startAt', String(end - 30 * 864e5));
+  url.searchParams.set('endAt', String(end));
+  const res = await fetch(url, { headers: { 'x-umami-api-key': key, accept: 'application/json' } });
+  if (!res.ok) throw new Error(`Umami ${res.status}`);
+  const s = await res.json();
+  if (!s.pageviews || !s.visitors) throw new Error('Umami: cifre lipsă');
+  const inainte = s.comparison?.pageviews ?? 0;
+  const procent = inainte ? Math.round(((s.pageviews - inainte) / inainte) * 100) : null;
+  return { vizualizari: s.pageviews, vizitatori: s.visitors, procent };
+}
+
+/**
+ * Șablonul unei firme (3 dec 2026): în coadă, `sablon` (ex. „statii”) trimite la
+ * CONFIG.sabloane. Ce lipsește din șablon vine din textele și fișierele generale.
+ * Firmele rămân în coadă și după primul email, ca follow-up-urile să-l găsească.
+ */
+function sablon(email) {
+  const e = email.trim().toLowerCase();
+  const nume = coada().find((f) => f.email.toLowerCase() === e)?.sablon;
+  if (!nume) return {};
+  const s = CONFIG.sabloane?.[nume];
+  if (!s) throw new Error(`Șablon necunoscut în coadă: ${nume} (${email})`);
+  return s;
+}
+const textPas = (pas, email) => sablon(email).texte?.[pas] ?? CONFIG.texte[pas];
+
+const nr = (n) => new Intl.NumberFormat('ro-RO', { useGrouping: 'always' }).format(n);
+
+function textNou(f, locuri, t) {
+  const crestere = t.procent !== null && t.procent >= 5 ? CONFIG.texte.crestere.replace('{PROCENT}', String(t.procent)) : '';
+  const sursa = textPas('email', f.email);
+  if (sursa.includes('{MARCI}') && !f.marci) throw new Error(`lipsește „marci” la ${f.firma}`);
+  return sursa
+    .replaceAll('{MARCI}', f.marci ?? '')
+    .replaceAll('{FIRMA}', f.firma)
+    .replaceAll('{VIZUALIZARI}', nr(t.vizualizari))
+    .replaceAll('{VIZITATORI}', nr(t.vizitatori))
+    .replaceAll('{CRESTERE}', crestere)
+    .replaceAll('{LOCURI}', String(locuri));
+}
+
+// Domenii de email publice: acolo domeniul nu înseamnă firma, se compară doar adresa.
+const DOMENII_PUBLICE = new Set([
+  'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.ro', 'hotmail.com', 'outlook.com',
+  'live.com', 'icloud.com', 'me.com', 'mail.com', 'proton.me', 'protonmail.com',
+]);
+
+/** Rândurile din bază care blochează o adresă: aceeași adresă sau același domeniu de firmă, pe orice stare. */
+function blocaje(email, rows) {
+  const e = email.trim().toLowerCase();
+  const domeniu = e.split('@')[1] ?? '';
+  const public_ = DOMENII_PUBLICE.has(domeniu);
+  return rows.filter((r) => {
+    const x = r.email.toLowerCase();
+    return x === e || (!public_ && x.split('@')[1] === domeniu);
+  });
+}
 const PASI = ['fu1', 'fu2', 'fu3'];
+
+// Stări fără follow-up-uri, la care rutina doar îl anunță pe Radu dacă firma mai scrie.
+const STARI_DOAR_ANUNTA = ['a_raspuns', 'manual', 'refuzat', 'oprit'];
+
+/** Momentul din bază ca „AAAA-LL-ZZ OO:MM”, ora României, cum apare în Gmail. */
+const oraRo = (v) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short' }).format(new Date(v));
+
+/**
+ * Firmele la care doar se anunță mesajele noi, plus o singură căutare Gmail
+ * pentru toate. Fără un mesaj ținut minte, pragul e ziua răspunsului sau a
+ * primului email: mai bine un mesaj anunțat de două ori decât unul ratat.
+ */
+async function doarAnunta() {
+  const rows = await sql`
+    SELECT firma, email, status,
+           COALESCE(ultimul_mesaj_la, COALESCE(raspuns_la, primul_email)::timestamp AT TIME ZONE 'Europe/Bucharest') AS prag
+    FROM campanie_furnizori WHERE status = ANY(${STARI_DOAR_ANUNTA}) ORDER BY id`;
+  if (!rows.length) return { firme: [], cautare: null };
+  const expeditor = (email) => {
+    const domeniu = email.toLowerCase().split('@')[1] ?? '';
+    return DOMENII_PUBLICE.has(domeniu) ? email.toLowerCase() : domeniu;
+  };
+  const firme = rows.map((r) => ({ email: r.email, firma: r.firma, stare: r.status, dupa: oraRo(r.prag), expeditor: expeditor(r.email) }));
+  const prima = firme.map((f) => f.dupa.slice(0, 10)).sort()[0];
+  const cautare = `{${[...new Set(firme.map((f) => `from:${f.expeditor}`))].join(' ')}} after:${prima.replaceAll('-', '/')}`;
+  return { firme, cautare };
+}
 
 /** Data de azi în România, AAAA-LL-ZZ. */
 function azi() {
@@ -64,8 +184,24 @@ async function locuriLibere() {
   return Math.max(0, CONFIG.tinta - n);
 }
 
-function text(pas, firma, locuri) {
-  return CONFIG.texte[pas].replaceAll('{FIRMA}', firma).replaceAll('{LOCURI}', String(locuri));
+/**
+ * Exemplul anonim de reclamă (27 nov 2026): căile absolute ale fișierelor de
+ * atașat la pasul dat (`email`, `fu1`, ...), sau [] dacă pasul nu are atașamente.
+ * Fișierele stau în clienti/ (ignorat de git); unul lipsă apare în `eroareAtasamente`.
+ */
+function atasamente(pas, email) {
+  const a = CONFIG.atasamente;
+  if (!a || !a.aprobat || !a.la.includes(pas)) return [];
+  return (sablon(email).fisiere ?? a.fisiere).map((f) => path.join(ROOT, f));
+}
+const atasamenteLipsa = () =>
+  (CONFIG.atasamente?.aprobat
+    ? [...CONFIG.atasamente.fisiere, ...Object.values(CONFIG.sabloane ?? {}).flatMap((s) => s.fisiere ?? [])]
+    : []
+  ).filter((f) => !existsSync(path.join(ROOT, f)));
+
+function text(pas, firma, locuri, email) {
+  return textPas(pas, email).replaceAll('{FIRMA}', firma).replaceAll('{LOCURI}', String(locuri));
 }
 
 async function cmdAzi() {
@@ -78,7 +214,23 @@ async function cmdAzi() {
     if (!pas) continue;
     const plan = iso(r[`${pas}_plan`]);
     if (plan && plan <= today) {
-      scadente.push({ email: r.email, firma: r.firma, subiect: r.subiect, pas, text: text(pas, r.firma, locuri) });
+      scadente.push({ email: r.email, firma: r.firma, subiect: r.subiect, pas, text: text(pas, r.firma, locuri, r.email), atasamente: atasamente(pas, r.email) });
+    }
+  }
+
+  // Primele emailuri: firmele din coadă care nu sunt încă în bază (nici adresa,
+  // nici domeniul), în ordinea din coadă. Nimic dacă nu mai sunt locuri.
+  const toate = await sql`SELECT firma, email, status FROM campanie_furnizori`;
+  const libere = coada().filter((f) => !blocaje(f.email, toate).length);
+  const cate = Math.max(0, Math.min(CONFIG.primeEmailuriPeZi ?? 0, (CONFIG.maxEmailuriPeRulare ?? 10) - scadente.length));
+  let noi = [];
+  let eroareNoi = null;
+  if (locuri > 0 && cate > 0 && libere.length) {
+    try {
+      const t = await trafic30();
+      noi = libere.slice(0, cate).map((f) => ({ email: f.email, firma: f.firma, subiect: f.subiect, text: textNou(f, locuri, t), atasamente: atasamente('email', f.email) }));
+    } catch (e) {
+      eroareNoi = `Primele emailuri NU se trimit azi: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
   console.log(
@@ -86,8 +238,13 @@ async function cmdAzi() {
       {
         azi: today,
         locuri,
+        eroareAtasamente: atasamenteLipsa().length ? `Lipsesc atașamentele: ${atasamenteLipsa().join(', ')}` : null,
         deVerificat: active.map((r) => ({ email: r.email, firma: r.firma, subiect: r.subiect })),
+        doarAnunta: await doarAnunta(),
         scadente,
+        noi,
+        eroareNoi,
+        ramasInCoada: libere.length - noi.length,
       },
       null,
       2,
@@ -111,11 +268,27 @@ async function cmdRaspuns(email, dupa, nota = '') {
   if (!['email', ...PASI].includes(dupa)) throw new Error(`„după” necunoscut: ${dupa}`);
   const rows = await sql`
     UPDATE campanie_furnizori
-    SET status = 'a_raspuns', raspuns_la = ${azi()}, raspuns_dupa = ${dupa},
+    SET status = 'a_raspuns', raspuns_la = ${azi()}, raspuns_dupa = ${dupa}, ultimul_mesaj_la = now(),
         nota = CASE WHEN ${nota} = '' THEN nota ELSE ${nota} END, actualizat_la = now()
     WHERE email = ${email} RETURNING firma`;
   if (!rows.length) throw new Error(`Nu există firma cu adresa ${email}.`);
   console.log(`${rows[0].firma}: a răspuns (după ${dupa}), oprit până confirmă Radu`);
+}
+
+async function cmdMesaj(email, cand, nota = '') {
+  if (!email || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(cand ?? '')) {
+    throw new Error('Folosire: mesaj <email> "<AAAA-LL-ZZ OO:MM>" [nota]');
+  }
+  // Gmail arată doar minutul; pragul e sfârșitul lui. Nu se mută niciodată înapoi.
+  const adaos = nota ? `${cand}: ${nota}` : '';
+  const rows = await sql`
+    UPDATE campanie_furnizori
+    SET ultimul_mesaj_la = GREATEST(ultimul_mesaj_la, (${cand}::timestamp + interval '59 seconds') AT TIME ZONE 'Europe/Bucharest'),
+        nota = CASE WHEN ${adaos} = '' THEN nota ELSE concat_ws(' | ', NULLIF(nota, ''), ${adaos}::text) END,
+        actualizat_la = now()
+    WHERE email = ${email} AND status = ANY(${STARI_DOAR_ANUNTA}) RETURNING firma, status`;
+  if (!rows.length) throw new Error(`Nicio firmă cu adresa ${email} în stările ${STARI_DOAR_ANUNTA.join(', ')}.`);
+  console.log(`${rows[0].firma}: mesaj din ${cand} notat, starea rămâne ${rows[0].status}`);
 }
 
 async function cmdRespins(email, nota = '') {
@@ -141,6 +314,12 @@ async function cmdAdauga(email, primul, firma, subiect, sursa = 'outbound') {
   console.log(rows.length ? `${firma}: adăugată` : `${firma}: există deja (${email}), neschimbată`);
 }
 
+async function cmdTrimisNou(email) {
+  const f = coada().find((x) => x.email.toLowerCase() === String(email ?? '').trim().toLowerCase());
+  if (!f) throw new Error(`${email} nu e în coadă (${COADA}).`);
+  await cmdAdauga(f.email, azi(), f.firma, f.subiect);
+}
+
 async function cmdLista() {
   const rows = await sql`SELECT firma, email, status, primul_email, fu1_trimis, fu2_trimis, fu3_trimis, raspuns_dupa
                          FROM campanie_furnizori ORDER BY primul_email, id`;
@@ -150,24 +329,13 @@ async function cmdLista() {
   }
 }
 
-// Domenii de email publice: acolo domeniul nu înseamnă firma, se compară doar adresa.
-const DOMENII_PUBLICE = new Set([
-  'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.ro', 'hotmail.com', 'outlook.com',
-  'live.com', 'icloud.com', 'me.com', 'mail.com', 'proton.me', 'protonmail.com',
-]);
-
 async function cmdVerifica(...emails) {
   if (!emails.length) throw new Error('Folosire: verifica <email> [<email> ...]');
   const rows = await sql`SELECT firma, email, status, primul_email FROM campanie_furnizori`;
   let blocate = 0;
   for (const raw of emails) {
     const email = raw.trim().toLowerCase();
-    const domeniu = email.split('@')[1] ?? '';
-    const public_ = DOMENII_PUBLICE.has(domeniu);
-    const gasite = rows.filter((r) => {
-      const e = r.email.toLowerCase();
-      return e === email || (!public_ && e.split('@')[1] === domeniu);
-    });
+    const gasite = blocaje(email, rows);
     if (!gasite.length) {
       console.log(`LIBER      ${email}`);
       continue;
@@ -182,7 +350,7 @@ async function cmdVerifica(...emails) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-const cmds = { azi: cmdAzi, trimis: cmdTrimis, raspuns: cmdRaspuns, respins: cmdRespins, adauga: cmdAdauga, lista: cmdLista, verifica: cmdVerifica };
+const cmds = { azi: cmdAzi, trimis: cmdTrimis, raspuns: cmdRaspuns, respins: cmdRespins, mesaj: cmdMesaj, adauga: cmdAdauga, trimisnou: cmdTrimisNou, lista: cmdLista, verifica: cmdVerifica };
 if (!cmds[cmd]) {
   console.error(`Comenzi: ${Object.keys(cmds).join(', ')}`);
   process.exit(1);

@@ -1,10 +1,48 @@
 {
-  "_despre": "Campania de parteneri furnizori (23 nov 2026). Ținta, ritmul și textele follow-up-urilor; firmele și stările lor sunt în Neon, tabelul campanie_furnizori. {FIRMA} = numele firmei, {LOCURI} = ținta minus partenerii semnați. Textele le-a aprobat Radu pe 23 nov; o schimbare de text trece întâi pe la el. Rândul de refuz din fu1 și fu2 (adresa de unde o avem + „răspundeți cu nu”) l-a cerut Radu pe 23 nov, pentru GDPR; fu3 e deja ultimul mesaj.",
+  "_despre": "Campania de parteneri furnizori (23 nov 2026). Ținta, ritmul și textele follow-up-urilor; firmele și stările lor sunt în Neon, tabelul campanie_furnizori. {FIRMA} = numele firmei, {LOCURI} = ținta minus partenerii semnați. Textele le-a aprobat Radu pe 23 nov; o schimbare de text trece întâi pe la el. Rândul de refuz din fu1 și fu2 (adresa de unde o avem + „răspundeți cu nu”) l-a cerut Radu pe 23 nov, pentru GDPR; fu3 e deja ultimul mesaj. Din 24 nov rutina trimite și primul email (texte.email) la firmele din coada locală clienti/campanie-furnizori/coada.json (ignorată de git, adresele nu intră în repo-ul public), câte primeEmailuriPeZi pe zi lucrătoare. Textul e cel aprobat de Radu pe 23 nov, cu rândul de refuz; {MARCI} vine din coadă, traficul pe 30 de zile se ia live din Umami la fiecare rulare ({CRESTERE} apare doar dacă traficul a crescut cu cel puțin 5%). Din 27 nov primul email, fu1 și fu2 au atașat exemplul anonim de reclamă (vezi atasamente), la cererea lui Radu.",
   "tinta": 5,
-  "cadentaZile": [3, 7, 10],
+  "cadentaZile": [
+    3,
+    7,
+    10
+  ],
+  "primeEmailuriPeZi": 5,
+  "maxEmailuriPeRulare": 10,
   "texte": {
-    "fu1": "Bună ziua,\n\nRevin la propunerea de mai jos. Vă pot trimite o previzualizare a felului în care ar arăta {FIRMA} pe site, fără niciun angajament.\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
-    "fu2": "Bună ziua,\n\n**Mai avem doar {LOCURI} locuri de parteneri.** Dacă vă interesează, vă păstrez unul pentru {FIRMA}.\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
+    "email": "Bună ziua,\n\nPe instalatori-fotovoltaice.ro, clienții cer oferte de la instalatori verificați la ANRE, iar printre cele mai citite pagini sunt {MARCI}, exact ce vindeți dumneavoastră. Vă propun un parteneriat: {FIRMA} apare pe toate paginile site-ului, cu logo, link și ofertele dumneavoastră promoționale. Am atașat un exemplu de cum ar arăta reclama pe site, pe calculator și pe telefon, plus raportul pe care îl primiți în fiecare lună.\n\nTraficul din ultimele 30 de zile: **{VIZUALIZARI} vizualizări și {VIZITATORI} vizitatori unici**{CRESTERE}.\n\nOferta:\n- lunar: 79 € + TVA\n- 3 luni: 158 € + TVA (plătiți 2, a treia e gratuită)\n- anual: 790 € + TVA (2 luni gratuite)\n\n**Mai avem doar {LOCURI} locuri de parteneri.**\n\nDacă vă interesează, îmi răspundeți aici sau mă sunați direct. Detalii: https://instalatori-fotovoltaice.ro/publicitate\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
+    "crestere": ", cu **{PROCENT}% mai mult** decât în cele 30 de zile dinainte",
+    "fu1": "Bună ziua,\n\nRevin la propunerea de mai jos. Am atașat un exemplu de cum ar arăta reclama {FIRMA} pe site, pe calculator și pe telefon, plus raportul pe care îl primiți în fiecare lună. Fără niciun angajament.\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
+    "fu2": "Bună ziua,\n\n**Mai avem doar {LOCURI} locuri de parteneri.** Dacă vă interesează, vă păstrez unul pentru {FIRMA}. V-am atașat exemplul, ca să vedeți cum ar arăta reclama.\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
     "fu3": "Bună ziua,\n\nÎnchei aici, ca să nu vă mai deranjez. Dacă pe viitor vreți să ajungeți la cei care citesc ghidurile noastre despre baterii, mă găsiți la 0751 547 174.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174"
+  },
+  "atasamente": {
+    "_despre": "Exemplul anonim de reclamă + raport lunar (27 nov 2026, cerut de Radu): se atașează la primul email, fu1 și fu2, nu și la fu3 (mesajul de încheiere). Fișierele stau local în clienti/ (ignorat de git); cum se refac: clienti/mockups-reclama/README.md. Aprobat de Radu pe 3 dec 2026. Din fu2 s-a scos „din nou”: firmele cu fu1 trimis înainte de 3 dec n-au primit atașamentele.",
+    "la": [
+      "email",
+      "fu1",
+      "fu2"
+    ],
+    "fisiere": [
+      "clienti/mockups-reclama/atasamente/1-exemplu-reclama-pagina-principala.jpg",
+      "clienti/mockups-reclama/atasamente/2-exemplu-reclama-ghid-baterii.jpg",
+      "clienti/mockups-reclama/atasamente/3-exemplu-reclama-telefon.jpg",
+      "clienti/mockups-reclama/atasamente/4-exemplu-raport-lunar.jpg"
+    ],
+    "aprobat": true
+  },
+  "sabloane": {
+    "statii": {
+      "_despre": "Vânzătorii de stații de încărcare auto (3 dec 2026, aprobat de Radu): firmele cu „sablon”: „statii” din coadă. fu1 și fu2 sunt cele generale. Fără cifre despre câți vor stație (hotărât de Radu pe 3 dec).",
+      "texte": {
+        "email": "Bună ziua,\n\nPe instalatori-fotovoltaice.ro, clienții cer oferte de panouri de la instalatori verificați la ANRE. În formular **îi întrebăm dacă vor și stație de încărcare auto**. Vă propun un parteneriat: {FIRMA} apare pe toate paginile site-ului, cu logo, link și ofertele dumneavoastră promoționale. Am atașat un exemplu de cum ar arăta reclama pe site, pe calculator și pe telefon, plus raportul pe care îl primiți în fiecare lună.\n\nTraficul din ultimele 30 de zile: **{VIZUALIZARI} vizualizări și {VIZITATORI} vizitatori unici**{CRESTERE}.\n\nOferta:\n- lunar: 79 € + TVA\n- 3 luni: 158 € + TVA (plătiți 2, a treia e gratuită)\n- anual: 790 € + TVA (2 luni gratuite)\n\n**Mai avem doar {LOCURI} locuri de parteneri.**\n\nDacă vă interesează, îmi răspundeți aici sau mă sunați direct. Detalii: https://instalatori-fotovoltaice.ro/publicitate\n\nV-am scris pe adresa de contact de pe site-ul dumneavoastră. Dacă nu vă interesează, răspundeți cu „nu” și nu vă mai scriu.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174",
+        "fu3": "Bună ziua,\n\nÎnchei aici, ca să nu vă mai deranjez. Dacă pe viitor vreți să ajungeți la cei care își pun panouri și vor și stație de încărcare, mă găsiți la 0751 547 174.\n\nCu stimă,\nRadu Cîmpian\ninstalatori-fotovoltaice.ro\n0751 547 174"
+      },
+      "fisiere": [
+        "clienti/mockups-reclama/atasamente-statii/1-exemplu-reclama-pagina-principala.jpg",
+        "clienti/mockups-reclama/atasamente-statii/2-exemplu-reclama-ghid-statii.jpg",
+        "clienti/mockups-reclama/atasamente-statii/3-exemplu-reclama-telefon.jpg",
+        "clienti/mockups-reclama/atasamente-statii/4-exemplu-raport-lunar.jpg"
+      ]
+    }
   }
 }
