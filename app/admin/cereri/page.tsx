@@ -198,18 +198,27 @@ function ClientCell({ activity, lead }: { activity: LeadActivity | undefined; le
 
 function ViewsCell({ activity, lead }: { activity: LeadActivity | undefined; lead: NewLead }) {
   if (!activity) return <span className="text-slate-300">—</span>;
-  const { visitors, firms } = activity.clicks;
+  const { visitors } = activity.clicks;
   // Click-urile se numără de pe 23 oct seara: 0 pe o cerere mai veche nu înseamnă nimic.
   if (visitors === 0 && Date.parse(lead.timestamp) < Date.parse(CLICKS_SINCE)) {
     return <span className="text-slate-300">—</span>;
   }
+  // Firmele logate care au apăsat, cu numele lor (altfel emailul din portal).
+  const firms = activity.clickFirms.map(({ email, name }) => ({
+    email,
+    label: name ? firmDisplayName(name) : email,
+  }));
   return (
     <div className="tabular-nums">
       <span className={visitors > 0 ? 'font-semibold text-slate-900' : 'text-slate-400'}>{visitors}</span>
-      {firms > 0 && (
-        <div className="text-[11px] text-slate-400">
-          {firms} {firms === 1 ? 'firmă logată' : 'firme logate'}
-        </div>
+      {firms.length > 0 && (
+        <ul className="mt-0.5 space-y-0.5 text-[11px] leading-tight text-slate-500">
+          {firms.map((f) => (
+            <li key={f.email} title={f.email} className="max-w-[10rem] truncate">
+              {f.label}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

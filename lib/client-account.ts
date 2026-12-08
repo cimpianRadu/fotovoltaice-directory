@@ -48,7 +48,7 @@ import { canViewLead, getClientViewer, type ClientViewer } from './client-auth';
 import { bucharestStamp } from './portal-session';
 import { judetSiVecini } from './judete-vecine';
 import { countyAlertPayloadFromLead } from './lead-alerts';
-import { escapeHtml, sendEmail, sendCountyLeadAlert } from './email';
+import { escapeHtml, sendEmail, sendCountyLeadAlert, PORTAL_BASE_URL } from './email';
 import { notifyFirmsClientClosed } from './lead-closed-firms';
 import { getLeadClickStats } from './lead-clicks';
 import { logLeadSends, sentFrom } from './lead-sends';
@@ -369,8 +369,10 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
 // ---------------------------------------------------------------------------
 // Acțiunile din cont
 
+/** Rândul despre cerere din emailurile interne, cu link direct spre ea în /admin. */
 function internalLeadLine(lead: NewLead): string {
-  return `Cererea <strong>${escapeHtml(lead.timestamp)}</strong>: ${escapeHtml(lead.judet)}, ${escapeHtml(
+  const href = `${PORTAL_BASE_URL}/admin/cereri/${encodeURIComponent(lead.timestamp)}`;
+  return `<a href="${href}"><strong>Cererea ${escapeHtml(lead.timestamp)}</strong></a>: ${escapeHtml(lead.judet)}, ${escapeHtml(
     describeLead(lead),
   )}, ${escapeHtml(lead.numeContact || lead.numeCompanie)}, ${escapeHtml(lead.telefon)}.`;
 }

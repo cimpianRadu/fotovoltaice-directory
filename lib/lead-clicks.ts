@@ -42,9 +42,11 @@ export interface LeadClickStats {
   link: number;
   /** Firme logate în portal care au apăsat. */
   firms: number;
+  /** Emailurile lor (identitatea din portal), în ordinea primei apăsări. */
+  firmEmails: string[];
 }
 
-const EMPTY: LeadClickStats = { visitors: 0, vreau: 0, urmaresc: 0, link: 0, firms: 0 };
+const EMPTY: LeadClickStats = { visitors: 0, vreau: 0, urmaresc: 0, link: 0, firms: 0, firmEmails: [] };
 
 export async function getLeadClickStats(leadIds: string[]): Promise<Map<string, LeadClickStats>> {
   const out = new Map<string, LeadClickStats>();
@@ -55,7 +57,8 @@ export async function getLeadClickStats(leadIds: string[]): Promise<Map<string, 
            count(*) FILTER (WHERE kind = 'vreau')::int AS vreau,
            count(*) FILTER (WHERE kind = 'urmaresc')::int AS urmaresc,
            count(*) FILTER (WHERE kind = 'link')::int AS link,
-           count(DISTINCT firm_email)::int AS firms
+           count(DISTINCT firm_email)::int AS firms,
+           array_remove(array_agg(firm_email ORDER BY first_at), NULL) AS firm_emails
     FROM lead_clicks WHERE lead_id = ANY(${leadIds})
     GROUP BY lead_id
   `;
@@ -66,8 +69,9 @@ export async function getLeadClickStats(leadIds: string[]): Promise<Map<string, 
       urmaresc: Number(r.urmaresc),
       link: Number(r.link),
       firms: Number(r.firms),
+      firmEmails: [...new Set((r.firm_emails as string[] | null) ?? [])],
     });
   }
-  for (const id of leadIds) if (!out.has(id)) out.set(id, { ...EMPTY });
+  for (const id of leadIds) if (!out.has(id)) out.set(id, { ...EMPTY, firmEmails: [] });
   return out;
 }

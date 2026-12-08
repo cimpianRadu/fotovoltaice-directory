@@ -332,7 +332,9 @@ export function buildTimeline(
   for (const day of clickDays.values()) {
     const counts = new Map<string, number>();
     for (const c of day) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
-    const firms = [...new Set(day.map((c) => c.firmEmail).filter(Boolean))];
+    const firms = [...new Set(day.map((c) => c.firmEmail).filter((e): e is string => Boolean(e)))].map(
+      (e) => activity.clickFirmNames.get(e) ?? e,
+    );
     push(day[0].at, {
       kind: 'vizita',
       title: 'Apăsată pe /cereri',

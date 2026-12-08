@@ -219,7 +219,10 @@ function ClientAccount({
   const clickedCta = events.some((e) => e.event === 'cta_click');
   // Un rând = un vizitator, o zi, un buton (lib/lead-clicks).
   const presses = clicks.length;
-  const firms = [...new Set(clicks.map((c) => c.firmEmail).filter(Boolean))];
+  const firms = [...new Set(clicks.map((c) => c.firmEmail).filter((e): e is string => Boolean(e)))].map((e) => {
+    const name = activity.clickFirmNames.get(e);
+    return name ? firmDisplayName(name) : e;
+  });
   const old = Date.parse(lead.timestamp) < Date.parse(CLICKS_SINCE);
 
   let state: string;
