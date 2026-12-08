@@ -14,6 +14,13 @@
     "linkText": "Vezi alertele"
   },
   {
+    "data": "2026-12-08",
+    "titlu": "Mesajul întreg al clientului, din card",
+    "text": "Pe /cereri, la mesajele lungi ale clienților, găsiți acum „tot mesajul”. Țineți mouse-ul pe mesaj sau atingeți-l pe telefon și se deschide textul complet, cu echipamentele, distanțele și ce vrea omul exact, înainte să decideți dacă preluați cererea.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
     "data": "2026-11-23",
     "titlu": "Ce spune clientul, direct pe cardul cererii",
     "text": "Pe cererile preluate apare acum „Update de la client”: ce ne-a spus clientul despre dumneavoastră în răspunsurile la emailurile noastre, din contul lui sau pe WhatsApp. De exemplu, că l-ați sunat, că a primit oferta, că încă așteaptă un telefon sau că v-a ales pe dumneavoastră. Dacă revine de mai multe ori, le vedeți pe toate, în ordine, fiecare cu data lui.",

@@ -854,6 +854,11 @@ export interface PublicLead {
   putere: string;
   segment: string;
   mesaj: string;
+  /**
+   * Mesajul întreg, curățat la fel, doar când `mesaj` e trunchiat; altfel gol.
+   * Firma îl deschide din card (hover sau tap).
+   */
+  mesajComplet: string;
   // Detalii de ofertare. Publice intenționat: nu identifică persoana, dar sunt
   // exact ce decide o firmă dacă merită să revendice. Contactul rămâne privat.
   tipAcoperis: string;
@@ -984,13 +989,30 @@ function identityTokens(identity: MesajIdentity): string[] {
   ];
 }
 
-export function sanitizeMesajPublic(mesaj: string, identity?: MesajIdentity): string {
+/**
+ * `complet` (23 nov 2026): același text curățat, fără trunchiere și cu
+ * rândurile păstrate, pentru mesajul întreg pe care firma îl deschide din card.
+ * Redactarea e aceeași, deci nu iese public nimic în plus față de primele 200
+ * de caractere decât restul cererii.
+ */
+export function sanitizeMesajPublic(
+  mesaj: string,
+  identity?: MesajIdentity,
+  { complet = false }: { complet?: boolean } = {},
+): string {
   let out = mesaj;
   for (const p of REDACT_PATTERNS) out = out.replace(p, '[eliminat]');
   if (identity) {
     for (const token of identityTokens(identity)) {
       out = out.replace(new RegExp(escapeRegExp(token), 'gi'), '[eliminat]');
     }
+  }
+  if (complet) {
+    return out
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
   out = out.replace(/\s+/g, ' ').trim();
   if (out.length > MESAJ_PUBLIC_MAX) {
@@ -1038,6 +1060,13 @@ export function isTestLead(l: Pick<NewLead, 'email'>): boolean {
   return (l.email || '').trim().toLowerCase().startsWith('routine-test-');
 }
 
+function mesajePublice(l: NewLead): { mesaj: string; mesajComplet: string } {
+  if (l.mesajAscuns) return { mesaj: '', mesajComplet: '' };
+  const mesaj = sanitizeMesajPublic(l.mesaj, l);
+  const complet = sanitizeMesajPublic(l.mesaj, l, { complet: true });
+  return { mesaj, mesajComplet: mesaj.endsWith('…') ? complet : '' };
+}
+
 // Toate cererile, indiferent de vechime — la volumul actual feedul afișează
 // istoricul complet, cu filtru de vechime în UI. De restrâns când crește volumul.
 export async function getPublicLeads(): Promise<PublicLead[]> {
@@ -1051,7 +1080,7 @@ export async function getPublicLeads(): Promise<PublicLead[]> {
       suprafata: l.suprafata,
       putere: l.putere,
       segment: l.segment,
-      mesaj: l.mesajAscuns ? '' : sanitizeMesajPublic(l.mesaj, l),
+      ...mesajePublice(l),
       tipAcoperis: l.tipAcoperis,
       fazare: l.fazare,
       consumLunar: l.consumLunar,

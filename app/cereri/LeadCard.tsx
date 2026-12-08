@@ -15,6 +15,7 @@ import { bifaFormular } from '@/lib/acorduri-shared';
 import type { FinancingTone } from '@/lib/utils-shared';
 import type { CvbEstimate } from '@/lib/cvb-score';
 import { CvbScoreLine } from '@/components/cvb/CvbScore';
+import MesajClient from './MesajClient';
 
 export interface LeadCardData {
   id: string;
@@ -47,6 +48,8 @@ export interface LeadCardData {
   postedLabel: string;
   ageDays: number;
   mesaj: string;
+  /** Mesajul întreg, curățat; gol când `mesaj` nu e trunchiat. */
+  mesajComplet?: string;
   acoperisLabel: string;
   fazareLabel: string;
   /**
@@ -1089,9 +1092,7 @@ export default function LeadCard({
           ))}
         </ul>
       )}
-      {lead.mesaj && (
-        <p className="mt-2 text-sm text-gray-500 italic leading-relaxed">„{lead.mesaj}”</p>
-      )}
+      {lead.mesaj && <MesajClient scurt={lead.mesaj} complet={lead.mesajComplet || ''} />}
       {lead.nrPoze > 0 && (
         <PhotoTeaser
           leadId={lead.id}

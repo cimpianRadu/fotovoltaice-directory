@@ -168,6 +168,7 @@ export default async function CereriPage() {
       confirmata,
       confirmataLabel: confirmata ? formatShortDate(l.confirmataLa) : '',
       mesaj: l.mesaj,
+      mesajComplet: l.mesajComplet,
       acoperisLabel: l.tipAcoperis ? getRoofTypeLabel(l.tipAcoperis) : '',
       fazareLabel: l.fazare ? getPhaseLabel(l.fazare) : '',
       // Invertorul existent (19 nov 2026), la retrofit și la „Baterii prin AFM”:
