@@ -45,7 +45,7 @@ export default function ActivityTable({ children }: { children: React.ReactNode 
 
   function onClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;
-    if (target.closest('a, button, input, select, textarea, label, dialog')) return;
+    if (target.closest('a, button, input, select, textarea, label, dialog, details')) return;
     // Text selectat cu mouse-ul (un telefon, un nume): nu e click pe rând.
     if (window.getSelection()?.toString()) return;
     const id = target.closest<HTMLElement>('tr[data-cerere]')?.dataset.cerere;

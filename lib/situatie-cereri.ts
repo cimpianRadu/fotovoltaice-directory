@@ -28,6 +28,7 @@ export type Flag =
   | 'firma_afara'
   | 'de_aflat_firma'
   | 'contradictie'
+  | 'vrea_oferte'
   | 'necontactat'
   | 'fara_raspuns'
   | 'decide';
@@ -58,6 +59,11 @@ export const FLAG_META: Record<Flag, { label: string; hint: string; tone: string
     hint: 'clientul zice că nu l-a contactat nimeni, dar o firmă a marcat discuții/ofertă',
     tone: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300',
   },
+  vrea_oferte: {
+    label: 'Încă vrea oferte',
+    hint: 'ultimul lucru spus de client: încă vrea oferte, l-a sunat nimeni sau n-a găsit; de trimis firmelor',
+    tone: 'bg-teal-100 text-teal-900 border-teal-300',
+  },
   necontactat: {
     label: 'Necontactat de noi',
     hint: 'cerere deschisă, mai veche de 10 zile, cu firmă pe ea; n-a primit de la noi niciun email de verificare și niciun WhatsApp',
@@ -79,6 +85,7 @@ export const FLAG_ORDER: Flag[] = [
   'comision',
   'de_inchis',
   'contradictie',
+  'vrea_oferte',
   'de_aflat_firma',
   'firma_afara',
   'necontactat',
@@ -116,6 +123,10 @@ export interface SituatieRow {
   motive: string[];
   /** Pasul următor, într-o propoziție, după primul semnal. */
   actiune: string;
+  /** Firma pe care a numit-o clientul (pe email, link sau WhatsApp), dacă a numit una. */
+  firmaNumita: string | null;
+  /** Din ea, firma de pe cerere (de la noi) recunoscută în text: posibil comision. */
+  firmaDeLaNoi: string | null;
 }
 
 const AT_LABELS: Record<string, string> = {
@@ -134,6 +145,11 @@ const AT_LABELS: Record<string, string> = {
 
 const CLOSING_AT = new Set(['altafirma-altundeva', 'altafirma-renuntat', 'aleasa', 'renunt']);
 const DECIDING_AT = new Set(['decid', 'activa', 'astept', 'gata']);
+/** Răspunsurile de pe link după care clientul încă vrea oferte (8 dec 2026, cerut de Radu). */
+const WANTS_AT = new Set(['activa', 'astept', 'gata', 'necontactat']);
+/** Același lucru spus cu vorbele lui (pe WhatsApp, în notele din cont), fără diacritice. */
+const WANTS_TEXT =
+  /(inca (caut|astept|vreau|doresc|sunt interesat|cautam|asteptam)|mai (caut|cautam)|caut (inca|in continuare)|(vreau|doresc|astept|asteptam) (si )?(o |niste |alte |mai multe )?ofert|nu (m-a|ma|ne-a) (sunat|contactat)|(nu am|n-am|nu ne-a|nu mi-a) (primit|venit)|nimeni nu (m-a|ne-a)|inca vrea oferte|inca n-am gasit|inca nu am gasit)/;
 
 // Clientul vorbește la persoana întâi; notele rutinei, la a treia (le prinde classifyClosingText).
 const CLIENT_CHOSE = [
@@ -179,6 +195,18 @@ function claimFirmIn(text: string, firms: SituatieFirm[]): string | null {
   return null;
 }
 
+/** Numele scris de client, scurtat: uneori e tot răspunsul de pe WhatsApp. */
+function fmtDay(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return d.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'short' });
+}
+
+function cleanNamed(text: string): string {
+  const t = text.replace(/\s+/g, ' ').trim();
+  return t.length > 120 ? `${t.slice(0, 117)}…` : t;
+}
+
 const NOTE_FROM_CLIENT = /(clientul a raspuns|din contul clientului|raspuns pe link|clientul a confirmat|clientul a spus)/;
 
 function parseAt(raw: string): { code: string; at: string; firma: string } | null {
@@ -204,6 +232,20 @@ export async function getSituatie(opts: { toate?: boolean } = {}): Promise<Situa
     getClaims(),
     getWhatsappThreads(),
   ]);
+  return computeSituatie(leads, claims, threads, opts);
+}
+
+/**
+ * Același calcul, pe date deja citite: „Toate cererile” are cererile și
+ * revendicările încărcate, deci aduce doar firele de WhatsApp (o interogare Neon).
+ * Întoarce doar cererile cu ceva de arătat (firmă, email sau WhatsApp de la noi).
+ */
+export function computeSituatie(
+  leads: NewLead[],
+  claims: LeadClaim[],
+  threads: WhatsappThread[],
+  opts: { toate?: boolean } = {},
+): SituatieRow[] {
   const threadsBy = new Map<string, WhatsappThread[]>();
   for (const t of threads) threadsBy.set(t.leadId, [...(threadsBy.get(t.leadId) ?? []), t]);
 
@@ -293,14 +335,23 @@ export async function getSituatie(opts: { toate?: boolean } = {}): Promise<Situa
     )
       named.push(reply.text);
     let ourFirm: string | null = null;
-    for (const n of named) ourFirm = ourFirm ?? claimFirmIn(n, firms);
+    let ourFirmSaid = '';
+    for (const n of named) {
+      if (ourFirm) break;
+      ourFirm = claimFirmIn(n, firms);
+      if (ourFirm) ourFirmSaid = cleanNamed(n);
+    }
     if (lead.crmStatus !== 'castigata') {
       if (ourFirm) {
         flags.add('comision');
-        motive.push(`clientul a numit ${ourFirm}, care a revendicat cererea`);
+        motive.push(`clientul a scris „${ourFirmSaid.slice(0, 60)}”, potrivit cu ${ourFirm}, care a revendicat cererea`);
       } else if (named.length) {
         flags.add('firma_afara');
-        motive.push('clientul a spus firma (vezi textul)');
+        motive.push(
+          firms.length
+            ? `numele spus de client nu se potrivește cu nicio firmă de pe cerere (${firms.map((f) => f.name).join(', ')})`
+            : 'clientul a spus o firmă, iar pe cerere nu e nicio firmă de la noi',
+        );
       }
     }
 
@@ -344,10 +395,45 @@ export async function getSituatie(opts: { toate?: boolean } = {}): Promise<Situa
     if (open && activeFirms.length > 0 && !askedByUs && clientSaid.length === 0 && !isLeadInformez(lead) && varsta > NECONTACTAT_DUPA_ZILE * 86_400_000) {
       flags.add('necontactat');
     }
-    if (open && askedByUs && clientSaid.length === 0) flags.add('fara_raspuns');
-    if (open && !saysClosed && clientSaid.length > 0) {
+    if (flags.has('necontactat'))
+      motive.push(
+        `${activeFirms.length === 1 ? 'o firmă' : `${activeFirms.length} firme`} pe ea, intrată acum ${Math.floor(varsta / 86_400_000)} zile; niciun email de verificare, niciun WhatsApp`,
+      );
+    if (open && askedByUs && clientSaid.length === 0) {
+      flags.add('fara_raspuns');
+      const pe = [
+        emailSent && 'email',
+        wa.length > 0 && `WhatsApp (${wa.map((t) => KIND_LABEL[t.kind]).join(', ')})`,
+      ].filter(Boolean);
+      motive.push(`întrebat pe ${pe.join(' și ')}; niciun răspuns pe link, email sau WhatsApp`);
+    }
+    // Încă vrea oferte: după ultimul lucru spus, pe oricare canal.
+    let wants: string | null = null;
+    if (open && !saysClosed && ultimaVorba) {
+      const said = normalizeRo(ultimaVorba.text);
+      const replyKind = reply ? wa.find((t) => t.reply === reply)?.kind : undefined;
+      if (ultimaVorba.canal === 'link' && at && ultimaVorba.at === at.at && WANTS_AT.has(at.code))
+        wants = `pe link, ${AT_LABELS[at.code]}`;
+      else if (WANTS_TEXT.test(said)) wants = `${ultimaVorba.canal === 'whatsapp' ? 'pe WhatsApp' : 'în cont/email'}, a spus că încă caută`;
+      else if (ultimaVorba.canal === 'whatsapp' && replyKind === 'status' && /^da\b/.test(said))
+        wants = 'pe WhatsApp, „da” la „Mai căutați?”';
+      else if (ultimaVorba.canal === 'whatsapp' && replyKind === 'oferta' && /^nu\b/.test(said))
+        wants = 'pe WhatsApp, „nu” la „Ați găsit o ofertă bună?”';
+    }
+    if (wants) {
+      flags.add('vrea_oferte');
+      motive.push(`ultimul răspuns (${fmtDay(ultimaVorba!.at)}): ${wants}`);
+    }
+    if (open && !saysClosed && clientSaid.length > 0 && !wants) {
       const decidingAt = at && DECIDING_AT.has(at.code);
-      if (decidingAt || reply) flags.add('decide');
+      if (decidingAt || reply) {
+        flags.add('decide');
+        motive.push(
+          decidingAt
+            ? `pe link: ${AT_LABELS[at.code] ?? at.code}`
+            : 'a răspuns pe WhatsApp fără să spună că a ales sau a renunțat',
+        );
+      }
     }
 
     const ordered = FLAG_ORDER.filter((f) => flags.has(f));
@@ -362,6 +448,7 @@ export async function getSituatie(opts: { toate?: boolean } = {}): Promise<Situa
         : `Întreabă clientul dacă a lucrat cu ${offerFirms[0]?.name ?? 'firma de pe cerere'}. Dacă da, e comision.`,
       de_inchis: `Închide cererea ca ${closeAs}.`,
       contradictie: `Întreabă ${contacted.map((f) => f.name).join(', ') || 'firma'} dacă l-a sunat cu adevărat.`,
+      vrea_oferte: 'Trimite-o firmelor din județ: încă vrea oferte.',
       de_aflat_firma: 'Află cu ce firmă a lucrat.',
       firma_afara: 'Notează firma. Dacă nu e la noi, e o firmă de adus pe platformă.',
       necontactat: 'Nu i-am scris niciodată. Trimite „Mai căutați?”.',
@@ -379,6 +466,8 @@ export async function getSituatie(opts: { toate?: boolean } = {}): Promise<Situa
       flags: ordered,
       motive,
       actiune: ordered.length ? actiune[ordered[0]] : open ? 'Nimic de făcut deocamdată.' : '',
+      firmaNumita: named.length ? cleanNamed(named[0]) : null,
+      firmaDeLaNoi: ourFirm,
     });
   }
   return rows.sort((a, b) => b.lead.timestamp.localeCompare(a.lead.timestamp));

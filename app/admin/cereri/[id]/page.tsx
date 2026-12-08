@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { computeSituatie } from '@/lib/situatie-cereri';
+import { getWhatsappThreads, type WhatsappThread } from '@/lib/whatsapp-tracking';
+import { SituatieBox } from '../Situatie';
 import { notFound } from 'next/navigation';
 import {
   countActiveClaimsForFirm,
@@ -297,7 +300,7 @@ export default async function CererePage({ params }: Props) {
   const etapa = leadEtapa(lead, leadClaims);
   // Concretizată sau închisă: nu mai caut firme pentru ea.
   const closed = !isEtapaOpen(etapa);
-  const [photos, watches, portalAccounts, crmFirms, listings, activityResult] = await Promise.all([
+  const [photos, watches, portalAccounts, crmFirms, listings, activityResult, threads] = await Promise.all([
     getPhotosForLead(id).catch(() => []),
     getWatches().then((w) => w.filter((x) => x.leadId === id)),
     getPortalAccountEmails(),
@@ -307,7 +310,10 @@ export default async function CererePage({ params }: Props) {
       (a) => ({ activity: a, error: '' }),
       (err: unknown) => ({ activity: null, error: err instanceof Error ? err.message : String(err) }),
     ),
+    // Fără Neon caseta „Ce a zis clientul” iese doar din Sheets (email, link).
+    getWhatsappThreads().catch(() => [] as WhatsappThread[]),
   ]);
+  const situatie = computeSituatie([lead], leadClaims, threads, { toate: true })[0];
   const { activity, error: dbError } = activityResult;
 
   const claimRows: ClaimRow[] = leadClaims.map((c) => ({
@@ -411,6 +417,8 @@ export default async function CererePage({ params }: Props) {
           {fmtDateTime(lead.timestamp)} ({ago(lead.timestamp)})
         </p>
       </header>
+
+      <SituatieBox r={situatie} />
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
