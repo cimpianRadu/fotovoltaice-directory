@@ -20,7 +20,7 @@ import {
   type RegisteredFirm,
   type WhatsappThread,
 } from '@/lib/whatsapp-tracking';
-import { whatsappRevenireFor, type WhatsappRevenire } from '@/lib/whatsapp-verificare';
+import { clientChoseWithoutName, whatsappRevenireFor, type WhatsappRevenire } from '@/lib/whatsapp-verificare';
 import {
   ago,
   cerereHref,
@@ -336,7 +336,7 @@ export default async function WhatsappPage({ searchParams }: { searchParams: Pro
     const open =
       !!lead &&
       (thread.kind === 'firma'
-        ? lead.crmStatus === 'altundeva'
+        ? lead.crmStatus === 'altundeva' && clientChoseWithoutName(lead)
         : !isLeadHidden(lead) && !isLeadClosed(lead.crmStatus));
     const noFirm = choseWithoutFirm(thread, linkAnswer?.code ?? null);
     const motiv = lead ? revenireMotiv(thread, firstResponseAt, open, noFirm) : null;

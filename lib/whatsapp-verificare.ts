@@ -199,8 +199,26 @@ function whatsappStatusFor(
   return { kind: 'status', href: `https://wa.me/${number}?text=${encodeURIComponent(text)}`, text, firms };
 }
 
-/** „Cu ce firmă ați lucrat?”, doar dacă cel puțin o firmă a revendicat cererea. */
+/** „Ce firmă?” se întreabă doar pe cererile de la data asta încoace (Radu, 7 dec 2026). */
+export const FIRMA_INTREBARE_DE_LA = '2026-09-01';
+
+/**
+ * Clientul însuși a spus (pe email sau pe link, coloana AT) că a ales o firmă,
+ * fără s-o numească. Doar atunci are sens „ce firmă?”: pe 7 dec 2026 a plecat
+ * și la cereri închise din ce declaraseră firmele, iar „am înțeles că ați ales
+ * o firmă” era fals (un client din iulie a răspuns supărat).
+ */
+export function clientChoseWithoutName(lead: NewLead): boolean {
+  if (lead.timestamp < FIRMA_INTREBARE_DE_LA) return false;
+  const [code = '', , ...rest] = lead.raspunsClient.trim().split(/\s+/);
+  if (code !== 'aleasa' && code !== 'altafirma-altundeva') return false;
+  if (rest.join(' ').trim()) return false;
+  return !lead.notes.some((n) => n.text.includes('a ales firma „'));
+}
+
+/** „Cu ce firmă ați lucrat?”, doar dacă o firmă a revendicat cererea și clientul a spus singur că a ales alta. */
 function whatsappFirmaFor(lead: NewLead, claims: LeadClaim[]): WhatsappCheck | null {
+  if (!clientChoseWithoutName(lead)) return null;
   const firms = claimFirms(lead.timestamp, claims);
   if (firms.length === 0) return null;
   const number = whatsappNumber(lead.telefon);
@@ -222,7 +240,8 @@ function whatsappFirmaFor(lead: NewLead, claims: LeadClaim[]): WhatsappCheck | n
 // cine intră). Trei feluri:
 //  - `oferta`: n-a răspuns deloc la „Ofertă bună?”; același link, cu `via=wa2`,
 //    ca deschiderea să se vadă venită din revenire;
-//  - `firma`: n-a răspuns la „Cu ce firmă ați lucrat?”; același link;
+//  - `firma`: n-a răspuns la „Cu ce firmă ați lucrat?”. Din 8 dec 2026 fără
+//    link: doar numele, ca s-o invităm pe platformă (text scris de Radu);
 //  - `nume_firma`: a spus că a ales o firmă (pe WhatsApp sau pe link, „din
 //    afara platformei”), fără s-o numească. Fără link: vrem doar numele, scris.
 //
@@ -265,10 +284,10 @@ export function whatsappRevenireText(
   }
   const intro = `Bună ziua! Revin la mesajul meu ${sinceFirst(firstSentAt)}, despre cererea pentru sistemul fotovoltaic${unde}.`;
   if (motiv === 'firma') {
+    // Scris de Radu pe 8 dec 2026. Fără link și fără recapitulare: întrebarea e chiar deasupra, în același chat.
     return [
-      `${intro} Cu ce firmă ați lucrat până la urmă?`,
-      `E de ajuns numele firmei, aici sau dintr-un click:\n${link}`,
-      'Vă întreb pentru că vrem să îmbunătățim platforma și să colaborăm cu firme serioase. Mulțumesc!',
+      'Bună ziua!',
+      'Revin la întrebarea de mai sus. M-ar ajuta mult numele firmei, ca s-o invit pe platformă. Nu vă cer niciun alt detaliu. Mulțumesc!',
     ].join('\n\n');
   }
   return [
@@ -296,9 +315,9 @@ export function whatsappRevenireFor(
   const number = whatsappNumber(lead.telefon);
   if (!number) return null;
   let link: string | null = null;
-  if (motiv !== 'nume_firma' && motiv !== 'ultimul') {
+  if (motiv === 'oferta') {
     try {
-      link = `${clientLinkUrl(lead.timestamp, motiv === 'firma' ? 'firmaaleasa' : 'verificare')}&via=wa2`;
+      link = `${clientLinkUrl(lead.timestamp, 'verificare')}&via=wa2`;
     } catch {
       return null;
     }
