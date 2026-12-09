@@ -6,10 +6,15 @@
 // tocmai când i-am promis o cerere, iar datele clientului stau după gate-ul
 // telefonic. Fără semnal, contul se descoperea abia la următoarea deschidere a
 // /admin/portal.
+//
+// Din 9 dec 2026 tot aici pleacă și emailul de bun venit către firmă
+// (lib/email-portal-bun-venit): județele de ales, cererile, Watt AI, grila.
 
 import { getClaims, getPortalEventCounts, isSameFirm } from './sheets';
 import { sendNewPortalAccountNotification } from './email';
 import { getCompanies } from './utils';
+import { sendPortalWelcomeEmail } from './email-portal-bun-venit';
+import { alertError } from './alert';
 
 /**
  * De chemat DUPĂ scrierea evenimentului `intrat`, din `after()`: nu aruncă
@@ -45,11 +50,30 @@ export async function notifyIfNewPortalAccount(
           )
         : undefined);
 
+    const firmName = company?.name || claimIdentity?.numeFirma;
+
+    // Bun venit pentru firmă (9 dec 2026), separat de notificarea lui Radu: un
+    // Resend picat aici nu trebuie să înghită semnalul de cont nou.
+    if (!key.endsWith('@example.com')) {
+      const welcome = await sendPortalWelcomeEmail(key, firmName).catch((err) => ({
+        ok: false,
+        reason: err instanceof Error ? err.message : String(err),
+      }));
+      if (!welcome.ok) {
+        console.error('[portal] bun venit netrimis:', welcome.reason);
+        await alertError({
+          area: 'portal',
+          kind: 'bun-venit',
+          message: `Emailul de bun venit către o firmă nouă din portal n-a plecat: ${welcome.reason}`.slice(0, 200),
+        });
+      }
+    }
+
     await sendNewPortalAccountNotification({
       email: key,
       method,
       telefon,
-      firmName: company?.name || claimIdentity?.numeFirma,
+      firmName,
       firmSlug: company?.slug,
       judet: company?.location.county,
       requests: counts.cerut,
