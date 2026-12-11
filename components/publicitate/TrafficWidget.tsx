@@ -1,4 +1,4 @@
-import { getMetrics, getStats, resolveRange, type MetricRow } from '@/lib/umami';
+import { getPageviewsByPath, getStats, resolveRange, type MetricRow } from '@/lib/umami';
 
 // „Plasare" în loc de nume de pachet: după simplificarea din iunie 2026 toate
 // plasările de aici sunt Premium, singura diferență e unde anume apari.
@@ -31,7 +31,7 @@ export default async function TrafficWidget() {
 
   const [stats, paths] = await Promise.all([
     safeFetch(() => getStats(startAt, endAt)),
-    safeFetch(() => getMetrics(startAt, endAt, 'path', 500)),
+    safeFetch(() => getPageviewsByPath(startAt, endAt, 1000)),
   ]);
 
   if (!paths) {

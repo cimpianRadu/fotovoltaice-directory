@@ -1,6 +1,7 @@
 import {
   getStats,
   getMetrics,
+  getPageviewsByPath,
   resolveRange,
   formatDuration,
   pctDelta,
@@ -44,7 +45,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
 
   const [statsRes, pagesRes, refsRes] = await Promise.all([
     safeCall(() => getStats(startAt, endAt)),
-    safeCall(() => getMetrics(startAt, endAt, 'path', 30)),
+    safeCall(() => getPageviewsByPath(startAt, endAt, 30)),
     safeCall(() => getMetrics(startAt, endAt, 'referrer', 15)),
   ]);
 

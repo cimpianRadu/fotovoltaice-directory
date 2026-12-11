@@ -8,7 +8,7 @@ import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import { generateBreadcrumbJsonLd } from '@/lib/seo';
 import { PRICING } from '@/lib/pricing';
 import { PROMO_CAPS } from '@/lib/utils-shared';
-import { getMetrics, getStats, resolveRange, type MetricRow } from '@/lib/umami';
+import { getPageviewsByPath, getStats, resolveRange, type MetricRow } from '@/lib/umami';
 import type { ListingTraffic } from '@/components/forms/ListingForm';
 
 // Cifrele de trafic vin din Umami, cu cache 1h (la fel ca TrafficWidget de pe /publicitate).
@@ -22,7 +22,7 @@ async function getListingTraffic(): Promise<ListingTraffic | null> {
     const { startAt, endAt } = resolveRange('last-30d');
     const [stats, paths] = await Promise.all([
       getStats(startAt, endAt),
-      getMetrics(startAt, endAt, 'path', 500),
+      getPageviewsByPath(startAt, endAt, 1000),
     ]);
     const countyViews: Record<string, number> = {};
     for (const row of (Array.isArray(paths) ? paths : []) as MetricRow[]) {

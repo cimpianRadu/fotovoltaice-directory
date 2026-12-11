@@ -71,6 +71,27 @@ export async function getMetrics(
   });
 }
 
+// ATENȚIE: `getMetrics(…, 'path')` dă VIZITATORI unici pe pagină, nu
+// vizualizări (verificat 11 dec 2026: /ghid/pret-kw… = 894 vizitatori vs
+// 1.021 vizualizări; suma pe toate paginile ~11.900 față de 17.865 în /stats).
+// Pentru vizualizări pe pagină folosește getPageviewsByPath, care citește
+// /metrics/expanded (suma lui = pageviews din /stats).
+type ExpandedMetricRow = { name: string; pageviews: number; visitors: number; visits: number };
+
+export async function getPageviewsByPath(
+  startAt: number,
+  endAt: number,
+  limit = 1000,
+): Promise<MetricRow[]> {
+  const rows = await umamiFetch<ExpandedMetricRow[]>(`/websites/${WEBSITE_ID}/metrics/expanded`, {
+    startAt,
+    endAt,
+    type: 'path',
+    limit,
+  });
+  return rows.map((r) => ({ x: r.name, y: r.pageviews })).sort((a, b) => b.y - a.y);
+}
+
 export type EventValueRow = { value: string; total: number };
 
 export async function getEventValues(

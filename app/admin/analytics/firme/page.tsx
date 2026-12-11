@@ -1,6 +1,6 @@
 import {
   getEventValues,
-  getMetrics,
+  getPageviewsByPath,
   resolveRange,
   type EventValueRow,
   type MetricRow,
@@ -51,7 +51,7 @@ export default async function FirmeAnalyticsPage({ searchParams }: { searchParam
   const { startAt, endAt, label } = resolveRange(preset);
 
   const [paths, contactByCompany, contactByType, linkByCompany, linkByType] = await Promise.all([
-    safe(() => getMetrics(startAt, endAt, 'path', 1000)),
+    safe(() => getPageviewsByPath(startAt, endAt, 1000)),
     safe(() => getEventValues(startAt, endAt, 'company_contact_clicked', 'company_id')),
     safe(() => getEventValues(startAt, endAt, 'company_contact_clicked', 'contact_type')),
     safe(() => getEventValues(startAt, endAt, 'external_link_clicked', 'company_id')),
