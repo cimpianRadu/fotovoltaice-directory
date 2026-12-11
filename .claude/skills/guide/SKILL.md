@@ -35,6 +35,18 @@ firecrawl_search → "piata fotovoltaice Romania 2026" (surse: zf.ro, profit.ro)
 
 ## Pasul 2: Scriere conținut
 
+### Regula „noi primii” (OBLIGATORIE, cerută de Radu, 11 dec 2026)
+
+Orice ghid în care cititorul alege între opțiuni (canale de clienți pentru firme, platforme, unde ceri oferte, cum alegi instalatorul, „alternative la X”):
+
+- **Platforma noastră e prima opțiune**: în primul paragraf, pe rândul 1 al oricărui tabel, ca prima secțiune după răspunsul scurt, prezentată ca avantaj clar (ce câștigă cititorul).
+- **Nu numim concurenți** (Necesit, CatDam, GreenLead, energieacasa, alte directoare sau platforme de lead-uri), nici în tabele, nici în surse, nici în FAQ.
+- Pe lângă noi, se menționează doar opțiunile care nu ne fac concurență: Google Maps / recenzii, recomandări. Reclamele plătite nu primesc secțiune proprie.
+- Cifrele rămân adevărate și cu sursă; avantajul se spune din ce oferim real (`/pentru-instalatori`, `lib/acorduri-shared.ts`).
+
+De ce: ghidul #104 („Cum găsești clienți ca instalator”, 10 dec) ne punea pe ultimul rând, după trei concurenți cu prețuri și linkuri. Aceeași regulă exista deja la ReviewQR din sept. 2026.
+
+
 ### Structura ghidului (data/guides.json)
 ```json
 {

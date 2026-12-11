@@ -25,6 +25,8 @@ const HIDE_ON = [
   '/parteneri/electroprep',
   '/feedback',
   '/cerere/',
+  // Ghidul pentru firme („cum găsești clienți”): cititorul e instalator, nu client.
+  '/ghid/cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri',
 ];
 
 export default function CtaPopup() {

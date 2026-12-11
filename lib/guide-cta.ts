@@ -19,9 +19,22 @@ export interface GuideCta {
   title: string;
   description: string;
   ctaLabel: string;
+  href?: string;
+  footnote?: string;
 }
 
 export const GUIDE_CTA: Record<string, GuideCta> = {
+  // Ghid scris pentru firmele de instalare, nu pentru clienți: îndemnul e contul
+  // de instalator, nu formularul de cerere.
+  'cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri': {
+    title: 'Vrei cereri de ofertă din județul tău?',
+    description:
+      'Îți faci contul gratuit, bifezi județele în care montezi și primești pe email fiecare cerere nouă. Plătești doar dacă semnezi contractul cu clientul.',
+    ctaLabel: 'Vezi cererile din județul tău',
+    href: '/pentru-instalatori',
+    footnote: 'Cont gratuit, fără abonament și fără cost pe cerere.',
+  },
+
   // 605 intrări în 30 de zile, cel mai vizitat ghid. Cine îl citește are deja
   // panouri și vrea stocare, deci întrebarea corectă nu e „vreți un sistem".
   'casa-verde-baterii-2026-program-stocare-afm': {

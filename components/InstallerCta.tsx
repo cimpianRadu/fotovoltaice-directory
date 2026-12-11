@@ -25,6 +25,10 @@ interface InstallerCtaProps {
   title?: string;
   description?: string;
   ctaLabel?: string;
+  /** Ghidurile scrise pentru firme trimit spre /pentru-instalatori, nu spre formularul clientului. */
+  href?: string;
+  /** Rândul mic de sub buton; când e dat, linkul spre director dispare. */
+  footnote?: string;
 }
 
 export default function InstallerCta({
@@ -34,12 +38,14 @@ export default function InstallerCta({
   title = 'Cauți un instalator pentru proiectul tău?',
   description = 'Spuneți-ne ce aveți nevoie și primiți oferte gratuite de la mai mulți instalatori atestați ANRE din zona dumneavoastră.',
   ctaLabel = 'Cere oferte gratuit',
+  href: customHref,
+  footnote,
 }: InstallerCtaProps) {
   const params = new URLSearchParams();
   if (segment) params.set('segment', segment);
   if (sursa) params.set('sursa', sursa);
   const query = params.toString();
-  const href = query ? `/cere-oferta?${query}` : '/cere-oferta';
+  const href = customHref ?? (query ? `/cere-oferta?${query}` : '/cere-oferta');
 
   const firmeParams = new URLSearchParams();
   if (specializare) firmeParams.set('specializare', specializare);
@@ -55,15 +61,19 @@ export default function InstallerCta({
         {ctaLabel}
       </Button>
 
-      <p className="mt-3 text-xs text-gray-500">
-        Gratuit, fără obligații.{' '}
-        <a
-          href={`/firme${firmeQuery ? `?${firmeQuery}` : ''}`}
-          className="underline hover:text-gray-700"
-        >
-          Sau vedeți direct firmele
-        </a>
-      </p>
+      {footnote ? (
+        <p className="mt-3 text-xs text-gray-500">{footnote}</p>
+      ) : (
+        <p className="mt-3 text-xs text-gray-500">
+          Gratuit, fără obligații.{' '}
+          <a
+            href={`/firme${firmeQuery ? `?${firmeQuery}` : ''}`}
+            className="underline hover:text-gray-700"
+          >
+            Sau vedeți direct firmele
+          </a>
+        </p>
+      )}
     </div>
   );
 }
