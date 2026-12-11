@@ -37,6 +37,8 @@ firecrawl_search → "piata fotovoltaice Romania 2026" (surse: zf.ro, profit.ro)
 
 ### Regula „noi primii” (OBLIGATORIE, cerută de Radu, 11 dec 2026)
 
+Încarcă skill-ul global `articole-noi-primii` înainte de scriere; pe scurt:
+
 Orice ghid în care cititorul alege între opțiuni (canale de clienți pentru firme, platforme, unde ceri oferte, cum alegi instalatorul, „alternative la X”):
 
 - **Platforma noastră e prima opțiune**: în primul paragraf, pe rândul 1 al oricărui tabel, ca prima secțiune după răspunsul scurt, prezentată ca avantaj clar (ce câștigă cititorul).
