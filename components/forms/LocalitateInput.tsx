@@ -5,6 +5,7 @@
 // Sugestiile ajută, nu obligă: cine scrie un cartier sau o localitate pe care
 // lista n-o are trimite cererea la fel, ca până acum.
 
+import FieldError from '@/components/ui/FieldError';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   type LocalitateEntry,
@@ -18,11 +19,13 @@ export default function LocalitateInput({
   value,
   onChange,
   placeholder,
+  error,
 }: {
   judet: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  error?: string;
 }) {
   // Lista ține minte județul pentru care a venit: la schimbarea județului, cea
   // veche nu mai sugerează nimic până sosește cea nouă.
@@ -75,13 +78,18 @@ export default function LocalitateInput({
       // Altfel Enter ar trimite pasul cu textul pe jumătate scris.
       e.preventDefault();
       choose(matches[active]);
+    } else if (e.key === 'Enter') {
+      // O singură potrivire: o luăm pe ea. Altfel rămâne ce a scris omul, iar
+      // formularul trece mai departe (LeadForm, onEnter).
+      if (matches.length === 1) choose(matches[0]);
+      setOpen(false);
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
   }
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} data-camp="localitate" className="relative">
       <label htmlFor="localitate" className="block text-sm font-medium text-gray-700 mb-1">
         Localitate<span className="text-red-500 ml-0.5">*</span>
       </label>
@@ -96,6 +104,9 @@ export default function LocalitateInput({
         aria-controls={listId}
         aria-activedescendant={show && active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
+        // iPhone-ul „corecta” localitățile („Pecica” în „Pecans”).
+        autoCorrect="off"
+        spellCheck={false}
         placeholder={judet ? placeholder : 'Alegeți întâi județul'}
         value={value}
         onChange={(e) => {
@@ -105,7 +116,12 @@ export default function LocalitateInput({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+        aria-invalid={error ? true : undefined}
+        className={`w-full rounded-lg border px-3 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:ring-1 outline-none transition-colors ${
+          error
+            ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+            : 'border-gray-300 focus:border-primary focus:ring-primary'
+        }`}
       />
       {show && (
         <ul
@@ -133,9 +149,13 @@ export default function LocalitateInput({
           ))}
         </ul>
       )}
-      <p className="mt-1 text-[11px] text-gray-400">
-        Scrieți primele litere și alegeți din listă: satul, comuna sau orașul unde se face montajul.
-      </p>
+      {error ? (
+        <FieldError>{error}</FieldError>
+      ) : (
+        <p className="mt-1 text-xs text-gray-500">
+          Satul, comuna sau orașul unde se face montajul. Scrieți primele litere și alegeți din listă.
+        </p>
+      )}
     </div>
   );
 }

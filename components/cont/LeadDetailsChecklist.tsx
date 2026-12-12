@@ -3,8 +3,9 @@
 // Ce îi mai lipsește cererii ca firmele s-o preia și să-i dea o ofertă mai
 // exactă: pozele și adresa (6 nov 2026, cerute de un instalator). Fără „fără
 // vizită" în texte: pentru client nu sună a avantaj (Radu, 6 nov).
-// Cifra de la poze e a noastră, vezi PhotoPitch; la adresă nu punem cifră
-// până nu avem date.
+// Cifra de la poze e a noastră, vezi PhotoPitch.
+// Din 12 dec 2026 doar pozele se cer; adresa e opțională și stă strânsă: firmele
+// deschideau harta foarte rar, iar lista „0 din 2” cerea ceva ce nu folosea nimeni.
 
 import { useState } from 'react';
 import LeadPhotoUpload from '@/components/forms/LeadPhotoUpload';
@@ -54,8 +55,7 @@ export default function LeadDetailsChecklist({
   const hasLocation = Boolean(adresa || coordonate);
   // Ce lipsește stă deschis; ce e completat se deschide doar la cerere.
   const [photosOpen, setPhotosOpen] = useState(initialPhotoCount === 0);
-  const [locationOpen, setLocationOpen] = useState(!(initialAdresa || initialCoordonate));
-  const doneCount = Number(hasPhotos) + Number(hasLocation);
+  const [locationOpen, setLocationOpen] = useState(false);
 
   const subject = `Poze pentru cererea mea (ref. ${leadId})`;
   const mailto = `mailto:${PHOTO_INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
@@ -64,19 +64,12 @@ export default function LeadDetailsChecklist({
 
   return (
     <section className="rounded-xl border border-border bg-white p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">Ca să primiți oferte potrivite</h2>
-          <p className="mt-1 text-sm text-gray-600">
-            {doneCount === 2
-              ? 'Cererea are tot ce le trebuie instalatorilor ca să vă dea un preț.'
-              : 'Cu aceste detalii, instalatorii vă pot face o ofertă mai exactă.'}
-          </p>
-        </div>
-        <span className={`shrink-0 text-sm font-semibold tabular-nums ${doneCount === 2 ? 'text-emerald-700' : 'text-amber-700'}`}>
-          {doneCount} din 2
-        </span>
-      </div>
+      <h2 className="text-base font-semibold text-gray-900">Ca să primiți oferte potrivite</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        {hasPhotos
+          ? 'Cererea are tot ce le trebuie instalatorilor ca să vă dea un preț.'
+          : 'Cu două poze, instalatorii vă pot face o ofertă mai exactă.'}
+      </p>
 
       <fieldset disabled={demo} className="m-0 min-w-0 border-0 p-0">
       <ul className="mt-4 divide-y divide-border border-t border-border">
@@ -112,26 +105,23 @@ export default function LeadDetailsChecklist({
         </li>
 
         <li className="pt-4">
-          <div className="flex items-start gap-3">
-            <Check done={hasLocation} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="font-medium text-gray-900">
-                  {hasLocation ? 'Adresa montajului adăugată' : 'Adresa unde se face montajul'}
-                </p>
-                {hasLocation && !locationOpen && (
-                  <button type="button" onClick={() => setLocationOpen(true)} className="text-sm text-primary-dark underline hover:no-underline">
-                    Modifică
-                  </button>
-                )}
-              </div>
-              {hasLocation && !locationOpen && adresa && <p className="mt-0.5 truncate text-sm text-gray-600">{adresa}</p>}
-              {!hasLocation && (
-                <p className="mt-1 text-sm text-gray-700 leading-relaxed">
-                  Instalatorul se uită la acoperiș din satelit: orientarea, umbrele, suprafața liberă.
-                  O vede doar firma care preia cererea ca să vă facă oferta, nu apare pe site.
-                </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p className="text-sm font-medium text-gray-900">
+              {hasLocation ? (
+                'Adresa montajului adăugată'
+              ) : (
+                <>
+                  Adresa montajului <span className="font-normal text-gray-500">(opțional)</span>
+                </>
               )}
+            </p>
+            {!locationOpen && (
+              <button type="button" onClick={() => setLocationOpen(true)} className="min-h-[36px] text-sm text-primary-dark underline hover:no-underline">
+                {hasLocation ? 'Modifică' : 'Adaugă'}
+              </button>
+            )}
+          </div>
+          {hasLocation && !locationOpen && adresa && <p className="mt-0.5 truncate text-sm text-gray-600">{adresa}</p>}
               {locationOpen && (
                 <div className="mt-3">
                   <LeadLocationField
@@ -144,8 +134,6 @@ export default function LeadDetailsChecklist({
                   />
                 </div>
               )}
-            </div>
-          </div>
         </li>
       </ul>
       </fieldset>

@@ -1,8 +1,8 @@
 'use client';
 
-// Locul lucrării din contul clientului (corectare sau completare). Din 11 nov
-// 2026 adresa se cere în formular, la pasul „Zonă" (AdresaLucrareField); aici
-// rămâne pentru cererile mai vechi și pentru corecturi. Omul poate scrie
+// Locul lucrării, opțional, după trimiterea cererii. În formular adresa s-a cerut
+// doar între 11 nov și 12 dec 2026: oprea oamenii la pasul de zonă, iar firmele
+// deschideau harta foarte rar. Omul poate scrie
 // adresa sau poate lua locația dispozitivului, dacă e acolo.
 
 import { useState } from 'react';

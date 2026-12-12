@@ -559,10 +559,10 @@ export default async function PortalPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 pt-6 pb-10 sm:pt-8">
+    <div data-fara-footer className="max-w-3xl mx-auto px-4 pt-3 pb-10 sm:pt-8">
       {/* Contul: cine ești, cu ce date revendici, cât loc mai ai. Cât mai scund,
           ca pe telefon cererile să înceapă în primul ecran. */}
-      <section className="rounded-2xl border border-border bg-white p-4">
+      <section className="rounded-2xl border border-border bg-white p-3.5 sm:p-4">
         {accountHeader(true)}
 
         {!loadError && <PortalFirmProfile initial={profile} saved={profileSaved} />}
@@ -623,7 +623,7 @@ export default async function PortalPage() {
         </div>
       )}
 
-      <div className="mt-5">
+      <div className="mt-3 sm:mt-5">
         <PortalTabs
           claimsCount={mine.length}
           settingsBadge={alertCounties.length === 0}
@@ -661,7 +661,7 @@ export default async function PortalPage() {
               {mine.length > 0 && <PortalClaimList claims={mine} recommended={recommendedBlock} />}
 
               {mine.length > 0 && (
-                <p className="mt-8 text-xs text-gray-400 leading-relaxed">
+                <p className="mt-8 hidden text-xs text-gray-400 leading-relaxed sm:block">
                   Datele clienților apar pe loc când revendici, fără să mai aștepți nimic de la noi.
                   Statusul pe care îl setezi tu ne spune unde ești cu clientul. Locul se eliberează
                   când marchezi cererea „Neconcretizat”.
@@ -689,7 +689,7 @@ export default async function PortalPage() {
           e prinsă exact în momentul potrivit: tocmai a luat o lucrare nouă.
           Volumul e mic, intenția e maximă, deci se vinde ca moment, nu ca
           impresii. Ține slotul jos, sub cereri: portalul e unealtă de lucru. */}
-      <div className="mt-10">
+      <div className="mt-6 sm:mt-10">
         <SponsorBanner position="portal" title="Servicii pentru firma ta" />
       </div>
     </div>

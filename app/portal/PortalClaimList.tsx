@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { trackEvent } from '@/lib/analytics';
 import {
@@ -10,6 +10,7 @@ import {
   type ClaimStatus,
 } from '@/lib/sheets-shared';
 import PortalClaimCard, { StatusIcon, type ClaimPatch, type PortalClaim } from './PortalClaimCard';
+import PortalBottomBar from './PortalBottomBar';
 import { usePersistedToggle } from './usePersistedToggle';
 
 function ChevronIcon({ open }: { open: boolean }) {
@@ -162,6 +163,7 @@ export default function PortalClaimList({
   const [patches, setPatches] = useState<Record<string, ClaimPatch>>({});
   const [oldOpen, setOldOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const topRef = useRef<HTMLDivElement>(null);
 
   const live = (c: PortalClaim): PortalClaim => ({ ...c, ...patches[claimKey(c)] });
   const patch = (key: string, p: ClaimPatch) =>
@@ -202,8 +204,67 @@ export default function PortalClaimList({
         ? null
         : new Set(claims.filter((c) => inView(live(c), next)).map(claimKey)),
     );
+    // Doar dacă firma e deja în josul listei; de sus, filtrul schimbă lista pe loc.
+    if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) toResults();
     if (next !== 'toate') trackEvent('portal_filter_applied', { filtru: 'status', valoare: next });
   }
+
+  // Căutarea și filtrele sunt la îndemână din orice loc al listei:
+  // rezultatele încep de sus, altfel firma ar rămâne pe un ecran gol.
+  function toResults() {
+    if (!window.matchMedia('(max-width: 639px)').matches) return;
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  }
+
+  const searchBox = (id: string) => (
+    <div className="relative">
+      <label htmlFor={id} className="sr-only">
+        Caută clientul după nume sau telefon
+      </label>
+      <svg
+        className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+      </svg>
+      <input
+        id={id}
+        type="search"
+        enterKeyHint="search"
+        value={query}
+        onChange={(e) => {
+          if (!searching && e.target.value.trim()) toResults();
+          setQuery(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+        // Safari pe iPhone derulează pagina ca să aducă în ecran un câmp lipit jos,
+        // iar lista fugea de sub ochi. Punem noi focusul, fără derulare; bara
+        // urcă singură deasupra tastaturii.
+        onTouchEnd={(e) => {
+          if (document.activeElement === e.currentTarget) return;
+          e.preventDefault();
+          e.currentTarget.focus({ preventScroll: true });
+        }}
+        // Doar faptul că s-a căutat, nu ce: în analytics nu ajung nume de clienți.
+        onBlur={() => {
+          if (searching) trackEvent('portal_filter_applied', { filtru: 'cautare' });
+        }}
+        placeholder="Caută clientul după nume sau telefon"
+        autoComplete="off"
+        // Fără corectare: iPhone-ul schimba numele („Sorin” în „Spring”).
+        autoCorrect="off"
+        spellCheck={false}
+        className="h-11 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-2 text-base text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-primary focus:ring-1 focus:ring-primary sm:h-auto sm:rounded-xl sm:py-3 sm:pl-11 sm:pr-3 sm:shadow-sm"
+      />
+    </div>
+  );
 
   const renderRow = (c: PortalClaim, inAsks: boolean) => (
     <PortalClaimCard
@@ -227,51 +288,61 @@ export default function PortalClaimList({
   return (
     <>
       {/* Căutarea pe tot rândul, prima: o firmă cu multe cereri caută clientul
-          care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). */}
-      {showSearch && (
-        <div className="relative mb-3">
-          <label htmlFor="portal-cauta" className="sr-only">
-            Caută clientul după nume sau telefon
-          </label>
-          <svg
-            className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-          </svg>
-          <input
-            id="portal-cauta"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            // Doar faptul că s-a căutat, nu ce: în analytics nu ajung nume de clienți.
-            onBlur={() => {
-              if (searching) trackEvent('portal_filter_applied', { filtru: 'cautare' });
-            }}
-            placeholder="Caută clientul după nume sau telefon"
-            autoComplete="off"
-            className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-11 pr-3 text-base text-gray-900 shadow-sm outline-none transition-colors placeholder:text-gray-500 focus:border-primary focus:ring-1 focus:ring-primary"
+          care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). Pe telefon
+          stă în bara de jos, mereu la îndemână. */}
+      {showSearch && <div className="mb-3 hidden sm:block">{searchBox('portal-cauta')}</div>}
+      {/* Cu toate cererile în aceeași stare, filtrul n-ar avea ce să filtreze. */}
+      {options.length > 1 && (
+        <div className="mb-4 hidden sm:block">
+          <SearchableSelect
+            name="portal-status"
+            label="Filtrează cererile după status"
+            placeholder={`Toate cererile (${claims.length})`}
+            options={options}
+            value={view === 'toate' ? '' : view}
+            onValueChange={pick}
+            className="sm:max-w-xs"
           />
         </div>
       )}
-
-      {/* Cu toate cererile în aceeași stare, filtrul n-ar avea ce să filtreze. */}
+      {/* Telefon: filtrele pe un rând derulabil, lipit sub antet, căutarea singură
+          în bara de jos (Radu, 12 dec 2026). */}
       {options.length > 1 && (
-        <SearchableSelect
-          name="portal-status"
-          label="Filtrează cererile după status"
-          placeholder={`Toate cererile (${claims.length})`}
-          options={options}
-          value={view === 'toate' ? '' : view}
-          onValueChange={pick}
-          className="mb-4 sm:max-w-xs"
-        />
+        <div
+          role="group"
+          aria-label="Filtrează după status"
+          className="sticky top-16 z-20 -mx-4 mb-1 flex gap-2 overflow-x-auto overscroll-x-contain border-b border-border bg-white px-4 py-2 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {[{ value: 'toate', label: `Toate (${claims.length})` }, ...options].map((o) => {
+            const on = view === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={on}
+                onClick={(e) => {
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                  pick(o.value);
+                }}
+                className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors ${
+                  on
+                    ? 'border-primary bg-primary font-semibold text-white'
+                    : 'border-gray-300 bg-white font-medium text-gray-700 active:bg-gray-100'
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
       )}
+      {showSearch && <PortalBottomBar>{searchBox('portal-cauta-jos')}</PortalBottomBar>}
+
+      {/* Aici ajunge pagina când începe o căutare sau se schimbă filtrul. */}
+      <div ref={topRef} className="scroll-mt-[7.25rem]" />
+      {/* Cât un ecran și cu un singur rezultat: altfel pagina n-are cât să urce și
+          rezultatul rămâne sub tastatură. */}
+      <div className="max-sm:min-h-[calc(100dvh-8rem)] max-sm:pt-2">
 
       {searching && (
         <p className="mb-3 text-[13px] text-gray-600">
@@ -306,7 +377,7 @@ export default function PortalClaimList({
           </div>
 
           {asks.length > 0 && (
-            <div className="space-y-3">{asks.map(renderAsk)}</div>
+            <div className="space-y-2 sm:space-y-3">{asks.map(renderAsk)}</div>
           )}
 
           {oldAsks.length > 0 && (
@@ -326,7 +397,7 @@ export default function PortalClaimList({
           )}
 
           {oldOpen && (
-            <div className="space-y-3">{oldAsks.map(renderAsk)}</div>
+            <div className="mt-1 space-y-2 sm:space-y-3">{oldAsks.map(renderAsk)}</div>
           )}
         </section>
       )}
@@ -337,7 +408,7 @@ export default function PortalClaimList({
         <div>
           {/* Card separat pe cerere, ca în „De actualizat”: un rând deschis are
               notă, mesajul clientului și cererea închisă, iar o linie nu le desparte. */}
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {rows.map((c) => (
               <div key={claimKey(c)} className="rounded-xl border border-border bg-white shadow-sm">
                 {renderRow(c, false)}
@@ -360,6 +431,7 @@ export default function PortalClaimList({
           <StatusLegend />
         </div>
       )}
+      </div>
     </>
   );
 }

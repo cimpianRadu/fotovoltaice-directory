@@ -32,7 +32,8 @@ const LABEL = 'Calculator baterii';
 const STORAGE_KEY = 'battery-fab-dismissed';
 
 // Ecranele unde cititorul e în mijlocul unei acțiuni (formular, portal, admin)
-// sau unde e instalator, nu client. Plus pagina proprie a calculatorului: acolo
+// sau unde e instalator, nu client. Contul clientului și pagina cererii lui:
+// acolo banda lua loc din ecranul pe care omul îl citește. Plus pagina proprie a calculatorului: acolo
 // butonul ar trimite omul de la calculatorul pe care e la același calculator de
 // pe home.
 const HIDE_ON = [
@@ -40,6 +41,8 @@ const HIDE_ON = [
   '/listeaza-firma',
   '/portal',
   '/admin',
+  '/cont',
+  '/cerere',
   '/calculator-casa-verde-baterii',
 ];
 
@@ -49,7 +52,7 @@ export default function BatteryFab() {
   const [dismissed, setDismissed] = useState(true); // până citim localStorage
   const [headerH, setHeaderH] = useState(0);
 
-  const hiddenHere = HIDE_ON.some((p) => pathname.startsWith(p));
+  const hiddenHere = HIDE_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useEffect(() => {
     setDismissed(Boolean(localStorage.getItem(STORAGE_KEY)));

@@ -18,6 +18,8 @@ type EventName =
   | 'lead_step_proiect'
   | 'lead_step_zona'
   | 'lead_step_contact'
+  | 'lead_step_lucrare'
+  | 'lead_step_plan'
   | 'lead_step_detalii'
   | 'lead_step_poze'
   | 'lead_step_extra'

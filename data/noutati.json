@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-12-12",
+    "titlu": "Portalul, mult mai rapid de pe telefon",
+    "text": "Pe telefon, fiecare cerere arată acum doar ce vă trebuie ca să lucrați: numele, butonul de apel, statusul, ultimul update de la client și „+ Notă”. Restul apare când apăsați „Detalii”. Căutarea stă mereu jos, sub deget, iar statusurile sus, pe un rând, oricât ați derula: îl găsiți imediat pe clientul care tocmai v-a sunat.",
+    "link": "/portal",
+    "linkText": "Vezi cererile"
+  },
+  {
     "data": "2026-11-30",
     "titlu": "Cererile noi din județele dumneavoastră, de la Watt AI",
     "text": "Când intrați pe site și au apărut cereri noi în județele pentru care primiți alerte, bula Watt AI se deschide singură și vă spune câte sunt și câte sunt gata de ofertă. Cu un buton vedeți lista, cele mai potrivite întâi, cu linkul spre fiecare cerere, iar cu celălalt îl întrebați pe Watt care vi se potrivește cel mai bine. Lista nu consumă din cele 5 mesaje pe zi.",

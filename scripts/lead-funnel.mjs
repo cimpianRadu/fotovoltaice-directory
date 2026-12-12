@@ -95,7 +95,7 @@ console.log(`Pagina ${FORM_PATH}: ${page.pageviews?.value ?? page.pageviews} viz
 const EVENTS = [
   'lead_form_started', 'lead_step_completed',
   'lead_step_proiect', 'lead_step_zona', 'lead_contact_started', 'lead_step_contact',
-  'lead_step_detalii', 'lead_step_poze', 'lead_step_extra', 'lead_step_error', 'lead_step_back',
+  'lead_step_lucrare', 'lead_step_plan', 'lead_step_detalii', 'lead_step_poze', 'lead_step_extra', 'lead_step_error', 'lead_step_back',
   'lead_form_submitted', 'lead_enrich_submitted',
 ];
 const eventTotals = await umami(`/websites/${WEBSITE_ID}/metrics`, {
@@ -131,10 +131,13 @@ async function funnel(title, steps, note = '') {
 }
 
 await funnel(
-  'Pâlnia pe om, evenimente separate pe pas (din 2026-12-04; înainte de data asta iese 0 după pasul 2):',
+  'Pâlnia pe om, evenimente separate pe pas (din 2026-12-12; înainte de data asta iese 0 de la „lucrare” în jos):',
   // Umami primește cel mult 8 pași.
-  [FORM_PATH, 'lead_step_proiect', 'lead_step_zona', 'lead_contact_started',
-    'lead_step_contact', 'lead_step_detalii', 'lead_form_submitted', 'lead_step_extra'],
+  // Din 2026-12-12 detaliile au trei ecrane (lucrare, plan, detalii); pe un
+  // interval mai vechi „lucrare” și „plan” ies 0, iar ce urmează după ele la fel:
+  // acolo se citește pâlnia reconstruită, de mai jos.
+  [FORM_PATH, 'lead_step_proiect', 'lead_step_zona', 'lead_step_contact',
+    'lead_step_lucrare', 'lead_step_plan', 'lead_step_detalii', 'lead_form_submitted'],
 );
 
 // ——— 3. Pâlnia reconstruită din evenimentele brute (merge și pe istoric) ———
@@ -187,6 +190,8 @@ const STEP_ROWS = [
   ['1. proiect completat', (s) => s.steps.has('proiect')],
   ['2. zonă completată', (s) => s.steps.has('zona')],
   ['3. contact completat', (s) => s.steps.has('contact')],
+  ['4a. lucrarea completată (din 12 dec)', (s) => s.steps.has('lucrare')],
+  ['4b. planul completat (din 12 dec)', (s) => s.steps.has('plan')],
   ['4. detalii completate', (s) => s.steps.has('detalii')],
   ['5. poze → cerere trimisă', (s) => s.events.has('lead_form_submitted')],
   ['6. obiectiv salvat, după trimitere', (s) => s.steps.has('extra')],
@@ -202,7 +207,7 @@ function printFunnel(title, list) {
   });
   return c;
 }
-const counts = printFunnel('Pâlnia pe om, reconstruită din `lead_step_completed` + `name` (merge pe tot istoricul):', all);
+printFunnel('Pâlnia pe om, reconstruită din `lead_step_completed` + `name` (merge pe tot istoricul):', all);
 printFunnel('  … doar cei care au ales tipul pe pagină:', all.filter((s) => !s.dinLink));
 printFunnel('  … doar cei veniți cu ?tip= (pasul 1 bifat automat la încărcare):', all.filter((s) => s.dinLink));
 
@@ -249,5 +254,5 @@ if (!args.includes('--fara-sheet')) {
   const dup = inRange.filter((r) => (r[16] || '').trim()).length;
   console.log(`\nSheet „Leads”: ${inRange.length} rânduri în interval (${dup} marcate duplicat). Pe sursă (col. K):`);
   for (const [k, n] of Object.entries(bySource).sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`  ${n}  ${k}`);
-  console.log(`Umami a văzut ${counts[5]} oameni care au trimis (lead_form_submitted).`);
+  console.log(`Umami a văzut ${all.filter((s) => s.events.has('lead_form_submitted')).length} oameni care au trimis (lead_form_submitted).`);
 }

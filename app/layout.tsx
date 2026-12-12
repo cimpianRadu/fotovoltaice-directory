@@ -32,6 +32,10 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description: `Descrie proiectul o dată și primești oferte de la instalatori verificați de panouri fotovoltaice, cu atestat ANRE și date financiare reale, din ${COUNTY_COUNT} județe. Gratuit.`,
+  // iPhone-ul face singur link din orice număr de telefon scris ca text, înainte
+  // să pornească React, iar pagina se reconstruia la fiecare deschidere (portalul,
+  // /cereri). Numerele de sunat au deja link `tel:` al lor.
+  formatDetection: { telephone: false },
   metadataBase: new URL('https://instalatori-fotovoltaice.ro'),
   robots: {
     index: true,

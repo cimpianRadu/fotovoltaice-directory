@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import LeadForm, { type FirmPick } from '@/components/forms/LeadForm';
-import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import { generateBreadcrumbJsonLd } from '@/lib/seo';
 import companiesData from '@/data/companies.json';
 import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
@@ -48,10 +47,13 @@ export default async function CereOfertaPage({
         ])}
       />
 
-      <div className="max-w-3xl mx-auto px-4 py-6">
-        <Breadcrumbs items={[{ label: 'Cere Oferte' }]} />
-
-        <div className="mt-6 mb-8">
+      {/* Doar formularul (Radu, 12 dec 2026): fără footer, fără „Cum funcționează”
+          și fără reclamă. Titlul dispare după primul răspuns (globals.css). */}
+      <div data-fara-footer className="max-w-3xl mx-auto px-4 py-4 sm:py-6">
+        <div data-intro-cerere className="mb-5 sm:mb-8">
+          <div className="mb-6 hidden sm:block">
+            <Breadcrumbs items={[{ label: 'Cere Oferte' }]} />
+          </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
             Cere Oferte Gratuit
           </h1>
@@ -68,24 +70,8 @@ export default async function CereOfertaPage({
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-border p-6">
+        <div className="bg-white rounded-xl border border-border p-5 sm:p-6">
           <LeadForm firms={firms} preselectedSlug={preselected?.slug} />
-        </div>
-
-        <div className="mt-6 bg-surface rounded-xl p-5 border border-border">
-          <h2 className="font-semibold text-gray-900 mb-2">Cum funcționează?</h2>
-          <ol className="text-sm text-gray-600 space-y-2 list-decimal list-inside">
-            <li>Completezi formularul cu detaliile proiectului tău</li>
-            <li>Trimitem cererea ta către instalatorii potriviți de pe platformă, din zona ta</li>
-            <li>Instalatorii interesați te contactează cu oferte, pe care le compari și alegi</li>
-          </ol>
-        </div>
-
-        {/* Sub form, nu deasupra: pagina există ca să convertească cererea,
-            partenerul (finanțare/leasing) e relevant abia după ce omul s-a
-            hotărât să ceară oferte. */}
-        <div className="mt-6">
-          <SponsorBanner position="cere-oferta" />
         </div>
       </div>
     </>

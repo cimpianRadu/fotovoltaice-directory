@@ -15,7 +15,6 @@ import 'server-only';
 import { getLeadsSince, isLeadHidden, isTestLead, type NewLead } from './sheets';
 import { isLeadClosed } from './sheets-shared';
 import { isValidEmail } from './portal-auth';
-import { getLeadLocations } from './lead-location';
 import { clientEmailsLive } from './client-account';
 import { sendDetailsReminderEmail, type MissingDetails } from './email-cont';
 
@@ -49,12 +48,12 @@ export async function sendDetailsReminders(opts: {
   if (leads.length === 0) return { sent, skipped, failed };
   if (!clientEmailsLive() && !opts.dry) return { sent, skipped: ['CLIENT_EMAILS oprit'], failed };
 
-  const locations = await getLeadLocations(leads.map((l) => l.timestamp));
   for (const lead of leads) {
-    const loc = locations.get(lead.timestamp);
     const missing: MissingDetails = {
       poze: !(Number(lead.poze.match(/\d+/)?.[0]) > 0),
-      adresa: !(loc?.adresa || loc?.coordonate),
+      // Adresa nu se mai cere în formular din 12 dec 2026, deci lipsește la toți:
+      // emailul pleacă doar pentru poze.
+      adresa: false,
     };
     const label = `${lead.judet} · ${lead.timestamp} · lipsă: ${[missing.poze && 'poze', missing.adresa && 'adresă']
       .filter(Boolean)

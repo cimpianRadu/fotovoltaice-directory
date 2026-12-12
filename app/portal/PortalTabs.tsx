@@ -58,19 +58,22 @@ export default function PortalTabs({
   }
 
   const tabClass = (active: boolean) =>
-    `flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors sm:py-2 ${
-      active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+    // Pe telefon, un rând subțire cu linie sub tabul activ; pe ecran lat, pastile.
+    `flex-1 whitespace-nowrap px-2 text-sm font-semibold transition-colors max-sm:h-11 max-sm:border-b-2 sm:rounded-lg sm:px-3 sm:py-2 ${
+      active
+        ? 'text-gray-900 max-sm:border-primary sm:bg-white sm:shadow-sm'
+        : 'text-gray-500 hover:text-gray-800 max-sm:border-transparent'
     }`;
 
   return (
     <>
-      {/* Lipit sub headerul site-ului (h-16): pe o listă lungă de cereri,
-          setările rămân la un tap fără scroll înapoi sus. */}
+      {/* Pe ecran lat, lipit sub headerul site-ului (h-16): setările rămân la un tap.
+          Pe telefon urcă odată cu pagina: locul de sub header e al filtrelor. */}
       <div
         id="setari"
-        className="sticky top-16 z-30 -mx-4 mb-5 scroll-mt-20 bg-white/95 px-4 py-2 backdrop-blur"
+        className="-mx-4 scroll-mt-20 bg-white/95 px-4 backdrop-blur max-sm:border-b max-sm:border-border sm:sticky sm:top-16 sm:z-30 sm:mb-5 sm:py-2"
       >
-        <div role="tablist" className="flex gap-1 rounded-xl border border-border bg-surface p-1">
+        <div role="tablist" className="flex sm:gap-1 sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:p-1">
           <button
             type="button"
             role="tab"
@@ -78,7 +81,9 @@ export default function PortalTabs({
             onClick={() => pick('cereri')}
             className={tabClass(tab === 'cereri')}
           >
-            Cererile mele <span className="font-normal text-gray-400">({claimsCount})</span>
+            <span className="sm:hidden">Cereri</span>
+            <span className="hidden sm:inline">Cererile mele</span>{' '}
+            <span className="font-normal text-gray-500">({claimsCount})</span>
           </button>
           <button
             type="button"
@@ -88,7 +93,8 @@ export default function PortalTabs({
             className={tabClass(tab === 'setari')}
           >
             <span className="inline-flex items-center gap-1.5">
-              Alerte și utilizatori
+              <span className="sm:hidden">Alerte</span>
+              <span className="hidden sm:inline">Alerte și utilizatori</span>
               {settingsBadge && (
                 <span className="h-2 w-2 rounded-full bg-primary" aria-label="de completat" />
               )}
@@ -108,8 +114,8 @@ export default function PortalTabs({
       </div>
 
       <div hidden={tab !== 'cereri'}>{claims}</div>
-      <div hidden={tab !== 'setari'}>{settings}</div>
-      <div hidden={tab !== 'conditii'}>{conditii}</div>
+      <div hidden={tab !== 'setari'} className="max-sm:pt-3">{settings}</div>
+      <div hidden={tab !== 'conditii'} className="max-sm:pt-3">{conditii}</div>
     </>
   );
 }

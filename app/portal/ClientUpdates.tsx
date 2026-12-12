@@ -59,7 +59,7 @@ function Bubble({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${className}`}
+      className={`hidden h-7 w-7 shrink-0 sm:inline-flex items-center justify-center rounded-full ${className}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -76,7 +76,15 @@ function Bubble({ className }: { className: string }) {
   );
 }
 
-export default function ClientUpdates({ updates }: { updates: ClientUpdate[] }) {
+export default function ClientUpdates({
+  updates,
+  short = false,
+}: {
+  updates: ClientUpdate[];
+  /** Cardul strâns: pe telefon textul se taie la două rânduri, o atingere îl arată întreg. */
+  short?: boolean;
+}) {
+  const [full, setFull] = useState(false);
   const [open, setOpen] = useState(false);
   if (!updates.length) return null;
 
@@ -86,9 +94,9 @@ export default function ClientUpdates({ updates }: { updates: ClientUpdate[] }) 
   const titleColor = look.title;
 
   return (
-    <div className={`mt-3 rounded-xl border shadow-sm ${look.box}`}>
+    <div className={`mt-2 rounded-lg border sm:mt-3 sm:rounded-xl sm:shadow-sm ${look.box}`}>
       {single ? (
-        <div className="flex items-center gap-2.5 px-3.5 pt-3">
+        <div className="flex items-center gap-2.5 px-3 pt-2 sm:px-3.5 sm:pt-3">
           <Bubble className={look.bubble} />
           <p className={`text-xs font-semibold ${titleColor}`}>
             Update de la client
@@ -100,7 +108,7 @@ export default function ClientUpdates({ updates }: { updates: ClientUpdate[] }) 
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-t-xl px-3.5 pt-3 text-left"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-t-xl px-3 pt-2 text-left sm:px-3.5 sm:pt-3"
         >
           <Bubble className={look.bubble} />
           <p className={`flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${titleColor}`}>
@@ -132,13 +140,17 @@ export default function ClientUpdates({ updates }: { updates: ClientUpdate[] }) 
         </button>
       )}
 
-      <div className="px-3.5 pb-3">
+      <div className="px-3 pb-2 sm:px-3.5 sm:pb-3">
         {single || !open ? (
-          <div className="mt-1.5 pl-[38px]">
+          <div className="mt-0.5 sm:mt-1.5 sm:pl-[38px]" onClick={() => setFull((v) => !v)}>
             {!single && top.at && <p className="text-[11px] font-medium text-gray-500">{fmtDay(top.at)}</p>}
             <p className="flex items-start gap-1.5 whitespace-pre-line text-sm leading-snug text-gray-800">
               {isMark(top.tone) && <Mark tone={top.tone} className="mt-0.5" />}
-              <span className={isMark(top.tone) ? 'font-medium' : ''}>{top.text}</span>
+              <span
+                className={`${isMark(top.tone) ? 'font-medium' : ''} ${short && !full ? 'max-sm:line-clamp-2' : ''}`}
+              >
+                {top.text}
+              </span>
             </p>
           </div>
         ) : (

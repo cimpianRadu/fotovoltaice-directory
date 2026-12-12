@@ -5,6 +5,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import PortalOfferBox from './PortalOfferBox';
 import RezumatFirma from '@/components/asistent/RezumatFirma';
 import Button from '@/components/ui/Button';
@@ -250,6 +251,21 @@ function EllipsisLine({
   );
 }
 
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      aria-hidden="true"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+    </svg>
+  );
+}
+
 /** Pe card, în cele trei casete. Restul specificațiilor stau la „Toate detaliile”. */
 const FACT_LABELS = new Set(['Putere', 'Buget', 'Termen']);
 
@@ -297,6 +313,10 @@ export default function PortalClaimCard({
 
   const [open, setOpen] = useState(false);
 
+  // Pe telefon câmpul de notă stă după „+ Notă”: deschis pe fiecare card, lungea
+  // lista cu un rând la fiecare cerere. Pe ecran lat rămâne mereu la vedere.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const noteRef = useRef<HTMLInputElement>(null);
   const [noteText, setNoteText] = useState('');
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -339,6 +359,7 @@ export default function PortalClaimCard({
       trackEvent('portal_note_added', { sursa });
       onPatch({ notes: json.notes || [], updatedDays: 0 });
       setNoteText('');
+      setNoteOpen(false);
     } catch {
       setNoteError('A apărut o eroare. Încearcă din nou.');
     } finally {
@@ -450,19 +471,38 @@ export default function PortalClaimCard({
     notes.length > 0 ||
     Boolean(claim.mesaj) ||
     (released && Boolean(claim.releaseReason));
-  const pill = 'flex w-full items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium';
+  // Cardul de telefon (Radu, 12 dec 2026): numele, telefonul, statusul, update-ul
+  // clientului și „Detalii”. Restul apare la deschidere, la fel pe orice stare.
+  // Pe ecran lat nimic nu se ascunde.
+  const onlyOpen = open ? '' : 'max-sm:hidden';
+  const pill = 'flex w-full items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium max-sm:h-11 max-sm:text-center';
 
   return (
-    <div className={`px-4 py-4 sm:px-5 ${done ? 'opacity-75' : ''}`}>
-      {/* Cine și unde sus. Statusul stă în dreapta sus pe laptop, iar pe telefon
-          coboară lângă butonul de apel, ca adresa să aibă tot rândul. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start">
+    <div className={`px-3.5 py-3 sm:px-5 sm:py-4 ${done ? 'opacity-75' : ''}`}>
+      {/* Cine și unde sus. Statusul stă în dreapta sus pe laptop. Pe telefon,
+          telefonul și statusul sunt două butoane egale pe același rând. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-x-2 gap-y-2 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:gap-x-3 sm:gap-y-3">
         <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-1 sm:row-start-1">
-          <h3 className="text-base font-semibold leading-snug text-gray-900">
-            {clientName || <span className="font-medium text-gray-500">Datele clientului, după confirmare</span>}
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3
+              className={`min-w-0 flex-1 text-base font-semibold leading-snug text-gray-900 ${open ? '' : 'max-sm:truncate'}`}
+            >
+              {clientName || <span className="font-medium text-gray-500">Datele clientului, după confirmare</span>}
+            </h3>
+            {hasDetails && (
+              <button
+                type="button"
+                onClick={toggle}
+                aria-expanded={open}
+                className="-my-1.5 -mr-2 flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary-dark active:bg-primary/10 sm:hidden"
+              >
+                {open ? 'Ascunde' : 'Detalii'}
+                <Chevron open={open} />
+              </button>
+            )}
+          </div>
           {place && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-600">
+            <p className={`mt-1 flex-wrap ${open || !claim.client ? 'flex' : 'hidden sm:flex'} items-center gap-x-2 gap-y-0.5 text-sm text-gray-600`}>
               <span className="inline-flex min-w-0 items-start gap-1">
                 <svg
                   viewBox="0 0 24 24"
@@ -496,7 +536,11 @@ export default function PortalClaimCard({
 
         {/* Până la aprobare arătăm unde suntem NOI (apelul de confirmare), după
             aprobare unde e FIRMA cu clientul. */}
-        <div className="col-start-2 row-start-2 sm:row-start-1">
+        <div
+          className={`min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1 ${
+            claim.client && !done ? 'col-start-2 row-start-2' : 'col-span-2 row-start-2'
+          }`}
+        >
           {closedFinal ? (
             <span className={`${pill} border-gray-200 bg-gray-50 text-gray-600`}>Închisă de client</span>
           ) : released ? (
@@ -517,21 +561,21 @@ export default function PortalClaimCard({
                 onValueChange={pickStatus}
                 noReset
                 ariaLabel="Unde ești cu clientul"
-                triggerClassName="pl-8 whitespace-nowrap"
+                triggerClassName="pl-8 whitespace-nowrap max-sm:h-11 max-sm:overflow-hidden max-sm:pr-6 max-sm:text-sm max-sm:[&>svg]:right-1.5 max-sm:[&>svg]:h-4 max-sm:[&>svg]:w-4"
               />
             </div>
           )}
         </div>
 
         {claim.client && !done && (
-          <div className="col-start-1 row-start-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={`tel:${claim.client.telefon.replace(/\s/g, '')}`}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 py-2 text-sm max-sm:h-11 max-sm:w-full max-sm:justify-center max-sm:px-2 font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4"
+                className="h-4 w-4 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={2}
@@ -544,14 +588,19 @@ export default function PortalClaimCard({
               {claim.client.telefon}
             </a>
             {claim.intervalApel && (
-              <span className="text-xs text-gray-500">Preferă să fie sunat: {claim.intervalApel}</span>
+              <span className="hidden text-xs text-gray-500 sm:inline">Preferă să fie sunat: {claim.intervalApel}</span>
             )}
           </div>
         )}
       </div>
 
+      {/* Sub butoane, nu în celula telefonului: acolo îl ridica față de status. */}
+      {claim.client && !done && claim.intervalApel && open && (
+        <p className="mt-2 text-xs text-gray-500 sm:hidden">Preferă să fie sunat: {claim.intervalApel}</p>
+      )}
+
       {/* Puterea, bugetul și termenul: trei casete egale, citite dintr-o privire. */}
-      <dl className="mt-3 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface">
+      <dl className={`${onlyOpen} mt-3 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface`}>
         {facts.map((f) => (
           <div key={f.label} className="min-w-0 px-3 py-2">
             <dt className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{f.label}</dt>
@@ -562,9 +611,9 @@ export default function PortalClaimCard({
 
       {/* Punctajul orientativ la Casa Verde Baterii (16 nov 2026), la vedere sub
           cele trei casete, cu avertismentul în rând. */}
-      {claim.cvb && <CvbScoreLine estimate={claim.cvb} className="mt-2" />}
+      {claim.cvb && <CvbScoreLine estimate={claim.cvb} className={`mt-2 ${onlyOpen}`} />}
 
-      <p className="mt-2.5 text-xs text-gray-500">
+      <p className={`mt-2.5 text-xs text-gray-500 ${onlyOpen}`}>
         {claim.tipLabel}
         {claim.client ? ` · ${claim.judet}` : ''} · revendicat {fmtDate(claim.claimedAt)}
         {claim.updatedDays !== null && !done && (!ask || acted) && ` · ${updatedLabel(claim.updatedDays)}`}
@@ -575,7 +624,7 @@ export default function PortalClaimCard({
       {/* Plus pastila „Precalificare” (Watt AI, pilot 12 nov 2026), în același
           rând și cu aceeași formă. Rândul se ascunde singur când e gol: pastila
           vine din client și lipsește pe cererile fără sesiune. */}
-      <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+      <div className={`mt-2 flex flex-wrap gap-2 empty:hidden ${onlyOpen}`}>
           {claim.cuPoze && (
             <button
               type="button"
@@ -637,16 +686,24 @@ export default function PortalClaimCard({
 
       {/* „Update de la client” (23 nov 2026): ce a spus clientul, pe orice
           stare a cardului (regula „totul la vedere”). */}
-      <ClientUpdates updates={claim.clientUpdates} />
+      <ClientUpdates updates={claim.clientUpdates} short={!open} />
 
       {/* Semnalul clientului după ofertă (13 nov 2026), la vedere pe card. Dispare
           când firma mută statusul pe concretizat sau pierdut: nu mai are ce spune. */}
       {claim.clientSignal && !done && status !== 'castigat' && status !== 'pierdut' && (
-        <p className="mt-2 text-sm text-gray-600">{claim.clientSignal.text}</p>
+        <p
+          className={`mt-2 text-sm text-gray-600 ${
+            // Strâns, pe telefon: doar un răspuns al clientului, nu și tăcerea lui
+            // sau ce spune deja „Update de la client”.
+            claim.clientSignal.kind === 'intrebat' || claim.clientUpdates.length > 0 ? onlyOpen : ''
+          }`}
+        >
+          {claim.clientSignal.text}
+        </p>
       )}
 
       {ask && !done && !justReleased && (
-        <p className={`mt-2 text-[13px] font-medium ${acted ? 'text-emerald-700' : 'text-amber-800'}`}>
+        <p className={`mt-2 hidden text-[13px] font-medium sm:block ${acted ? 'text-emerald-700' : 'text-amber-800'}`}>
           {acted ? 'Am notat, mulțumim.' : askText(ask)}
         </p>
       )}
@@ -659,7 +716,7 @@ export default function PortalClaimCard({
       )}
 
       {status === 'castigat' && !released && (
-        <p className="mt-2 text-xs text-emerald-700">
+        <p className={`mt-2 text-xs text-emerald-700 ${onlyOpen}`}>
           Felicitări. Închidem cererea la noi, ca să nu mai fie sunat de alte firme.
         </p>
       )}
@@ -736,24 +793,67 @@ export default function PortalClaimCard({
 
       {/* Notele noi intră primele în listă, deci prima e ultima scrisă. */}
       {notes.length > 0 && !open && !done && (
-        <EllipsisLine
-          label={`Nota ta${notes[0].date ? `, ${notes[0].date}` : ''}`}
-          text={notes[0].text}
-          onClick={toggle}
-        />
+        <div className="hidden sm:block">
+          <EllipsisLine
+            label={`Nota ta${notes[0].date ? `, ${notes[0].date}` : ''}`}
+            text={notes[0].text}
+            onClick={toggle}
+          />
+        </div>
+      )}
+
+      {/* Telefon: întrebarea noastră sau ultima notă, pe un rând, cu „+ Notă” la
+          capăt. */}
+      {!done && !noteOpen && (
+        <div className="-mb-2 mt-0.5 flex items-center gap-2 sm:hidden">
+          <p
+            className={`min-w-0 flex-1 text-[13px] leading-snug ${
+              ask && !justReleased
+                ? `font-medium ${acted ? 'text-emerald-700' : 'text-amber-800'}`
+                : 'truncate text-gray-600'
+            }`}
+          >
+            {ask && !justReleased ? (
+              acted ? (
+                'Am notat, mulțumim.'
+              ) : (
+                askText(ask)
+              )
+            ) : notes.length > 0 ? (
+              <>
+                <span className="font-medium text-gray-500">Nota ta:</span> {notes[0].text}
+              </>
+            ) : null}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              // flushSync: iOS deschide tastatura doar dacă focusul vine chiar din atingere.
+              flushSync(() => setNoteOpen(true));
+              noteRef.current?.focus();
+            }}
+            className="-mr-2 flex h-10 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-gray-700 active:bg-gray-100"
+          >
+            + Notă
+          </button>
+        </div>
       )}
 
       {/* Mereu la vedere pe cererile în lucru (Radu, 2 și 3 nov 2026): un click
           în plus înseamnă note nescrise. */}
       {!done && (
-        <form onSubmit={addNote} className="mt-3 flex gap-2">
+        <form onSubmit={addNote} className={`mt-3 gap-2 ${noteOpen ? 'flex' : 'hidden sm:flex'}`}>
           <input
+            ref={noteRef}
             type="text"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
+            onBlur={() => {
+              if (!noteText.trim()) setNoteOpen(false);
+            }}
             placeholder="Notă: am sunat, nu răspunde, revin mâine"
             aria-label="Notă nouă"
-            className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none"
           />
           {noteText.trim() && (
             <Button type="submit" variant="outline" disabled={noteBusy}>
@@ -769,19 +869,10 @@ export default function PortalClaimCard({
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          className="mt-2.5 inline-flex cursor-pointer items-center gap-1 rounded text-xs font-medium text-gray-500 transition-colors hover:text-gray-900"
+          className="mt-2.5 hidden cursor-pointer items-center gap-1 rounded text-xs font-medium text-gray-500 transition-colors hover:text-gray-900 sm:inline-flex"
         >
           {open ? 'Ascunde detaliile' : 'Toate detaliile'}
-          <svg
-            className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <Chevron open={open} />
         </button>
       )}
 
@@ -840,7 +931,12 @@ export default function PortalClaimCard({
             </p>
           )}
           {done && claim.client && (
-            <p className="text-sm text-gray-600">Telefon: {claim.client.telefon}</p>
+            <p className="text-sm text-gray-600">
+              Telefon:{' '}
+              <a href={`tel:${claim.client.telefon.replace(/\s/g, '')}`} className="text-primary-dark hover:underline">
+                {claim.client.telefon}
+              </a>
+            </p>
           )}
           {claim.approved && !done && (
             <p className="text-xs text-gray-400">

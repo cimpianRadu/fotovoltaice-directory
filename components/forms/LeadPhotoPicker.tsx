@@ -106,15 +106,14 @@ export default function LeadPhotoPicker({
   }
 
   return (
-    <div className="rounded-xl border-2 border-primary/50 bg-amber-50/70 p-5 sm:p-6">
-      <p className="text-xl sm:text-2xl font-extrabold leading-tight text-gray-900">
+    <div className="rounded-xl border-2 border-primary/50 bg-amber-50/70 p-4 sm:p-6">
+      <p className="text-lg sm:text-2xl font-extrabold leading-tight text-gray-900">
         Pozele vă cresc șansele de oferte{' '}
         <span className="text-primary-dark">cu {PHOTO_LIFT_PCT}%</span>
       </p>
       <p className="mt-2 text-sm text-gray-700 leading-relaxed">
-        Instalatorul vede acoperișul și tabloul înainte să vă sune și vă poate propune direct un
-        sistem potrivit acoperișului. Ajung 2-3 poze: acoperișul văzut din exterior și
-        tabloul electric cu contorul. Le vede doar instalatorul care preia cererea.
+        Ajung 2-3 poze: acoperișul văzut din exterior și tabloul electric cu contorul. Le vede doar
+        instalatorul care preia cererea.
       </p>
 
       {photos.length > 0 && (
@@ -152,7 +151,7 @@ export default function LeadPhotoPicker({
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
-      <p className="mt-3 text-[11px] text-gray-500">
+      <p className="mt-3 text-xs text-gray-500">
         JPG, PNG sau HEIC, până în {mbLabel(LEAD_PHOTO_MAX_BYTES)} fiecare. Se încarcă după ce
         trimiteți cererea.
       </p>

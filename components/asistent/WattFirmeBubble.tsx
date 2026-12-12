@@ -169,6 +169,9 @@ export default function WattFirmeBubble() {
   // Bula stă în layout, deci nu se remontează la login (navigare fără reîncărcare):
   // reverificăm la fiecare schimbare de pagină și după bifarea acordurilor, până apare.
   const pornitRef = useRef(false);
+  // În portal, pe telefon, bula rămâne mică, doar cu punctul roșu: cardul extins
+  // acoperea jumătate din cererile la care firma tocmai lucrează.
+  const stransRef = useRef(false);
   useEffect(() => {
     if (pornitRef.current) return;
     // Doar firmele logate: fără semnul din cookie nu cerem nimic de la server.
@@ -183,7 +186,13 @@ export default function WattFirmeBubble() {
         eveniment('afisat');
         const vazutePana = citesteText(CHEIE_CERERI);
         const cereri = (s.cereriNoi?.cereri || []).filter((c) => c.id > vazutePana);
-        if (s.anunt && !citeste(cheieTeaser(s.anunt.id))) {
+        if (window.location.pathname.startsWith('/portal') && window.matchMedia('(max-width: 639px)').matches) {
+          stransRef.current = true;
+          if (!s.anunt && cereri.length) {
+            setNoi(cereri);
+            setDeLa(vazutePana);
+          }
+        } else if (s.anunt && !citeste(cheieTeaser(s.anunt.id))) {
           setBalon('anunt');
           eveniment('teaser_afisat', String(s.anunt.id));
         } else if (!s.anunt && cereri.length) {
@@ -266,7 +275,7 @@ export default function WattFirmeBubble() {
 
   async function deschide(din: 'bula' | 'balon' = 'bula', intrebare = '') {
     setDeschis(true);
-    const cuCereri = balon === 'cereri' && noi.length > 0;
+    const cuCereri = (balon === 'cereri' || (!balon && stransRef.current)) && noi.length > 0;
     if (din === 'balon') {
       const cu = intrebare ? '|intrebare' : '';
       eveniment('teaser_deschis', cuCereri ? `cereri:${lot}${cu}` : balon === 'anunt' && anunt ? String(anunt.id) : `salut${cu}`);
@@ -352,7 +361,7 @@ export default function WattFirmeBubble() {
         <div
           role="dialog"
           aria-label="Watt AI pentru firme"
-          className="fixed bottom-24 left-4 z-50 flex h-[min(540px,calc(100vh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl animate-[fadeInUp_200ms_ease-out]"
+          className="fixed bottom-[calc(6rem+var(--bara-jos,0px))] left-4 z-50 flex h-[min(540px,calc(100dvh-8rem-var(--bara-jos,0px)))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl animate-[fadeInUp_200ms_ease-out]"
         >
           <div className="flex items-center gap-2.5 border-b border-gray-100 px-4 py-3">
             <Avatar />
@@ -504,7 +513,7 @@ export default function WattFirmeBubble() {
         <div
           role="dialog"
           aria-label="Watt AI pentru firme"
-          className="fixed bottom-4 left-4 z-40 w-[min(340px,calc(100vw-2rem))] origin-bottom-left overflow-hidden rounded-3xl bg-white shadow-2xl ring-4 ring-white animate-[wattGrow_280ms_cubic-bezier(0.2,0.9,0.3,1.15)]"
+          className="fixed bottom-[calc(1rem+var(--bara-jos,0px))] left-4 z-40 w-[min(340px,calc(100vw-2rem))] origin-bottom-left overflow-hidden rounded-3xl bg-white shadow-2xl ring-4 ring-white animate-[wattGrow_280ms_cubic-bezier(0.2,0.9,0.3,1.15)]"
         >
           <div className="flex items-center gap-2.5 bg-primary py-2.5 pl-4 pr-2.5 text-white">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
@@ -578,8 +587,8 @@ export default function WattFirmeBubble() {
             // Deschis: pastila devine un buton rotund cu ×, pe același portocaliu, ca să se
             // vadă că fereastra de deasupra îi aparține și că de aici se închide (Radu, 1 dec).
             deschis
-              ? 'fixed bottom-4 left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark'
-              : 'fixed bottom-4 left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark'
+              ? 'fixed bottom-[calc(1rem+var(--bara-jos,0px))] left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark'
+              : 'fixed bottom-[calc(1rem+var(--bara-jos,0px))] left-4 z-40 flex h-14 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-base font-semibold text-white shadow-xl ring-4 ring-white transition hover:bg-primary-dark max-sm:h-12 max-sm:w-12 max-sm:justify-center max-sm:px-0'
           }
         >
           {deschis ? (
@@ -591,7 +600,8 @@ export default function WattFirmeBubble() {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20" aria-hidden>
                 <Fulger className="h-5 w-5" />
               </span>
-              Watt AI
+              {/* Pe telefon doar fulgerul: pastila cu text acoperea cardurile. */}
+              <span className="max-sm:sr-only">Watt AI</span>
               {(anunt || noi.length > 0) && (
                 <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white" aria-hidden />
               )}

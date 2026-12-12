@@ -1,3 +1,5 @@
+import FieldError from './FieldError';
+
 interface InputProps {
   label: string;
   name: string;
@@ -33,12 +35,15 @@ export default function Input({
   hint,
   disabled = false,
 }: InputProps) {
+  // text-base pe telefon: sub 16px, iOS mărește pagina la fiecare atingere.
   const baseStyles =
-    'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed';
-  const errorStyles = error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : '';
+    'w-full rounded-lg border px-3 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:ring-1 outline-none transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed';
+  const errorStyles = error
+    ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+    : 'border-gray-300 focus:border-primary focus:ring-primary';
 
   return (
-    <div>
+    <div data-camp={name}>
       <label htmlFor={name} className="block text-sm font-medium text-gray-700 mb-1">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
@@ -55,6 +60,7 @@ export default function Input({
           onChange={onChange}
           onBlur={onBlur}
           rows={4}
+          aria-invalid={error ? true : undefined}
           className={`${baseStyles} ${errorStyles} resize-y`}
         />
       ) : (
@@ -71,11 +77,15 @@ export default function Input({
           onBlur={onBlur}
           inputMode={inputMode}
           autoComplete={autoComplete}
+          // Nume, firme, modele: corectarea automată a telefonului le strică.
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
           className={`${baseStyles} ${errorStyles}`}
         />
       )}
       {error ? (
-        <p className="mt-1 text-xs text-red-500">{error}</p>
+        <FieldError>{error}</FieldError>
       ) : hint ? (
         <p className="mt-1 text-xs text-gray-500">{hint}</p>
       ) : null}

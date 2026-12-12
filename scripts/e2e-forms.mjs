@@ -24,25 +24,24 @@ const FORMS = [
   {
     id: 'lead', label: 'Cere ofertă (/cere-oferta)', path: '/cere-oferta',
     api: '/api/leads', sheet: 'Leads', emailCol: 3,
-    // Wizard în 6 pași din 11 nov 2026 (vezi LeadForm STEPS): proiect → zonă →
-    // contact → detalii → poze, cu trimiterea la „poze" (butonul „Sari peste și
-    // trimite cererea"); pasul 6 (ce vrea să rezolve, consum, mesaj) e ecran
-    // post-trimitere și nu intră în testul de submit. Adresa e obligatorie pe
-    // pasul de zonă din aceeași zi. `formKey` n-ar avea
+    // Wizard în 7 pași din 12 dec 2026 (vezi LeadForm STEPS): proiect → zonă →
+    // contact → lucrare → plan → detalii → poze, cu GDPR și trimiterea la „poze"
+    // („Trimite cererea fără poze"). Ce vrea să rezolve, consumul și mesajul sunt
+    // două ecrane post-trimitere. Adresa exactă nu se mai cere. `formKey` n-ar avea
     // ce aștepta la pasul 0 (tipul de proiect e card, nu input), deci ready-ul
     // se face pe cardurile din formular.
     wizard: true, ready: 'form button[type="button"]', formKey: null,
     // numeCompanie only exists in the "Firmă"/commercial segment (required there); harmless if absent in residential
-    text: { numeCompanie: `ROUTINE TEST ${TOKEN}`, numeContact: 'ROUTINE TEST', email: `${TEST_EMAIL_PREFIX}${TOKEN}-lead@example.com`, telefon: '0712345678', localitate: 'ROUTINE TEST', adresa: 'ROUTINE TEST nr. 1' },
-    // dropdown-urile pasului 4 sunt obligatorii (au „nu știu" în listă); le
-    // completăm și ca să testăm componenta SearchableSelect
-    // `tipLucrare` (din 25 aug 2026) e prima întrebare a pasului 4 și e
+    text: { numeCompanie: `ROUTINE TEST ${TOKEN}`, numeContact: 'ROUTINE TEST', email: `${TEST_EMAIL_PREFIX}${TOKEN}-lead@example.com`, telefon: '0712345678', localitate: 'ROUTINE TEST' },
+    // întrebările de la lucrare, plan și detalii sunt butoane (ChoiceField) sau
+    // liste (SearchableSelect); `pick` le știe pe amândouă. `step` e id-ul pasului.
+    // `tipLucrare` (din 25 aug 2026) e prima întrebare despre lucrare și e
     // obligatorie. Din 19 nov 2026 se alege „Doar baterie”, ca testul să treacă
     // și prin întrebarea obligatorie despre invertorul existent (`invertorTip`).
-    // `fazare` (alimentarea electrică) e obligatorie la pasul 4 din 13 nov 2026.
+    // `fazare` (alimentarea electrică) e obligatorie din 13 nov 2026.
     // Din 4 dec 2026 „Baterii prin AFM” nu mai e în listă: finanțarea e „Fonduri
     // proprii”, deci întrebarea „Cât depinde de finanțare?” nu mai apare aici.
-    selects: [{ name: 'judet', step: 1 }, { name: 'tipLucrare', step: 3, prefer: 'Doar baterie' }, { name: 'tipAcoperis', step: 3 }, { name: 'termen', step: 3 }, { name: 'finantare', step: 3, prefer: 'Fonduri proprii' }, { name: 'buget', step: 3 }, { name: 'bransament', step: 3 }, { name: 'fazare', step: 3 }, { name: 'invertorTip', step: 3, prefer: 'Hibrid' }],
+    selects: [{ name: 'judet', step: 'zona' }, { name: 'tipLucrare', step: 'lucrare', prefer: 'Doar baterie' }, { name: 'tipAcoperis', step: 'lucrare' }, { name: 'invertorTip', step: 'lucrare', prefer: 'Hibrid' }, { name: 'termen', step: 'plan' }, { name: 'finantare', step: 'plan', prefer: 'Fonduri proprii' }, { name: 'buget', step: 'plan' }, { name: 'bransament', step: 'detalii' }, { name: 'fazare', step: 'detalii' }],
   },
   {
     id: 'listing', label: 'Listare firmă (/listeaza-firma)', path: '/listeaza-firma',
@@ -76,6 +75,14 @@ async function fillForm(spec) {
     for (let i = 0; i < 10 && !document.querySelector(`input[name="${name}"]`); i++) await sleep(80);
     const hidden = document.querySelector(`input[name="${name}"]`);
     if (!hidden) return { ok: false, reason: 'select absent' };
+    // ChoiceField: variantele sunt deja pe ecran, ca butoane într-un fieldset.
+    if (hidden.parentElement.tagName === 'FIELDSET') {
+      const btns = [...hidden.parentElement.querySelectorAll('button')];
+      const btn = (prefer && btns.find((b) => b.textContent.includes(prefer))) || btns[0];
+      btn?.click();
+      for (let i = 0; i < 10 && !hidden.value; i++) await sleep(80);
+      return { ok: !!hidden.value, value: hidden.value, sample: hidden.value ? undefined : btns.slice(0, 4).map((b) => b.textContent.trim()) };
+    }
     const c = hidden.closest('div.relative');
     const trigger = c.querySelector('button');
     let lastSample = [];
@@ -139,26 +146,30 @@ async function fillForm(spec) {
     steps.push('proiect');
 
     // Pasul 2 — zonă.
-    await pickStep(1);
-    fillTexts(['localitate', 'adresa']);
+    await pickStep('zona');
+    fillTexts(['localitate']);
     if (!(await next('input[name="telefon"]'))) return { error: 'pasul 2 (zonă) nu avansează', steps, missingText, selResults };
     steps.push('zona');
 
     // Pasul 3 — contact.
     fillTexts(['numeCompanie', 'numeContact', 'telefon', 'email']);
-    if (!(await next('#gdpr'))) return { error: 'pasul 3 (contact) nu avansează', steps, missingText, selResults };
+    if (!(await next('[data-pas="lucrare"]'))) return { error: 'pasul 3 (contact) nu avansează', steps, missingText, selResults };
     steps.push('contact');
 
-    // Pasul 4 — detaliile obligatorii + GDPR; consum și mesaj sunt pe pasul 6,
-    // post-trimitere, deci nu se completează aici.
-    await pickStep(3);
-    await closeDropdowns();
-    tickCheckboxes(form);
-    if (!(await next('[data-pas="poze"]'))) return { error: 'pasul 4 (detalii) nu avansează', steps, missingText, selResults };
-    steps.push('detalii');
+    // Pașii 4–6 — lucrarea, planul, detaliile electrice. Consumul și mesajul se
+    // cer după trimitere, deci nu se completează aici.
+    for (const [pas, urmator] of [['lucrare', 'plan'], ['plan', 'detalii'], ['detalii', 'poze']]) {
+      await pickStep(pas);
+      tickCheckboxes(form); // „Nu știu” la putere și la capacitatea bateriei
+      await sleep(80);
+      if (!(await next(`[data-pas="${urmator}"]`))) return { error: `pasul „${pas}” nu avansează`, steps, missingText, selResults };
+      steps.push(pas);
+    }
 
-    // Pasul 5 — poze, opțional: fără poze, butonul de submit e „Sari peste și
-    // trimite cererea", apăsat mai jos de runBrowser.
+    // Pasul 7 — poze (opțional) și GDPR; trimiterea o apasă runBrowser. Pauza:
+    // formularul ignoră trimiterea în prima clipă de după schimbarea pasului.
+    tickCheckboxes(form);
+    await sleep(900);
     steps.push('poze');
     return { steps, missingText, selResults };
   }
@@ -198,10 +209,11 @@ async function runBrowser() {
       // Cererea fără poze: ecranul de confirmare arată lista „Ca să primiți
       // oferte potrivite”, cu butonul de poze (16 nov 2026).
       if (f.id === 'lead' && r.submitOk) {
-        // Pasul 6 (după trimitere): „Ce vreți să rezolvați?” e obligatoriu, apoi
-        // „Salvează și încheie” duce la confirmare. Scrie pe același rând de test.
+        // După trimitere, două ecrane: „Ce vreți să rezolvați?” (obligatoriu), apoi
+        // consumul, suprafața și mesajul, pe care le sărim. Scrie pe rândul de test.
         await page.getByText('O factură mai mică la curent').first().click({ timeout: 20000 }).catch(() => {});
-        await page.getByRole('button', { name: 'Salvează și încheie' }).click({ timeout: 10000 }).catch(() => {});
+        await page.getByRole('button', { name: 'Continuă' }).click({ timeout: 10000 }).catch(() => {});
+        await page.getByRole('button', { name: 'Sar peste' }).click({ timeout: 20000 }).catch(() => {});
         r.checklist = await page
           .getByText('Ca să primiți oferte potrivite')
           .first()

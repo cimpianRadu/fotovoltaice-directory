@@ -22,7 +22,7 @@ export default function Footer() {
   const linkClass = 'text-sm text-gray-300 hover:text-white transition-colors';
 
   return (
-    <footer className="bg-secondary-dark text-white">
+    <footer data-footer-site className="bg-secondary-dark text-white">
       <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Brand — always visible */}
         <div className="mb-8">

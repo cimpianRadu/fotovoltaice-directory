@@ -152,6 +152,23 @@ export default function AsistentCerere({
     };
   }, [teaser, deschis]);
 
+  // Pe telefon propoziția de lângă bulă stă peste text: se retrage singură la
+  // prima derulare sau după 8 secunde. Bula rămâne.
+  useEffect(() => {
+    if (!teaser || window.matchMedia('(min-width: 640px)').matches) return;
+    const start = window.scrollY;
+    const hide = () => setTeaser(false);
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - start) > 60) hide();
+    };
+    const timer = setTimeout(hide, 8000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [teaser]);
+
   if (!stare?.eligibil) return null;
 
   const mesaje = stare.mesaje || [];
@@ -255,11 +272,22 @@ export default function AsistentCerere({
       {!deschis && (
         <div
           ref={bulaRef}
-          className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6"
+          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 sm:bottom-6 sm:right-6 sm:flex-col sm:items-end"
           data-watt-bula
         >
+          {/* Pe telefon, un singur rând lângă bulă: caseta acoperea pagina. */}
           {teaser && (
-            <div className="relative w-[min(280px,calc(100vw-2rem))] animate-[fadeInUp_300ms_ease-out] rounded-2xl rounded-br-sm border border-gray-200 bg-white p-3.5 pr-8 shadow-xl">
+            <button
+              type="button"
+              onClick={deschide}
+              className="h-11 animate-[fadeInUp_300ms_ease-out] whitespace-nowrap rounded-full border border-gray-200 bg-white px-4 text-sm text-gray-800 shadow-lg sm:hidden"
+            >
+              {aInceput ? 'Continuați cu Watt AI' : 'Câteva întrebări, 2 minute'}{' '}
+              <span className="font-semibold text-primary-dark" aria-hidden="true">→</span>
+            </button>
+          )}
+          {teaser && (
+            <div className="relative hidden w-[min(280px,calc(100vw-2rem))] animate-[fadeInUp_300ms_ease-out] rounded-2xl rounded-br-sm border border-gray-200 bg-white p-3.5 pr-8 shadow-xl sm:block">
               <button
                 type="button"
                 onClick={ascundeTeaser}
@@ -283,7 +311,7 @@ export default function AsistentCerere({
             type="button"
             onClick={deschide}
             aria-label="Deschide Watt AI, asistentul cererii"
-            className="relative flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-amber-100 transition-transform hover:scale-105 hover:bg-primary-dark"
+            className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-amber-100 sm:h-14 sm:w-14 transition-transform hover:scale-105 hover:bg-primary-dark"
           >
             <Fulger className="h-7 w-7" />
             {!aInceput && (
