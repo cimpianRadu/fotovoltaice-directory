@@ -27,6 +27,7 @@ const HIDE_ON = [
   '/cerere/',
   // Ghidul pentru firme („cum găsești clienți”): cititorul e instalator, nu client.
   '/ghid/cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri',
+  '/ghid/casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii',
 ];
 
 export default function CtaPopup() {

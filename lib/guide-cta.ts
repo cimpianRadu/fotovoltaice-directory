@@ -35,6 +35,16 @@ export const GUIDE_CTA: Record<string, GuideCta> = {
     footnote: 'Cont gratuit, fără abonament și fără cost pe cerere.',
   },
 
+  // Tot pentru firme: ce urmează după validarea la Casa Verde Baterii.
+  'casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii': {
+    title: 'Vrei clienți pentru baterii înainte să apară listele AFM?',
+    description:
+      'Îți faci contul gratuit, bifezi județele în care montezi și primești pe email cererile noi, inclusiv de la oameni care contează pe Casa Verde Baterii. Plătești doar dacă semnezi contractul.',
+    ctaLabel: 'Vezi cererile din județul tău',
+    href: '/pentru-instalatori',
+    footnote: 'Cont gratuit, fără abonament și fără cost pe cerere.',
+  },
+
   // 605 intrări în 30 de zile, cel mai vizitat ghid. Cine îl citește are deja
   // panouri și vrea stocare, deci întrebarea corectă nu e „vreți un sistem".
   'casa-verde-baterii-2026-program-stocare-afm': {
