@@ -64,6 +64,53 @@
       "cta": "Vezi oferta →"
     },
     {
+      "slug": "materiale-electrice",
+      "name": "MaterialeElectrice.ro",
+      "location": "Ilfov",
+      "logo": "/logos/materiale-electrice.png",
+      "logoWide": true,
+      "baseUrl": "https://www.materialeelectrice.ro",
+      "exactUrl": "https://www.materialeelectrice.ro/?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026",
+      "active": false,
+      "positions": "all",
+      "messages": {
+        "client": "Baterii de 5,22 kWh pentru apartament sau pentru sistemul fotovoltaic pe care îl aveți deja",
+        "instalator": "Baterie AC de 5,22 kWh cu contor smart, pentru clienții care au deja fotovoltaice cu invertor on-grid"
+      },
+      "cta": "Vezi bateriile →",
+      "phone": "0729 900 935",
+      "previewCode": "materiale-electrice-04f1db89",
+      "promo": {
+        "headline": "Baterie de 5,22 kWh, fără să schimbați invertorul",
+        "offers": [
+          {
+            "title": "Bateria de apartament",
+            "detail": "All-in-one, 5,22 kWh / 2500 W, cu MPPT pentru panouri",
+            "price": "6.700 lei",
+            "url": "https://www.materialeelectrice.ro/sistem-fotovoltaic-stocare-all-in-one-ac-mppt-5222wh-2500w?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+          },
+          {
+            "title": "Bateria universală",
+            "detail": "5,22 kWh cu contor smart, și pentru invertoare care nu sunt hibride",
+            "price": "6.613,61 lei",
+            "url": "https://www.materialeelectrice.ro/pachet-baterie-stocare-ac-5-22-kwh-contor-smart-universal-orice-invertor-fotovoltaic?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+          }
+        ],
+        "note": "Prețuri speciale cu TVA, în limita stocului. Garanție 10 ani.",
+        "images": [
+          {
+            "src": "/promo/materiale-electrice/baterie-apartament.jpg",
+            "alt": "Bateria de apartament de 5,22 kWh"
+          },
+          {
+            "src": "/promo/materiale-electrice/baterie-contor.jpg",
+            "alt": "Bateria universală de 5,22 kWh și contorul smart",
+            "fit": "contain"
+          }
+        ]
+      }
+    },
+    {
       "slug": "prokonstrukt",
       "name": "Prokonstrukt Solar",
       "location": "Timișoara · montaj în Timiș și Arad",

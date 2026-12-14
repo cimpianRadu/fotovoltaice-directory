@@ -23,6 +23,7 @@ import { clampMeta } from '@/lib/utils-shared';
 import { hasActiveAnreCert, countRegistryFirmsWithActiveCode } from '@/lib/anre';
 import LocalFacts, { countyPlace, countNoun } from '@/components/seo/LocalFacts';
 import PromovateSection from '@/components/promo/PromovateSection';
+import SponsorBanner from '@/components/sponsor/SponsorBanner';
 
 interface Props {
   params: Promise<{ county: string }>;
@@ -107,6 +108,8 @@ export default async function CountyPage({ params }: Props) {
             subtitle={`Firme partenere din ${county}`}
           />
         )}
+
+        <SponsorBanner position="firme-judet" hideWhenEmpty className="mb-8" />
 
         <CountyCompanyList companies={companies} county={county} />
 

@@ -20,6 +20,8 @@ export interface SponsorPromoOffer {
   detail?: string;
   /** Exact cum îl scrie partenerul, cu „de la" dacă așa e la el. */
   price?: string;
+  /** Pagina produsului. Se folosește exact așa, cu parametrii partenerului. */
+  url?: string;
 }
 
 export interface SponsorPromoImage {

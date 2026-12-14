@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import sponsorsData from '@/data/sponsors.json';
 import { isRunning, type SponsorRun } from '@/lib/sponsor-run';
+import { sponsorHref } from '@/lib/sponsor-link';
 
 declare global {
   interface Window {
@@ -13,6 +14,8 @@ declare global {
 
 const STORAGE_KEY = 'partner-carousel-dismissed-v1';
 const SHOW_AFTER_MS = 15_000;
+/** În previzualizare partenerul vrea să vadă fereastra, nu să o aștepte. */
+const PREVIEW_SHOW_AFTER_MS = 2_000;
 
 /**
  * Popup-ul citește aceeași `data/sponsors.json` ca bannerul: un partener e o
@@ -24,7 +27,11 @@ type Sponsor = {
   slug: string;
   name: string;
   logo: string;
+  /** Logo lat (wordmark): stă deasupra textului, fără nume lângă el. */
+  logoWide?: boolean;
   baseUrl: string;
+  /** Linkul dat de partener, folosit exact așa; vezi `lib/sponsor-link`. */
+  exactUrl?: string;
   active: boolean;
   /** Perioada contractată. Lipsă = rulează nelimitat, doar pe `active`. */
   run?: SponsorRun;
@@ -66,6 +73,68 @@ function readPreviewSlug(): string | null {
   return sessionStorage.getItem(PREVIEW_KEY);
 }
 
+/** Conținutul ferestrei; îl folosește și pagina de previzualizare a partenerului. */
+function PartnerCardBody({
+  partner,
+  index,
+  total,
+}: {
+  partner: Sponsor;
+  index: number;
+  total: number;
+}) {
+  return (
+    <>
+      <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Publicitate</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+        Partener {total > 1 && <span className="text-gray-300 font-normal normal-case tracking-normal">· {index + 1}/{total}</span>}
+      </p>
+      <div className={partner.logoWide ? '' : 'flex items-start gap-3'}>
+        {partner.logoWide ? (
+          <Image
+            src={partner.logo}
+            alt={partner.name}
+            width={200}
+            height={48}
+            className="h-9 w-auto max-w-full object-contain mb-2"
+          />
+        ) : (
+          <div className="w-10 h-10 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden">
+            <Image
+              src={partner.logo}
+              alt={partner.name}
+              width={32}
+              height={32}
+              className="w-8 h-8 object-contain"
+            />
+          </div>
+        )}
+        <div className="min-w-0">
+          {!partner.logoWide && <p className="font-semibold text-gray-900 text-sm">{partner.name}</p>}
+          <p className="text-xs text-gray-600 leading-snug mt-0.5">{partner.messages.client}</p>
+          <p className="text-xs font-semibold text-amber-700 mt-2">{partner.cta ?? 'Vezi oferta →'}</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Fereastra unui singur partener, pe loc, fără evenimente. */
+export function PartnerCardPreview({ slug }: { slug: string }) {
+  const partner = ALL_SPONSORS.find((s) => s.slug === slug);
+  if (!partner) return null;
+  return (
+    <a
+      href={partner.exactUrl ?? partner.baseUrl}
+      target="_blank"
+      rel="noopener noreferrer sponsored"
+      className="block w-full max-w-[320px] rounded-xl border border-gray-200 bg-white p-4 pr-8 shadow-lg"
+    >
+      <PartnerCardBody partner={partner} index={0} total={1} />
+    </a>
+  );
+}
+
 export default function PartnerCarousel() {
   const [visible, setVisible] = useState(false);
   const [partners, setPartners] = useState<Sponsor[]>(ACTIVE_PARTNERS);
@@ -95,7 +164,7 @@ export default function PartnerCarousel() {
     setPreview(isPreview);
 
     if (list.length === 0) return;
-    if (sessionStorage.getItem(STORAGE_KEY) === 'dismissed') return;
+    if (!isPreview && sessionStorage.getItem(STORAGE_KEY) === 'dismissed') return;
 
     // Random starting index — equal share-of-voice across page loads.
     // În preview pornim de la partenerul previzualizat, altfel prospectul ar
@@ -110,7 +179,7 @@ export default function PartnerCarousel() {
         partner: list[startIndex]?.slug,
         position: startIndex + 1,
       });
-    }, SHOW_AFTER_MS);
+    }, isPreview ? PREVIEW_SHOW_AFTER_MS : SHOW_AFTER_MS);
 
     return () => clearTimeout(timer);
   }, []);
@@ -128,8 +197,8 @@ export default function PartnerCarousel() {
 
   const dismiss = () => {
     setVisible(false);
-    sessionStorage.setItem(STORAGE_KEY, 'dismissed');
     if (preview) return;
+    sessionStorage.setItem(STORAGE_KEY, 'dismissed');
     window.umami?.track('partner-carousel-dismiss', {
       partner: partners[index]?.slug,
     });
@@ -147,13 +216,12 @@ export default function PartnerCarousel() {
         : 'unknown';
     // Aceleași valori de utm_medium/campaign ca înainte de unificarea pe
     // sponsors.json, ca rapoartele partenerilor să rămână comparabile.
-    const params = new URLSearchParams({
+    return sponsorHref(partner, {
       utm_source: 'instalatori-fotovoltaice',
       utm_medium: 'popup-carousel',
       utm_campaign: 'partner-slot',
       utm_content: pathname,
     });
-    return `${partner.baseUrl}?${params.toString()}`;
   };
 
   if (!visible || partners.length === 0) return null;
@@ -187,26 +255,7 @@ export default function PartnerCarousel() {
         onClick={() => handleClick(partner)}
         className="block p-4 pr-8 animate-[fadeIn_400ms_ease-out]"
       >
-        <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-0.5">Publicitate</p>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
-          Partener {total > 1 && <span className="text-gray-300 font-normal normal-case tracking-normal">· {index + 1}/{total}</span>}
-        </p>
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden">
-            <Image
-              src={partner.logo}
-              alt={partner.name}
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain"
-            />
-          </div>
-          <div className="min-w-0">
-            <p className="font-semibold text-gray-900 text-sm">{partner.name}</p>
-            <p className="text-xs text-gray-600 leading-snug mt-0.5">{partner.messages.client}</p>
-            <p className="text-xs font-semibold text-amber-700 mt-2">{partner.cta ?? 'Vezi oferta →'}</p>
-          </div>
-        </div>
+        <PartnerCardBody partner={partner} index={index} total={total} />
       </a>
 
       {total > 1 && (

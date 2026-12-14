@@ -9,6 +9,7 @@ import {
   type SponsorPosition,
 } from '@/lib/sponsor-positions';
 import { isRunning, type SponsorRun } from '@/lib/sponsor-run';
+import { sponsorHref } from '@/lib/sponsor-link';
 import { formatPromoDate, isPromoRunning, type SponsorPromo } from '@/lib/sponsor-promo';
 
 declare global {
@@ -65,7 +66,11 @@ interface Sponsor {
   name: string;
   location: string;
   logo: string;
+  /** Logo lat (wordmark): stă singur pe rând, cu numele deja scris în el. */
+  logoWide?: boolean;
   baseUrl: string;
+  /** Linkul dat de partener, folosit exact așa; vezi `lib/sponsor-link`. */
+  exactUrl?: string;
   active: boolean;
   /** Perioada contractată. Lipsă = rulează nelimitat, doar pe `active`. */
   run?: SponsorRun;
@@ -154,15 +159,14 @@ function usePreviewSlug(): string | null {
   return slug;
 }
 
-function buildUrl(baseUrl: string, position: SponsorPosition, audience: SponsorAudience) {
-  const params = new URLSearchParams({
+function buildUrl(sponsor: Sponsor, position: SponsorPosition, audience: SponsorAudience) {
+  return sponsorHref(sponsor, {
     utm_source: 'instalatori-fotovoltaice',
     utm_medium: 'sponsor-banner',
     utm_campaign: 'listing-sponsor',
     utm_content: position,
     utm_term: audience,
   });
-  return `${baseUrl}?${params.toString()}`;
 }
 
 /**
@@ -215,17 +219,28 @@ const ROTATION_MS = 10_000;
 export default function SponsorBanner({
   position,
   title = 'Parteneri Recomandați',
+  hideWhenEmpty = false,
+  className = '',
+  only,
 }: {
   position: SponsorPosition;
   title?: string;
+  /** Fără partener pe poziție nu se randează nimic, nici „Spațiu disponibil". */
+  hideWhenEmpty?: boolean;
+  /** Spațierea din pagină; dispare odată cu bannerul când nu e partener. */
+  className?: string;
+  /** Doar partenerul ăsta, în mod previzualizare; pentru /previzualizare/[cod]. */
+  only?: string;
 }) {
   const audience = POSITION_AUDIENCE[position];
-  const previewSlug = usePreviewSlug();
+  const sessionPreview = usePreviewSlug();
+  const previewSlug = only ?? sessionPreview;
   const now = useNow();
 
   // Memoizat: fără asta lista are altă identitate la fiecare render, iar efectul
   // de mai jos ar reconstrui observerul la nesfârșit.
   const sponsors = useMemo(() => {
+    if (only) return ALL_SPONSORS.filter((s) => s.slug === only);
     const live = LIVE_SPONSORS.filter(
       (s) =>
         (s.positions === 'all' || s.positions.includes(position)) &&
@@ -241,7 +256,7 @@ export default function SponsorBanner({
     if (!pending) return live;
     if (!(pending.positions === 'all' || pending.positions.includes(position))) return live;
     return [pending, ...live];
-  }, [position, previewSlug, now]);
+  }, [position, previewSlug, now, only]);
 
   const isPreview = Boolean(previewSlug) && sponsors.some((s) => s.slug === previewSlug);
 
@@ -343,6 +358,7 @@ export default function SponsorBanner({
   // un spațiu gol nu se poate vinde, iar cine ar cumpăra trebuie să vadă unde
   // ar apărea. Fără logo inventat și fără partener fictiv.
   if (sponsors.length === 0) {
+    if (hideWhenEmpty) return null;
     return (
       <a
         href="/publicitate"
@@ -363,7 +379,7 @@ export default function SponsorBanner({
 
   return (
     <>
-      {isPreview && <PreviewPill />}
+      {isPreview && !only && <PreviewPill />}
       <div
         ref={ref}
         role={many ? 'region' : undefined}
@@ -373,7 +389,7 @@ export default function SponsorBanner({
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
-        className="@container rounded-xl border border-primary/15 bg-primary/5"
+        className={`@container rounded-xl border border-primary/15 bg-primary/5 ${className}`}
       >
         {/* Două forme, după lățimea bannerului, nu a ecranului. Îngust (telefon,
             coloana din /ghid): secțiune verticală. De la 672px (homepage, ghid):
@@ -530,7 +546,7 @@ function SponsorCard({
     // înălțime, iar rândul de acțiuni stă lipit de baza cardului la amândouă.
     <div className="flex flex-col rounded-lg bg-white border border-gray-100 overflow-hidden transition-all hover:border-primary/30 hover:shadow-sm">
       <a
-        href={buildUrl(sponsor.baseUrl, position, audience)}
+        href={buildUrl(sponsor, position, audience)}
         target="_blank"
         rel="noopener noreferrer sponsored"
         {...attrs('sponsor-click')}
@@ -539,9 +555,9 @@ function SponsorCard({
         <Image
           src={sponsor.logo}
           alt={sponsor.name}
-          width={48}
+          width={sponsor.logoWide ? 160 : 48}
           height={48}
-          className="w-12 h-12 rounded object-contain shrink-0"
+          className={`${sponsor.logoWide ? 'w-24 h-12' : 'w-12 h-12'} rounded object-contain shrink-0`}
         />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900 group-hover:text-primary-dark transition-colors">
@@ -713,7 +729,7 @@ function PromoSlide({
         }`}
       >
         <a
-          href={buildUrl(sponsor.baseUrl, position, audience)}
+          href={buildUrl(sponsor, position, audience)}
           target="_blank"
           rel="noopener noreferrer sponsored"
           {...attrs('sponsor-click')}
@@ -722,12 +738,24 @@ function PromoSlide({
           <Image
             src={sponsor.logo}
             alt={sponsor.name}
-            width={poster ? 80 : 48}
+            width={sponsor.logoWide ? 200 : poster ? 80 : 48}
             height={poster ? 80 : 48}
-            className={`${poster ? 'w-20 h-20 @2xl:w-10 @2xl:h-10' : 'w-12 h-12 @2xl:w-8 @2xl:h-8'} rounded object-contain shrink-0`}
+            className={`${
+              sponsor.logoWide
+                ? 'h-9 w-auto max-w-[65%] @2xl:h-8'
+                : poster
+                  ? 'w-20 h-20 @2xl:w-10 @2xl:h-10 rounded'
+                  : 'w-12 h-12 @2xl:w-8 @2xl:h-8 rounded'
+            } object-contain shrink-0`}
           />
           <span className="min-w-0 @2xl:flex @2xl:flex-wrap @2xl:items-baseline @2xl:gap-x-2">
-            <span className="block text-sm font-semibold text-gray-900 group-hover:text-primary-dark transition-colors">
+            <span
+              className={
+                sponsor.logoWide
+                  ? 'sr-only'
+                  : 'block text-sm font-semibold text-gray-900 group-hover:text-primary-dark transition-colors'
+              }
+            >
               {sponsor.name}
             </span>
             {sponsor.location && (
@@ -741,7 +769,7 @@ function PromoSlide({
         </p>
 
         {offers.length > 0 && (
-          <ul className={`grid gap-2 @2xl:col-span-2 ${offers.length > 1 ? '@xl:grid-cols-3' : ''}`}>
+          <ul className={`grid gap-2 @2xl:col-span-2 ${offers.length === 2 ? '@xl:grid-cols-2' : offers.length > 2 ? '@xl:grid-cols-3' : ''}`}>
             {/* Îngust (telefon, coloană): rânduri compacte cu prețul lângă titlu.
                 Mediu: trei carduri cu prețul jos. Pe toată lățimea homepage-ului
                 prețul încape din nou lângă titlu. Pe bandă detaliul stă pe un rând:
@@ -749,12 +777,29 @@ function PromoSlide({
             {offers.map((offer, i) => (
               <li
                 key={offer.title}
-                className={`min-w-0 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 @xl:p-3 @2xl:px-2.5 @2xl:py-1.5 flex-col ${
-                  i === 0 || expanded ? 'flex' : 'hidden @xl:flex'
+                className={`relative min-w-0 rounded-lg border border-primary/15 bg-primary/5 ${
+                  offer.url ? 'transition-colors hover:border-primary/50 hover:bg-primary/10' : ''
+                } px-3 py-2 @xl:p-3 @2xl:px-2.5 @2xl:py-1.5 flex-col ${
+                  i === 0 || expanded || offers.length === 2 ? 'flex' : 'hidden @xl:flex'
                 }`}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-sm font-semibold text-gray-900 leading-snug">{offer.title}</p>
+                  <p className="text-sm font-semibold text-gray-900 leading-snug">
+                    {offer.url ? (
+                      // after:inset-0 = tot cardul se apasă, dar linkul rămâne pe titlu.
+                      <a
+                        href={offer.url}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        {...attrs('sponsor-click')}
+                        className="after:absolute after:inset-0"
+                      >
+                        {offer.title}
+                      </a>
+                    ) : (
+                      offer.title
+                    )}
+                  </p>
                   {offer.price && (
                     <p className="@xl:hidden @4xl:block shrink-0 text-sm font-bold text-primary-dark">
                       {offer.price}
@@ -775,7 +820,7 @@ function PromoSlide({
             ))}
           </ul>
         )}
-        {offers.length > 1 && (
+        {offers.length > 2 && (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -851,7 +896,7 @@ function PromoSlide({
           )}
           {/* Fără telefon, site-ul e singura acțiune, deci devine butonul principal. */}
           <a
-            href={buildUrl(sponsor.baseUrl, position, audience)}
+            href={buildUrl(sponsor, position, audience)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             {...attrs('sponsor-click')}
@@ -1050,17 +1095,19 @@ export function SponsorFeature({ position }: { position: SponsorPosition }) {
 
         <div className="relative mt-3 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
           <a
-            href={buildUrl(sponsor.baseUrl, position, audience)}
+            href={buildUrl(sponsor, position, audience)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             {...attrs('sponsor-click')}
             className="group flex items-center gap-4 flex-1 min-w-0"
           >
-            <span className="w-14 h-14 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center">
+            <span
+              className={`${sponsor.logoWide ? 'w-32' : 'w-14'} h-14 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center`}
+            >
               <Image
                 src={sponsor.logo}
                 alt={sponsor.name}
-                width={56}
+                width={sponsor.logoWide ? 200 : 56}
                 height={56}
                 className="w-full h-full object-contain"
               />
