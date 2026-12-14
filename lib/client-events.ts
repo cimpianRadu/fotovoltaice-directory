@@ -35,6 +35,9 @@ export const CLIENT_EVENTS = [
   // WhatsApp „mai căutați?” (18 nov 2026), pe cererile deschise ținute de o
   // firmă fără nicio mișcare de 7+ zile: Radu a deschis mesajul
   'whatsapp_status_deschis',
+  // WhatsApp „v-a căutat o firmă” (14 dec 2026): firma a sunat și clientul nu a
+  // răspuns (lib/firma-cautat); pleacă a doua zi dimineață, din rutină
+  'whatsapp_cautat_deschis',
   // Ce a scris clientul înapoi pe WhatsApp (17 nov 2026), notat de Radu din
   // /admin/whatsapp sau de rutina de dimineață: props { text, la }. Ultimul
   // rând pe cerere e răspunsul valabil; text gol = șters.

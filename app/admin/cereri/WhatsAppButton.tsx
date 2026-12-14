@@ -8,7 +8,8 @@ import { useState } from 'react';
 // E link în rând, deci nu deschide modalul (ActivityTable ignoră linkurile).
 // `kind: 'firma'` (13 nov 2026) = „Cu ce firmă ați lucrat?”, pe cererile închise
 // pe altundeva. `kind: 'status'` (18 nov 2026) = „Mai căutați?”, pe cererile
-// ținute de o firmă fără nicio mișcare de 7+ zile.
+// ținute de o firmă fără nicio mișcare de 7+ zile. `kind: 'cautat'` (14 dec 2026)
+// = „V-a căutat o firmă”, când firma a sunat și clientul nu a răspuns.
 export default function WhatsAppButton({
   leadId,
   kind = 'oferta',
@@ -17,7 +18,7 @@ export default function WhatsAppButton({
   openedAt,
 }: {
   leadId: string;
-  kind?: 'oferta' | 'firma' | 'status';
+  kind?: 'oferta' | 'firma' | 'status' | 'cautat';
   href: string;
   text: string;
   openedAt: string | null;
@@ -56,7 +57,9 @@ export default function WhatsAppButton({
           ? 'WhatsApp: ce firmă?'
           : kind === 'status'
             ? 'WhatsApp: mai căutați?'
-            : 'WhatsApp: ofertă bună?'}
+            : kind === 'cautat'
+              ? 'WhatsApp: v-a căutat o firmă'
+              : 'WhatsApp: ofertă bună?'}
     </a>
   );
 }

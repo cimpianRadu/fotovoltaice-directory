@@ -53,7 +53,7 @@ import RevenireButton from './RevenireButton';
 
 export const dynamic = 'force-dynamic';
 
-const KIND_LABEL = { oferta: '„Ofertă bună?”', firma: '„Ce firmă?”', status: '„Mai căutați?”' } as const;
+const KIND_LABEL = { oferta: '„Ofertă bună?”', firma: '„Ce firmă?”', status: '„Mai căutați?”', cautat: '„V-a căutat o firmă”' } as const;
 const MOTIV_LABEL = {
   oferta: 'n-a răspuns',
   firma: 'n-a răspuns',

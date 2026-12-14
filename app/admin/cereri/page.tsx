@@ -32,7 +32,15 @@ import { digestRow } from '@/lib/open-leads-digest';
 import ShareLeadButton from '../crm/ShareLeadButton';
 import CopyLinkButton from './CopyLinkButton';
 import WhatsAppButton from './WhatsAppButton';
-import { getWhatsappOpened, whatsappCheckFor, type WhatsappKind } from '@/lib/whatsapp-verificare';
+import {
+  CAUTAT_LINISTE_ZILE,
+  getLastWhatsappAt,
+  getWhatsappOpened,
+  whatsappCautatFor,
+  whatsappCheckFor,
+  type WhatsappKind,
+} from '@/lib/whatsapp-verificare';
+import { getFirmTries, type FirmTried } from '@/lib/firma-cautat';
 import {
   ETAPE,
   EtapaBadge,
@@ -288,21 +296,34 @@ export default async function CereriPage({ searchParams }: Props) {
   let waOpened = new Map<string, string>();
   let waFirmaOpened = new Map<string, string>();
   let waStatusOpened = new Map<string, string>();
+  let waCautatOpened = new Map<string, string>();
+  let waLast = new Map<string, string>();
+  let tries = new Map<string, FirmTried>();
   try {
     const ids = leads.map((l) => l.timestamp);
-    [waOpened, waFirmaOpened, waStatusOpened] = await Promise.all([
+    [waOpened, waFirmaOpened, waStatusOpened, waCautatOpened, waLast, tries] = await Promise.all([
       getWhatsappOpened(ids),
       getWhatsappOpened(ids, 'firma'),
       getWhatsappOpened(ids, 'status'),
+      getWhatsappOpened(ids, 'cautat'),
+      getLastWhatsappAt(ids),
+      getFirmTries(claims),
     ]);
   } catch (err) {
     dbError ||= err instanceof Error ? err.message : String(err);
   }
   const waOpenedAt = (kind: WhatsappKind, id: string) =>
-    (kind === 'firma' ? waFirmaOpened : kind === 'status' ? waStatusOpened : waOpened).get(id) ?? null;
+    (kind === 'firma' ? waFirmaOpened : kind === 'status' ? waStatusOpened : kind === 'cautat' ? waCautatOpened : waOpened).get(id) ?? null;
   // „Mai căutați?” cere ultima mișcare; fără activitatea din DB nu-l arătăm (ar ieși pe cereri mișcate de curând).
-  const waCheck = (lead: NewLead, cl: LeadClaim[]) =>
-    whatsappCheckFor(lead, cl, activityById ? lastActivity(lead, cl, activityById.get(lead.timestamp)) : null);
+  // „V-a căutat o firmă” trece înaintea celorlalte, iar după el pauza ține și pentru ele.
+  const renderedAt = new Date().getTime();
+  const waCheck = (lead: NewLead, cl: LeadClaim[]) => {
+    const sentAt = waCautatOpened.get(lead.timestamp) ?? null;
+    const cautat = whatsappCautatFor(lead, cl, tries, waLast.get(lead.timestamp) ?? null, sentAt, renderedAt);
+    if (cautat) return cautat;
+    if (sentAt && renderedAt - Date.parse(sentAt) < CAUTAT_LINISTE_ZILE * 86_400_000) return null;
+    return whatsappCheckFor(lead, cl, activityById ? lastActivity(lead, cl, activityById.get(lead.timestamp)) : null);
+  };
 
   const claimsByLead = new Map<string, LeadClaim[]>();
   for (const c of claims) claimsByLead.set(c.leadId, [...(claimsByLead.get(c.leadId) ?? []), c]);
@@ -496,7 +517,7 @@ export default async function CereriPage({ searchParams }: Props) {
             🔥 Hot · {hotCount}
           </Pill>
           <Pill href={qs({ wa: wa ? '' : '1' })} active={wa}>
-            <span title="Cereri deschise unde o firmă a trimis ofertă, cele ținute de o firmă fără nicio mișcare de 7+ zile („mai căutați?”), plus cele închise pe altundeva pe care le-a revendicat o firmă, cărora încă nu le-ai scris pe WhatsApp">
+            <span title="Cereri unde o firmă a sunat și clientul nu a răspuns, cele deschise unde o firmă a trimis ofertă, cele ținute de o firmă fără nicio mișcare de 7+ zile („mai căutați?”), plus cele închise pe altundeva pe care le-a revendicat o firmă, cărora încă nu le-ai scris pe WhatsApp">
               💬 De întrebat pe WhatsApp · {waCount}
             </span>
           </Pill>

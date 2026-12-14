@@ -7,7 +7,8 @@
 // spune clientul despre fiecare firmă și ofertele urcate de firme.
 //
 // Clientul NU vede statusul declarat de firmă (decizia din 12 și 22 oct): îl
-// întrebăm separat, iar comparația o facem noi în admin.
+// întrebăm separat, iar comparația o facem noi în admin. Singura excepție, din 14
+// dec 2026 (Radu): „nu răspunde” îi apare ca „v-a căutat o firmă” (lib/firma-cautat).
 
 import 'server-only';
 import { revalidatePath } from 'next/cache';
@@ -51,6 +52,7 @@ import { countyAlertPayloadFromLead } from './lead-alerts';
 import { escapeHtml, sendEmail, sendCountyLeadAlert, PORTAL_BASE_URL } from './email';
 import { notifyFirmsClientClosed } from './lead-closed-firms';
 import { getLeadClickStats } from './lead-clicks';
+import { getFirmTries, type FirmTried } from './firma-cautat';
 import { logLeadSends, sentFrom } from './lead-sends';
 import { offersForLead, type OfferForClient } from './oferte';
 import { recordClientEvent } from './client-events';
@@ -161,6 +163,8 @@ export interface AccountFirm {
   claimedAt: string;
   /** Firma a renunțat la cerere după ce i-a primit datele (coloana J din Revendicări). Motivul nu-l arătăm. */
   withdrawnAt: string | null;
+  /** Firma l-a căutat și nu a dat de el (lib/firma-cautat). */
+  tried: FirmTried | null;
   report: FirmReport | null;
   reportedAt: string | null;
   /** Tot ce a răspuns clientul despre firmă, în ordine, pentru istoricul ei. */
@@ -317,7 +321,12 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
     offersForLead(lead.timestamp),
   ]);
 
-  const firms: AccountFirm[] = shownClaims(claims, lead.timestamp).map((c) => {
+  const shown = shownClaims(claims, lead.timestamp);
+  const tries = await getFirmTries(shown).catch((err) => {
+    console.error('[cont] firma v-a căutat:', err);
+    return new Map<string, FirmTried>();
+  });
+  const firms: AccountFirm[] = shown.map((c) => {
     const company = companyForClaim(c, companies);
     const history = reports.get(c.timestamp) ?? [];
     const report = history[history.length - 1];
@@ -330,6 +339,7 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
       city: company?.location.city ?? null,
       claimedAt: c.approvedAt || c.timestamp,
       withdrawnAt: c.releasedAt || null,
+      tried: tries.get(c.timestamp) ?? null,
       report: report?.status ?? null,
       reportedAt: report?.at ?? null,
       reports: history,

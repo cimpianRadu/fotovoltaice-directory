@@ -150,6 +150,41 @@ function ProgressSteps({ data }: { data: AccountLeadData }) {
   );
 }
 
+/**
+ * Firma a sunat și nu a dat de el (Radu, 14 dec 2026; lib/firma-cautat): clientul află cine l-a
+ * căutat și când, și o poate suna el. Stă sus, ca să nu se piardă sub detalii.
+ */
+function TriedCard({ firms, demo }: { firms: AccountFirm[]; demo: boolean }) {
+  return (
+    <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+      <h2 className="text-base font-semibold text-amber-900">
+        {firms.length === 1 ? 'V-a căutat o firmă' : `V-au căutat ${firms.length} firme`}
+      </h2>
+      <ul className="mt-2 space-y-4">
+        {firms.map((f) => (
+          <li key={f.claimTs}>
+            <p className="text-sm text-amber-900">
+              <strong>{f.name}</strong> este interesată de proiectul dumneavoastră și a încercat să vă contacteze
+              {f.tried?.when}.{' '}
+              {f.phone
+                ? 'O puteți suna la numărul de mai jos.'
+                : 'Dacă aveți un apel pierdut de la un număr necunoscut, puteți suna înapoi.'}
+            </p>
+            {f.phone && (
+              <a
+                href={demo ? undefined : `tel:${f.phone.replace(/\s/g, '')}`}
+                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-white hover:bg-primary-dark sm:w-auto"
+              >
+                <span aria-hidden>📞</span> Sunați la {f.phone}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Logoul de pe fișa din director sau, fără el, inițialele, ca pe cardurile din director. */
 function FirmAvatar({ firm }: { firm: AccountFirm }) {
   if (firm.logo) {
@@ -748,6 +783,7 @@ export default function AccountLeadView({
   // Firmele care au renunțat rămân pe pagină, dedesubt (Radu, 30 oct: „să își vadă tot journey-ul”).
   const active = data.firms.filter((f) => !f.withdrawnAt);
   const firms = [...active, ...data.firms.filter((f) => f.withdrawnAt)];
+  const tried = data.open && !data.informez ? active.filter((f) => f.tried) : [];
   return (
     <div className="space-y-6">
       <div>
@@ -769,6 +805,8 @@ export default function AccountLeadView({
           {data.localitate ? `${data.localitate}, ` : ''}județul {data.judet}
         </p>
       </div>
+
+      {tried.length > 0 && <TriedCard firms={tried} demo={demo} />}
 
       <div className="rounded-xl border border-border bg-white px-5 py-5">
         <ProgressSteps data={data} />
