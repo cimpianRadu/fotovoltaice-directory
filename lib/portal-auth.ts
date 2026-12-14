@@ -13,7 +13,8 @@ export const PORTAL_PENDING_COOKIE = 'portal_pending';
  * httpOnly de mai sus, verificat pe server. Îl pune și îl scoate middleware-ul.
  */
 export const PORTAL_HINT_COOKIE = 'portal_hint';
-export const PORTAL_SESSION_DAYS = 30;
+/** 90 din 14 dec 2026 (era 30). Se numără de la login, nu de la ultima vizită. */
+export const PORTAL_SESSION_DAYS = 90;
 
 // Contul clientului (lib/client-auth). Numele stau aici pentru că și
 // middleware-ul (Edge) le citește, iar client-auth e doar pentru server.

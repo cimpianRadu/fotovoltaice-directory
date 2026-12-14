@@ -1560,8 +1560,8 @@ export async function markClaimReminded(
 //   `intrat` — pasul 2, link sau cod acceptat;
 //   `vazut`  — firma a deschis portalul cu o sesiune deja validă.
 // Al treilea e cel care face jurnalul să răspundă la „intră lumea pe portal?".
-// Sesiunea ține 30 de zile, deci loginurile sunt rare prin construcție: o firmă
-// care intră zilnic produce un singur `intrat` pe lună. Fără `vazut`, jurnalul
+// Sesiunea ține 90 de zile, deci loginurile sunt rare prin construcție: o firmă
+// care intră zilnic produce un singur `intrat` la trei luni. Fără `vazut`, jurnalul
 // măsura autentificările, nu folosirea.
 // ── Urmăriri ────────────────────────────────────────────────────────────────
 // Firma „urmărește" o cerere pe care clientul se informează: nu consumă un loc
