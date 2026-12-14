@@ -28,6 +28,7 @@ const HIDE_ON = [
   // Ghidul pentru firme („cum găsești clienți”): cititorul e instalator, nu client.
   '/ghid/cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri',
   '/ghid/casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii',
+  '/ghid/lead-uri-instalatori-fotovoltaice-2026-cost-pe-lead-vs-comision',
 ];
 
 export default function CtaPopup() {

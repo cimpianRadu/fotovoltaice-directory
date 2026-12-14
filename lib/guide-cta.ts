@@ -45,6 +45,16 @@ export const GUIDE_CTA: Record<string, GuideCta> = {
     footnote: 'Cont gratuit, fără abonament și fără cost pe cerere.',
   },
 
+  // Pentru firme: cost pe lead, abonament sau comision la contract.
+  'lead-uri-instalatori-fotovoltaice-2026-cost-pe-lead-vs-comision': {
+    title: 'Vrei cereri fără să plătești înainte?',
+    description:
+      'Îți faci contul gratuit, bifezi județele în care montezi și primești pe email cererile noi. Plătești comisionul doar dacă semnezi contractul cu clientul.',
+    ctaLabel: 'Vezi cererile din județul tău',
+    href: '/pentru-instalatori',
+    footnote: 'Cont gratuit, fără abonament și fără cost pe cerere.',
+  },
+
   // 605 intrări în 30 de zile, cel mai vizitat ghid. Cine îl citește are deja
   // panouri și vrea stocare, deci întrebarea corectă nu e „vreți un sistem".
   'casa-verde-baterii-2026-program-stocare-afm': {
