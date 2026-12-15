@@ -10090,6 +10090,98 @@
         "comision",
         "platforme-cereri"
       ]
+    },
+    {
+      "slug": "tarife-retea-2027-anre-cat-creste-factura-curent-ianuarie",
+      "published": true,
+      "publishedAt": "2026-12-15",
+      "author": "Radu, Specialist Instalatori Fotovoltaice",
+      "title": "Tarife Rețea 2027: Cât Crește Factura la Curent din Ianuarie",
+      "metaDescription": "ANRE a aprobat tarifele de rețea din 1 ianuarie 2027: +4,15 bani/kWh cu TVA în medie, +12,45 lei/lună la 300 kWh. Calculul pe zone și pentru prosumatori.",
+      "heroDescription": "Pe 15 decembrie 2026, ANRE a aprobat tarifele de transport și distribuție de la 1 ianuarie 2027. Cât plătești în plus pe lună, în zona ta, cât înseamnă din factură și de ce curentul făcut pe acoperiș nu plătește rețeaua.",
+      "image": "/images/guides/tarife-retea-2027-anre-cat-creste-factura-curent-ianuarie.jpg",
+      "sections": [
+        {
+          "id": "raspuns-scurt",
+          "title": "Pe scurt: cu cât crește factura din 1 ianuarie 2027",
+          "content": "**ANRE a aprobat pe 15 decembrie 2026 tarifele de transport și distribuție de la 1 ianuarie 2027. Impactul mediu este de 3,43 bani pe kWh fără TVA, adică 4,15 bani pe kWh cu TVA 21%: la un consum de 300 kWh pe lună plătești cu aproximativ 12,45 lei mai mult.** ([comunicatul ANRE din 15.12.2026](https://anre.ro/comunicat-de-presa-dupa-ce-taie-cheltuieli-nejustificate-in-valoare-de-67-milioane-lei-anre-a-aprobat-cea-mai-mica-rata-a-cresterii-din-ultimii-ani-pentru-tarifele-de-transport-si-distributie-energ/))\n\n- **Tariful de rețea** (distribuție, transport și servicii de sistem) crește cu 7–11%, în funcție de zonă.\n- **Factura totală** crește mult mai puțin, cu aproximativ 2–4%, pentru că rețeaua e doar o parte din prețul pe kWh.\n- **Scumpirea se aplică la fiecare kWh luat din rețea**, la orice furnizor și pe orice tip de contract, inclusiv la prosumatori.\n- **Curentul pe care îl faci pe acoperiș și îl consumi direct în casă nu trece prin rețea**, deci nu plătește nici tariful vechi, nici scumpirea.\n\nDacă vrei să vezi cât poți produce singur, [cere oferte de panouri fotovoltaice de la firmele din județul tău](/cere-oferta). Cererea e gratuită și primești ofertele direct de la firme."
+        },
+        {
+          "id": "cat-platesti-in-plus",
+          "title": "Cât plătești în plus pe lună, după consum",
+          "content": "**Pe media națională dată de ANRE (4,15 bani/kWh cu TVA), scumpirea arată așa:**\n\n| Consum lunar | În plus pe lună (cu TVA) | În plus pe an (cu TVA) |\n|---|---|---|\n| 100 kWh | 4,15 lei | 49,80 lei |\n| 200 kWh | 8,30 lei | 99,60 lei |\n| 300 kWh | 12,45 lei | 149,40 lei |\n| 500 kWh | 20,75 lei | 249,00 lei |\n\n*Calcul: 3,43 bani/kWh fără TVA ([ANRE](https://anre.ro/comunicat-de-presa-dupa-ce-taie-cheltuieli-nejustificate-in-valoare-de-67-milioane-lei-anre-a-aprobat-cea-mai-mica-rata-a-cresterii-din-ultimii-ani-pentru-tarifele-de-transport-si-distributie-energ/)) × 1,21 (TVA) × consumul. Pe an: lunar × 12.*\n\nMedia ascunde diferențe între zone. În București, Banat și Dobrogea creșterea e mai mare decât media, în Transilvania și Muntenia Nord e mai mică. Calculul pe fiecare zonă e în secțiunea următoare."
+        },
+        {
+          "id": "pe-zone",
+          "title": "Tarifele de distribuție 2027 pe zone: cât crește în zona ta",
+          "content": "**Tariful de distribuție e partea din factură care depinde de zona în care locuiești, nu de furnizor.** Valorile pentru 2027 sunt cele din [proiectele de ordin publicate de ANRE pe 15 decembrie 2026](https://anre.ro/proiecte-de-ordin-privind-aprobarea-tarifelor-de-transport-distributie-al-a-energiei-electrice-aplicabile-de-la-01-ianuarie-2027/). Pentru casele racordate la joasă tensiune (aproape toate), tariful de pe factură este suma tarifelor pe înaltă, medie și joasă tensiune (art. 2 din fiecare proiect de ordin).\n\n| Zona (operatorul de distribuție) | Distribuție 2026 (lei/MWh) | Distribuție 2027 (lei/MWh) | Variație | În plus pe kWh, cu TVA* | În plus la 300 kWh/lună* |\n|---|---|---|---|---|---|\n| Muntenia Sud (București), Banat, Dobrogea (Rețele Electrice România) | 317,39 | 357,33 | +12,58% | 5,08 bani | 15,23 lei |\n| Oltenia (Distribuție Energie Oltenia) | 333,25 | 364,97 | +9,52% | 4,08 bani | 12,25 lei |\n| Moldova (Delgaz Grid) | 387,91 | 419,15 | +8,05% | 4,03 bani | 12,08 lei |\n| Transilvania Nord, Transilvania Sud, Muntenia Nord (Distribuție Energie Electrică România) | 355,34 | 381,29 | +7,30% | 3,39 bani | 10,16 lei |\n\n*\\*Include și transportul și serviciile de sistem, la fel ca media ANRE: tariful de extragere din rețea (TL) urcă de la 36,45 la 40,19 lei/MWh (+10,26%, proiectul de ordin pentru Transelectrica), iar serviciile de sistem scad cu 13,47% (comunicatul ANRE), adică de la 12,72 la aproximativ 11,01 lei/MWh. Tarifele 2026: [cronologia scumpirilor la curent](/ghid/pret-energie-electrica-2021-2026-cronologie-scumpiri) și comparatorul ANRE. Fără TVA în tabel, cu TVA 21% în ultimele două coloane.*\n\nMedia simplă a celor patru zone iese 3,42 bani/kWh fără TVA, practic aceeași cu cea anunțată de ANRE (3,43). Ordinele finale se publică în Monitorul Oficial și intră în vigoare la 1 ianuarie 2027."
+        },
+        {
+          "id": "procent-din-factura",
+          "title": "Cât înseamnă în procente: rețeaua +7–11%, factura +2–4%",
+          "content": "**Procentele din presă (9–11%) sunt ale tarifelor de rețea, nu ale facturii.** ANRE scrie explicit că modificarea „nu reprezintă o majorare procentuală similară a prețului final”. Pe prețuri reale din zona București (Rețele Electrice România, +5,08 bani/kWh cu TVA):\n\n| Prețul tău final pe kWh (cu TVA) | Exemplu | Creștere |\n|---|---|---|\n| 1,19 lei | cea mai ieftină ofertă din București, 10.12.2026 | +4,3% |\n| 1,73 lei | o ofertă din mijlocul pieței, 10.12.2026 | +2,9% |\n| 1,93 lei | serviciul universal Electrica, 1 ian – 31 mar 2027 | +2,6% |\n\n*Prețurile: [prețul kWh pe furnizor](/ghid/pret-kwh-curent-electric-pe-furnizor-2026-hidroelectrica-eon-electrica-ppc-premier), din comparatorul ANRE și din oferta publicată de furnizor. Creșterea = 0,0508 lei ÷ prețul final.*\n\nCu cât plătești mai puțin pe energie, cu atât scumpirea rețelei cântărește mai mult în procente, pentru că tariful de rețea e același la toți furnizorii din zonă."
+        },
+        {
+          "id": "cine-plateste",
+          "title": "Cine plătește scumpirea: toți cei care iau curent din rețea",
+          "content": "**Tarifele de rețea sunt aceleași pentru toți clienții dintr-o zonă, indiferent de furnizor.** Le plătești pe fiecare kWh consumat din rețea, chiar dacă ai contract cu preț fix: prețul fix se referă la energia activă, iar tarifele reglementate se pot modifica pe durata contractului.\n\nDe ce cresc: ANRE spune că „inflația rămâne însă principalul factor de creștere al tarifelor” și că a respins 67,8 milioane de lei din costurile cerute de operatori. Tarifele de rețea se aprobă în fiecare an; în 2026 crescuseră la trei din patru operatori.\n\nComunicatul de pe 15 decembrie se referă la transport, distribuție și servicii de sistem. Certificatele verzi și contribuția pentru cogenerare se stabilesc separat."
+        },
+        {
+          "id": "prosumatori",
+          "title": "Ai panouri? Ce se schimbă pentru prosumatori",
+          "content": "**Prosumatorul plătește scumpirea doar pe kWh-ul luat din rețea. kWh-ul produs și consumat direct în casă nu trece prin contorul dinspre rețea, deci nu plătește deloc tarifele de rețea.**\n\nCe scrie în regulile pentru prosumatori ([Ordinul ANRE 67/2026](/ghid/contract-prosumator-2026-ordinul-anre-67-ce-semnezi-cand-primesti-banii), art. 13): energia consumată din rețea „se facturează potrivit contractului de furnizare, cu evidențierea distinctă a componentelor prevăzute de lege”, adică și cu tarifele de rețea. Energia trimisă în rețea o cumpără furnizorul la prețul de decontare, pornind de la prețul energiei active, fără tarifele de rețea.\n\nCe înseamnă în bani, în 2027 (distribuție + transport + servicii de sistem, cu TVA):\n\n| Zona | Rețeaua pe kWh luat din rețea, 2027 |\n|---|---|\n| Muntenia Sud (București), Banat, Dobrogea | 0,49 lei |\n| Oltenia | 0,50 lei |\n| Transilvania Nord, Transilvania Sud, Muntenia Nord | 0,52 lei |\n| Moldova | 0,57 lei |\n\n*Calcul din tabelul de mai sus: distribuție 2027 + 40,19 (TL) + ~11,01 (servicii de sistem) lei/MWh, × 1,21.*\n\nDe aici vine regula practică: **un kWh consumat când îl produci valorează prețul întreg de pe factură** (în București, între 1,19 și 2,50 lei cu TVA, în funcție de ofertă), iar unul trimis în rețea se plătește la prețul de decontare (de exemplu 0,395 lei/kWh fără TVA la [Hidroelectrica, în ofertele din decembrie](/ghid/prosumator-hidroelectrica-2026-contract-pret-surplus-ordinul-anre-67)). Seara, același efect îl are o baterie: curentul de pe acoperiș, stocat ziua și consumat seara, nu plătește rețeaua. Când merită bateria: [amortizarea bateriei fotovoltaice](/ghid/merita-bateria-fotovoltaica-2026-amortizare-astepti-casa-verde)."
+        },
+        {
+          "id": "ce-poti-face",
+          "title": "Ce poți face înainte de 1 ianuarie",
+          "content": "1. **Cere oferte de panouri fotovoltaice.** Pe [instalatori-fotovoltaice.ro](/cere-oferta) completezi o cerere gratuită, cu consumul tău, și primești oferte de la firmele care lucrează în județul tău. Fiecare kWh făcut pe acoperiș și consumat în casă iese din calculul de mai sus. Dacă vrei întâi o estimare, [calculatorul de panouri fotovoltaice](/calculator-panouri-fotovoltaice) îți arată producția și economia pe consumul tău.\n2. **Mută consumul mare pe timpul zilei**, dacă ai deja panouri: mașina de spălat, boilerul, încărcarea mașinii electrice. Ziua consumi din producția ta, nu din rețea.\n3. **Verifică prețul energiei active.** E singura parte din factură pe care o stabilește furnizorul; comparația pe zone e în [prețul kWh pe furnizor](/ghid/pret-kwh-curent-electric-pe-furnizor-2026-hidroelectrica-eon-electrica-ppc-premier).\n\nNu știm ce alte schimbări mai urmează în 2027, dar fiecare kWh pe care nu-l mai iei din rețea e un kWh pe care nu-l mai plătești, la orice tarif."
+        },
+        {
+          "id": "surse",
+          "title": "Surse",
+          "content": "- [Comunicatul ANRE din 15.12.2026](https://anre.ro/comunicat-de-presa-dupa-ce-taie-cheltuieli-nejustificate-in-valoare-de-67-milioane-lei-anre-a-aprobat-cea-mai-mica-rata-a-cresterii-din-ultimii-ani-pentru-tarifele-de-transport-si-distributie-energ/): decizia, impactul mediu de 3,43 bani/kWh fără TVA, variațiile pe componente, costurile respinse.\n- [Proiectele de ordin pentru tarifele de la 1 ianuarie 2027, ANRE](https://anre.ro/proiecte-de-ordin-privind-aprobarea-tarifelor-de-transport-distributie-al-a-energiei-electrice-aplicabile-de-la-01-ianuarie-2027/): tarifele pe operatori și tariful de transport.\n- [Ordinul ANRE 67/2026 pentru prosumatori](/ghid/contract-prosumator-2026-ordinul-anre-67-ce-semnezi-cand-primesti-banii), art. 13: facturarea energiei consumate și livrate.\n- Tarifele 2026 și componentele prețului: [cronologia scumpirilor](/ghid/pret-energie-electrica-2021-2026-cronologie-scumpiri) și [prețul kWh pe furnizor](/ghid/pret-kwh-curent-electric-pe-furnizor-2026-hidroelectrica-eon-electrica-ppc-premier).\n\n*Calculele pe zone sunt făcute de noi pe valorile din documentele ANRE. Verificat pe 15.12.2026.*"
+        }
+      ],
+      "faq": [
+        {
+          "question": "Cu cât crește factura la curent din 1 ianuarie 2027?",
+          "answer": "În medie cu 4,15 bani pe kWh cu TVA (3,43 bani fără TVA, potrivit ANRE). La 300 kWh pe lună înseamnă aproximativ 12,45 lei în plus, adică 149 de lei pe an. În procente, factura totală crește cu aproximativ 2–4%, în funcție de prețul pe care îl plătești."
+        },
+        {
+          "question": "De ce se spune că tarifele cresc cu 9–11%, dar factura crește mai puțin?",
+          "answer": "Procentele sunt ale tarifelor de rețea (distribuție la joasă tensiune +9,10%, transport +10,26%), nu ale prețului final. Rețeaua e doar o parte din prețul pe kWh, alături de energia activă, certificatele verzi, cogenerare, acciză și TVA."
+        },
+        {
+          "question": "În ce zonă crește cel mai mult tariful de distribuție în 2027?",
+          "answer": "În zona Rețele Electrice România (Muntenia Sud, inclusiv București, Banat și Dobrogea): de la 317,39 la 357,33 lei/MWh, +12,58%. Cu transportul și serviciile de sistem, creșterea e de 5,08 bani/kWh cu TVA. Cea mai mică creștere e în Transilvania și Muntenia Nord (+7,30%)."
+        },
+        {
+          "question": "Se aplică scumpirea și dacă am contract cu preț fix?",
+          "answer": "Da. Prețul fix se referă la energia activă stabilită de furnizor. Tarifele de transport și distribuție sunt aprobate de ANRE și se aplică tuturor clienților dintr-o zonă, indiferent de furnizor și de tipul contractului."
+        },
+        {
+          "question": "Prosumatorii plătesc scumpirea tarifelor de rețea?",
+          "answer": "Doar pe energia luată din rețea. Potrivit Ordinului ANRE 67/2026, energia consumată din rețea se facturează cu toate componentele din contract. Energia produsă și consumată direct în casă nu trece prin rețea, deci nu plătește tarifele de rețea."
+        },
+        {
+          "question": "Cum pot plăti mai puțin pe tarifele de rețea?",
+          "answer": "Consumând mai puțin curent din rețea: cu panouri fotovoltaice pe acoperiș, cu consumul mare mutat ziua și, seara, cu o baterie. Pe instalatori-fotovoltaice.ro poți cere gratuit oferte de panouri fotovoltaice de la firmele din județul tău."
+        },
+        {
+          "question": "Când intră în vigoare noile tarife de transport și distribuție?",
+          "answer": "La 1 ianuarie 2027. ANRE le-a aprobat în ședința Comitetului de Reglementare din 15 decembrie 2026, iar ordinele se publică în Monitorul Oficial."
+        }
+      ],
+      "relatedSpecializations": [
+        "rezidential"
+      ],
+      "tags": [
+        "pret-energie",
+        "tarife",
+        "anre",
+        "prosumator",
+        "factura"
+      ]
     }
   ]
 }
