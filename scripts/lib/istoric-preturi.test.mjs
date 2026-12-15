@@ -58,6 +58,8 @@ test('oferta inventată sau fără dovadă nu intră în cifre', () => {
   assert.match(evalueazaOferta({ ...oferta, pret: 17500 }, ctx()).motiv, /nu apare/);
   assert.match(evalueazaOferta({ ...oferta, tvaDovada: 'TVA inclus în preț' }, ctx()).motiv, /TVA neclar/);
   assert.match(evalueazaOferta({ ...oferta, montajDovada: '' }, ctx()).motiv, /montaj neclar/);
+  // O frază din pagină care nu vorbește despre montaj nu e dovadă de montaj.
+  assert.match(evalueazaOferta({ ...oferta, montajDovada: 'Pretul include TVA 21%' }, ctx()).motiv, /montaj neclar/);
   assert.match(evalueazaOferta({ ...oferta, deLa: true }, ctx()).motiv, /de la/);
 });
 

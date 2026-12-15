@@ -43,7 +43,8 @@ export async function getPreturiFirme(luna?: string): Promise<LunaPreturi | null
   const zi = `${l}-01`;
 
   const [pagini, firme, rows, schimbari, deoparte, tva] = await Promise.all([
-    sql`SELECT p.status, p.eroare, s.firma, s.url FROM preturi_pagini p JOIN preturi_surse s ON s.id = p.sursa_id WHERE p.luna = ${zi}`,
+    // Doar sursele active: o pagină scoasă din urmărire nu mai intră în „pagini citite”.
+    sql`SELECT p.status, p.eroare, s.firma, s.url FROM preturi_pagini p JOIN preturi_surse s ON s.id = p.sursa_id WHERE p.luna = ${zi} AND s.activa`,
     sql`SELECT DISTINCT s.firma, (o.pachet IS NOT NULL) AS in_pachet FROM preturi_oferte o JOIN preturi_surse s ON s.id = o.sursa_id
       WHERE o.luna = ${zi} AND s.activa AND o.status = 'bun'`,
     // Cea mai ieftină ofertă a fiecărei firme pe pachet, ca o firmă cu 20 de variante să nu dea singură rezultatul.

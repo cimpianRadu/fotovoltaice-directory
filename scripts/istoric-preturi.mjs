@@ -226,7 +226,7 @@ const lei = (n) => Math.round(n).toLocaleString('ro-RO');
 
 async function raport() {
   const luna = lunaArg();
-  const pagini = await sql`SELECT p.status, p.eroare, s.firma, s.url FROM preturi_pagini p JOIN preturi_surse s ON s.id = p.sursa_id WHERE p.luna = ${luna}`;
+  const pagini = await sql`SELECT p.status, p.eroare, s.firma, s.url FROM preturi_pagini p JOIN preturi_surse s ON s.id = p.sursa_id WHERE p.luna = ${luna} AND s.activa`;
   const firme = await sql`SELECT DISTINCT s.firma, (o.pachet IS NOT NULL) AS in_pachet FROM preturi_oferte o JOIN preturi_surse s ON s.id = o.sursa_id WHERE o.luna = ${luna} AND s.activa AND o.status = 'bun'`;
   console.log(`Luna ${luna.slice(0, 7)}: ${pagini.filter((p) => p.status === 'ok').length} din ${pagini.length} pagini citite, ` +
     `${new Set(firme.map((f) => f.firma)).size} firme cu oferte bune, ${new Set(firme.filter((f) => f.in_pachet).map((f) => f.firma)).size} în pachetele urmărite.`);

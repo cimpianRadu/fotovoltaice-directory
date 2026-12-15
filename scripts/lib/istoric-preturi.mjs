@@ -40,6 +40,11 @@ export function numereDinPagina(markdown) {
 const simplu = (s) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
 
+/** Citatul vorbește despre montaj (nu doar apare în pagină)? */
+export function vorbesteDespreMontaj(citat) {
+  return /montaj|monteaz|montam|instal|manoper|la cheie|punere in functiune|punerea in functiune/.test(simplu(citat));
+}
+
 /** Citatul dat ca dovadă chiar apare în pagină? */
 export function dovadaApare(citat, paginaSimpla) {
   // Fără spații: pagina scrie des „32.377,69RON”, iar citatul „32.377,69 RON”.
@@ -175,7 +180,10 @@ export function evalueazaOferta(o, { sursa, numere, paginaSimpla, markdown = '',
   }
 
   let montaj = sursa.montaj ?? null;
-  if (!montaj && dovadaApare(o.montajDovada, paginaSimpla) && ['inclus', 'separat', 'fara'].includes(o.montaj)) montaj = o.montaj;
+  // Dovada trebuie să și vorbească despre montaj: pe 15 dec 2026 extragerea a dat drept
+  // dovadă „Funcția de backup este integrată în unitatea SigenStor.”, care apare în pagină.
+  if (!montaj && dovadaApare(o.montajDovada, paginaSimpla) && vorbesteDespreMontaj(o.montajDovada)
+    && ['inclus', 'separat', 'fara'].includes(o.montaj)) montaj = o.montaj;
   // Montajul scris chiar în denumirea ofertei, dacă denumirea apare în pagină.
   if (!montaj && dovadaApare(o.nume, paginaSimpla)) {
     const n = simplu(o.nume);
