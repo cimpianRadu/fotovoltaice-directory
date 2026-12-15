@@ -18,11 +18,9 @@ function getHeroImage(slug: string): string | null {
 import FAQ from '@/components/seo/FAQ';
 import JsonLd from '@/components/seo/JsonLd';
 import HomeLeadHero from '@/components/home/HomeLeadHero';
-import CalculatorTabs from '@/components/home/CalculatorTabs';
-import { getKitPriceCurve } from '@/lib/kit-price-curve';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import PremiumPoolSection from '@/components/promo/PremiumPoolSection';
-import { getCompanies, getCoveredCounties, getPremiumCompanies, getCompaniesByCounty, slugifyCounty } from '@/lib/utils';
+import { getCompanies, getCoveredCounties, getPremiumCompanies, slugifyCounty } from '@/lib/utils';
 import {
   calendarAgeDays,
   cerereAgeLabel,
@@ -34,7 +32,6 @@ import {
 import { getPublicLeads, getLeadsSince, getClaims, rethrowIfSheetsConfigured, type PublicLead } from '@/lib/sheets';
 import { generateOrganizationJsonLd, generateWebSiteJsonLd, generateFAQJsonLd } from '@/lib/seo';
 import { PRICING } from '@/lib/pricing';
-import HomeFinantareCta from '@/components/home/HomeFinantareCta';
 import HomeInstalatoriCta from '@/components/home/HomeInstalatoriCta';
 import HomeFindInstaller from '@/components/home/HomeFindInstaller';
 import guidesData from '@/data/guides.json';
@@ -50,11 +47,20 @@ const ANRE_COUNT = getCompanies().filter((c) => c.anreMatch !== null).length;
 // Lightweight client search index — firm name → page, county → judet page
 const FIRM_INDEX = getCompanies().map((c) => ({ name: c.name, slug: c.slug }));
 const COUNTY_INDEX = getCoveredCounties().map((name) => ({ name, slug: slugifyCounty(name) }));
-const TOP_COUNTIES = getCoveredCounties()
-  .map((name) => ({ name, slug: slugifyCounty(name), count: getCompaniesByCounty(name).length }))
-  .sort((a, b) => b.count - a.count)
-  .slice(0, 6)
-  .map(({ name, slug }) => ({ name, slug }));
+// Toate județele acoperite, nu doar primele 6 (15 dec 2026, raportul de
+// vizibilitate). Paginile de județ stau pe locul 8–18 la „panouri fotovoltaice
+// + oraș”, iar home-ul e pagina cea mai puternică din site: un link de aici spre
+// fiecare le ajută să urce. Alfabetic, ca omul să-și găsească județul repede.
+const ALL_COUNTIES = [...COUNTY_INDEX].sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+
+// Cele mai citite ghiduri din Search Console (15 nov–13 dec 2026), nu ultimele
+// publicate: un vizitator nou are mai mult de câștigat din ce caută lumea.
+// De revăzut la raportul lunar de vizibilitate.
+const MOST_READ_GUIDES = [
+  'pret-kw-prosumator-2026-per-furnizor-eon-hidro-ppc-electrica-premier',
+  'lista-firme-autorizate-afm-casa-verde-fotovoltaice-2026',
+  'baterie-huawei-luna2000-modele-capacitati-casa-verde-2026',
+];
 
 export const metadata: Metadata = {
   alternates: {
@@ -224,6 +230,13 @@ function RecentRequests({ cereri, total }: { cereri: PublicLead[]; total: number
           <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
         </svg>
       </Link>
+
+      {/* Banda „Pentru firme de instalare” s-a mutat aici pe 15 dec 2026: avea un
+          click în 30 de zile pe home, iar instalatorul care se uită la cereri e
+          exact omul căruia îi folosește linkul. */}
+      <p className="mt-3 text-sm text-white/70">
+        Sunteți instalator? <HomeInstalatoriCta compact />
+      </p>
     </div>
   );
 }
@@ -301,55 +314,48 @@ export default async function HomePage() {
       {/* Căutarea după firmă sau județ, coborâtă aici din hero pe 21 sept 2026,
           când locul ei din hero l-au luat testimonialele. */}
       <section className="max-w-7xl mx-auto px-4 pb-14">
-        <HomeFindInstaller firms={FIRM_INDEX} counties={COUNTY_INDEX} topCounties={TOP_COUNTIES} />
-      </section>
-
-      {/* Banda pentru instalatori, urcată aici pe 10 septembrie 2026. Înainte,
-          singurul lucru adresat firmelor stătea la finalul paginii („Listează-ți
-          firma gratuit"), iar /pentru-instalatori, pagina care chiar explică
-          înțelegerea, a primit 3 vizualizări în 30 de zile fiindcă nu ducea nimic
-          spre ea. Din 1 nov 2026 e singura ușă spre pagina aia de pe homepage:
-          cea din hero a făcut loc cererilor reale.
-
-          Nu e o a doua pâlnie pusă peste cea de client: heroul vorbește cu
-          clientul, asta e o singură bandă, o singură dată. */}
-      <section className="max-w-7xl mx-auto px-4 py-10">
-        <div className="rounded-2xl border-2 border-primary/25 bg-primary/5 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div>
-            <p className="text-xs font-semibold text-primary-dark uppercase tracking-wider mb-1.5">
-              Pentru firme de instalare
-            </p>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Cererile ajung la firmele din județul lor
-            </h2>
-            <p className="text-gray-600 mt-1.5 text-sm leading-relaxed max-w-xl">
-              Vedeți cererile din județele dumneavoastră, le preluați pe cele care vă interesează și
-              vorbiți direct cu omul. Listarea, preluarea cererilor și portalul sunt gratuite.
-            </p>
-          </div>
-          <div className="shrink-0 flex flex-col items-start sm:items-end gap-2">
-            <HomeInstalatoriCta />
-            <Link
-              href="/listeaza-firma"
-              className="text-xs font-medium text-gray-500 hover:text-primary-dark transition-colors"
-            >
-              sau listați-vă firma direct &rarr;
-            </Link>
-          </div>
-        </div>
+        <HomeFindInstaller firms={FIRM_INDEX} counties={COUNTY_INDEX} topCounties={ALL_COUNTIES} />
       </section>
 
       {/* Featured Companies — Premium pool when available, else promote ad packages */}
       <section className="max-w-7xl mx-auto px-4 py-16">
-        {/* Două taburi în loc de două carduri stivuite. Curba de preț se
-            citește pe server, fișierul de scrape nu are ce căuta în bundle-ul
-            clientului. Widgetul de baterii primește linkul spre ghid, fiindcă aici
-            omul dă peste el fără să fi citit despre program. */}
-        <div className="mb-10">
-          <CalculatorTabs
-            priceCurve={getKitPriceCurve()}
-            batteryGuideHref="/ghid/casa-verde-baterii-2026-program-stocare-afm"
-          />
+        {/* Calculatoarele, ca două linkuri spre paginile lor (15 dec 2026). Pe home
+            erau widgeturi întregi cu taburi: 216 pași completați în 30 de zile, dar
+            3 click-uri spre cerere. Pe paginile proprii au tot ce le trebuie. */}
+        <div className="mb-12 grid gap-3 sm:grid-cols-2">
+          {[
+            {
+              href: '/calculator-panouri-fotovoltaice',
+              title: 'Calculator sistem fotovoltaic',
+              body: 'Cât costă sistemul pentru consumul dumneavoastră și în câți ani se amortizează.',
+            },
+            {
+              href: '/calculator-casa-verde-baterii',
+              title: 'Calculator baterie Casa Verde',
+              body: 'Ce capacitate vă trebuie și ce punctaj obțineți la programul de stocare.',
+            },
+          ].map((c) => (
+            <Link
+              key={c.href}
+              href={c.href}
+              data-umami-event="home_calculator_link"
+              data-umami-event-tinta={c.href}
+              className="group flex items-start gap-4 rounded-xl border border-border bg-white p-5 hover:border-primary/40 hover:shadow-md transition-all"
+            >
+              <span aria-hidden className="shrink-0 grid place-items-center w-10 h-10 rounded-lg bg-primary/10 text-primary-dark">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                  <rect x="5" y="3" width="14" height="18" rx="2" />
+                  <path strokeLinecap="round" d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-gray-900 group-hover:text-primary-dark transition-colors">
+                  {c.title} &rarr;
+                </span>
+                <span className="block text-sm text-gray-500 mt-0.5 leading-snug">{c.body}</span>
+              </span>
+            </Link>
+          ))}
         </div>
 
         {hasPremium ? (
@@ -401,82 +407,6 @@ export default async function HomePage() {
             </div>
           </>
         )}
-      </section>
-
-
-      {/* Finanțare pentru firme. Stătea la 53% din pagină, după secțiunea „De ce",
-          adică unde n-o găsea nimeni. Mutată aici pe 25 aug 2026, la ~20%, imediat
-          după banda de ofertă: alternează și cromatic, navy după surface.
-
-          Prima variantă punea două carduri egale, casă și
-          firmă, cu programele AFM în față — și dilua exact ce vrem promovat aici,
-          variantele private pe care stau partenerii de pe /finantare/firme. Programele
-          rămân în pagina de finanțare și în ghidurile lor, unde sunt argumentate.
-
-          Varianta rezidențială nu dispare, coboară la o linie de subsol: n-are ce căuta
-          la egalitate cu blocul B2B, dar nici nu vrem să rupem legătura spre ea.
-
-          Butonul duce în /finantare, nu în /finantare/firme. Pe 26 aug 2026 secțiunea
-          asta a plecat în producție cu linkul spre /finantare/firme, dar pagina aia a
-          rămas necommitată până confirmă partenerul cum arată, deci homepage-ul a
-          trimis într-un 404. Când pagina pentru firme intră live, aici se schimbă un
-          singur `href`. */}
-      <section className="bg-secondary">
-        <div className="max-w-7xl mx-auto px-4 py-14">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">
-              Pentru firme
-            </p>
-            <h2 className="text-2xl font-bold text-white">
-              Soluții de finanțare pentru proiecte fotovoltaice
-            </h2>
-            <p className="text-white/70 mt-2 text-sm leading-relaxed">
-              Un sistem pe hală, depozit sau fabrică nu se plătește obligatoriu dintr-o dată.
-              Diferența dintre ele nu e dobânda, ci cine rămâne proprietar și ce scoateți din
-              buzunar la început.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3 mt-7">
-            {[
-              {
-                title: 'Leasing financiar',
-                upfront: 'Avans',
-                body: 'Finanțatorul cumpără sistemul, dumneavoastră plătiți rate. Bunul finanțat garantează contractul, deci de obicei fără garanții în plus.',
-              },
-              {
-                title: 'Credit de investiții',
-                upfront: 'Avans și garanții',
-                body: 'Sistemul e al firmei din prima zi. Analiza e mai grea, dar costul total al finanțării poate ieși mai mic.',
-              },
-              {
-                title: 'ESCO și leasing operațional',
-                upfront: 'Zero',
-                body: 'Un investitor terț finanțează, construiește și deține sistemul, iar firma plătește lunar pentru energia produsă sau pe baza economiilor garantate prin contract.',
-                highlight: true,
-              },
-            ].map((r) => (
-              <div
-                key={r.title}
-                className="rounded-xl border border-white/10 bg-white/5 p-5 transition-colors hover:border-primary/40 hover:bg-white/10"
-              >
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    r.highlight ? 'bg-primary/25 text-primary' : 'bg-white/10 text-white/70'
-                  }`}
-                >
-                  {r.upfront}
-                </span>
-                <h3 className="mt-3 font-bold text-white">{r.title}</h3>
-                <p className="mt-1.5 text-sm text-white/60 leading-relaxed">{r.body}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <HomeFinantareCta href="/finantare">Compară variantele</HomeFinantareCta>
-          </div>
-        </div>
       </section>
 
 
@@ -539,7 +469,7 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-4 py-16">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Ghiduri Utile</h2>
+              <h2 className="text-2xl font-bold text-gray-900">Cele mai citite ghiduri</h2>
               <p className="text-gray-500 mt-1">Informații verificate pentru decizii informate</p>
             </div>
             <Link
@@ -551,10 +481,8 @@ export default async function HomePage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[...guidesData.guides]
-              .filter((g) => g.published !== false)
-              .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-              .slice(0, 3)
+            {MOST_READ_GUIDES.map((slug) => guidesData.guides.find((g) => g.slug === slug))
+              .filter((g): g is (typeof guidesData.guides)[number] => !!g && g.published !== false)
               .map((guide) => {
                 const heroImage = getHeroImage(guide.slug);
                 return (

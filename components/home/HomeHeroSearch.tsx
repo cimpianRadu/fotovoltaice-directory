@@ -89,7 +89,7 @@ export default function HomeHeroSearch({ firms, counties }: Props) {
           onFocus={() => setOpen(true)}
           placeholder="Caută o firmă după nume…"
           aria-label="Caută o firmă de instalare panouri fotovoltaice"
-          className="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-gray-800 placeholder-gray-400 outline-none h-8"
+          className="flex-1 min-w-0 bg-transparent text-base text-gray-800 placeholder-gray-400 outline-none h-8"
         />
         <button
           type="submit"

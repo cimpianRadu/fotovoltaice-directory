@@ -24,6 +24,11 @@ import { hasActiveAnreCert, countRegistryFirmsWithActiveCode } from '@/lib/anre'
 import LocalFacts, { countyPlace, countNoun } from '@/components/seo/LocalFacts';
 import PromovateSection from '@/components/promo/PromovateSection';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
+import { getCountyActivity, titleActivity, ACTIVITY_DAYS } from '@/lib/county-activity';
+import CountyActivityLine from '@/components/seo/CountyActivityLine';
+
+// Cifra de activitate din titlu vine din Sheets: pagina se regenerează de două ori pe zi.
+export const revalidate = 43200;
 
 interface Props {
   params: Promise<{ county: string }>;
@@ -45,10 +50,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const withAnre = companies.filter((c) => hasActiveAnreCert(c.anreMatch)).length;
   const registryC2A = countRegistryFirmsWithActiveCode(county, 'C2A');
 
+  const act = titleActivity(await getCountyActivity(county));
+  const firmeVerificate = countNoun(n, 'firmă verificată', 'firme verificate');
+
   return {
-    title: `Instalatori Panouri Fotovoltaice ${county} 2026: ${countNoun(n, 'Firmă Verificată', 'Firme Verificate')}, ${withAnre} cu Atestat ANRE`,
+    title: act
+      ? `Panouri Fotovoltaice ${county} 2026: ${countNoun(act.cereri, 'Cerere', 'Cereri')} în ${ACTIVITY_DAYS} de Zile, ${countNoun(n, 'Instalator', 'Instalatori')}`
+      : `Instalatori Panouri Fotovoltaice ${county} 2026: ${countNoun(n, 'Firmă Verificată', 'Firme Verificate')}, ${withAnre} cu Atestat ANRE`,
     description: clampMeta(
-      `${countNoun(n, 'firmă verificată', 'firme verificate')} de panouri fotovoltaice în ${county}, ${withAnre} cu atestat ANRE valabil. În registrul ANRE: ${countNoun(registryC2A, 'firmă', 'firme')} cu C2A în ${countyPlace(county)}. Cere oferte gratuit.`,
+      act
+        ? `${countNoun(act.cereri, 'cerere', 'cereri')} de ofertă pentru panouri fotovoltaice din ${countyPlace(county)} în ultimele ${ACTIVITY_DAYS} de zile${act.preluate > 0 ? `, ${act.preluate} preluate de instalatori` : ''}. ${firmeVerificate}, ${withAnre} cu atestat ANRE. Cereți oferte gratuit.`
+        : `${firmeVerificate} de panouri fotovoltaice în ${county}, ${withAnre} cu atestat ANRE valabil. În registrul ANRE: ${countNoun(registryC2A, 'firmă', 'firme')} cu C2A în ${countyPlace(county)}. Cere oferte gratuit.`,
     ),
     alternates: { canonical: `/firme/judet/${slug}` },
   };
@@ -61,6 +73,7 @@ export default async function CountyPage({ params }: Props) {
 
   const companies = sortCompanies(getCompaniesByCounty(county), 'relevance');
   const plusCompanies = getPlusCompaniesForCounty(county);
+  const activity = titleActivity(await getCountyActivity(county));
 
   return (
     <>
@@ -98,6 +111,7 @@ export default async function CountyPage({ params }: Props) {
             {countNoun(companies.length, 'firmă', 'firme')} de instalare panouri fotovoltaice și panouri solare
             cu sediul în {countyPlace(county)}, verificate în registrele publice
           </p>
+          {activity && <CountyActivityLine activity={activity} place={countyPlace(county)} />}
         </div>
 
         {plusCompanies.length > 0 && (

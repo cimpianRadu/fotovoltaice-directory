@@ -33,7 +33,7 @@ export default function HomeFindInstaller({
             key={c.slug}
             href={`/firme/judet/${c.slug}`}
             onClick={() => trackEvent('hero_pill_click', { county: c.name })}
-            className="text-xs sm:text-sm text-secondary bg-surface border border-border hover:border-primary/50 rounded-full px-3 py-1 transition-colors"
+            className="text-sm text-secondary bg-surface border border-border hover:border-primary/50 rounded-full px-3 py-1.5 sm:py-1 transition-colors"
           >
             {c.name}
           </Link>

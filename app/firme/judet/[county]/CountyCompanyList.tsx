@@ -39,7 +39,7 @@ export default function CountyCompanyList({ companies, county }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Caută firmă în ${county}...`}
-            className="w-full pl-10 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+            className="w-full pl-10 pr-3 py-2.5 text-base sm:text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
           />
         </div>
         {query.trim() && (

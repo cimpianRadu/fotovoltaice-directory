@@ -10,7 +10,18 @@ import { trackEvent } from '@/lib/analytics';
 // Evenimentul are `source` fiindcă spre /pentru-instalatori se va ajunge și din
 // alte locuri (bara de navigație o are deja); fără el n-am ști care plasare
 // aduce firmele.
-export default function HomeInstalatoriCta() {
+export default function HomeInstalatoriCta({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <Link
+        href="/pentru-instalatori"
+        onClick={() => trackEvent('pentru_instalatori_click', { source: 'home_cereri' })}
+        className="font-semibold text-primary-light underline underline-offset-2 hover:text-white transition-colors"
+      >
+        Vedeți cum preluați gratuit cererile din județele dumneavoastră &rarr;
+      </Link>
+    );
+  }
   return (
     <Link
       href="/pentru-instalatori"

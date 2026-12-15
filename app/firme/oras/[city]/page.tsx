@@ -20,7 +20,17 @@ import {
 } from '@/lib/utils';
 import { clampMeta } from '@/lib/utils-shared';
 import { hasActiveAnreCert } from '@/lib/anre';
-import LocalFacts from '@/components/seo/LocalFacts';
+import LocalFacts, { countNoun, countyPlace } from '@/components/seo/LocalFacts';
+import { getCountyActivity, titleActivity, ACTIVITY_DAYS } from '@/lib/county-activity';
+import CountyActivityLine from '@/components/seo/CountyActivityLine';
+
+// Cifra de activitate din titlu vine din Sheets: pagina se regenerează de două ori pe zi.
+export const revalidate = 43200;
+
+/** Județul orașului, după firmele cu sediul acolo (Craiova → Dolj). */
+function cityCounty(city: string): string | null {
+  return getCompaniesByCity(city)[0]?.location.county ?? null;
+}
 
 interface Props {
   params: Promise<{ city: string }>;
@@ -39,10 +49,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const companies = getCompaniesByCityArea(city);
 
+  const county = cityCounty(city);
+  const act = county ? titleActivity(await getCountyActivity(county)) : null;
+  const n = companies.length;
+
   return {
-    title: `Firme Montaj Panouri Fotovoltaice ${city} 2026 | ${companies.length} Instalatori Verificați`,
+    title: act
+      ? `Panouri Fotovoltaice ${city} 2026: ${countNoun(act.cereri, 'Cerere', 'Cereri')} în ${ACTIVITY_DAYS} de Zile, ${countNoun(n, 'Instalator', 'Instalatori')}`
+      : `Firme Montaj Panouri Fotovoltaice ${city} 2026 | ${n} Instalatori Verificați`,
     description: clampMeta(
-      `${companies.length} firme verificate de instalare și montaj panouri fotovoltaice în ${city}. Atestate ANRE din registrul oficial și date financiare reale. Compară și cere ofertă gratuită.`,
+      act
+        ? `${countNoun(act.cereri, 'cerere', 'cereri')} de ofertă pentru panouri fotovoltaice din ${countyPlace(county!)} în ultimele ${ACTIVITY_DAYS} de zile${act.preluate > 0 ? `, ${act.preluate} preluate de instalatori` : ''}. ${n} firme verificate care acoperă ${city}, cu atestat ANRE din registrul oficial. Cereți oferte gratuit.`
+        : `${n} firme verificate de instalare și montaj panouri fotovoltaice în ${city}. Atestate ANRE din registrul oficial și date financiare reale. Compară și cere ofertă gratuită.`,
     ),
     alternates: { canonical: `/firme/oras/${slug}` },
   };
@@ -58,6 +76,8 @@ export default async function CityPage({ params }: Props) {
   const allSpecs = [...new Set(companiesArea.flatMap((c) => c.specializations))];
   const hasAnre = companiesArea.filter((c) => hasActiveAnreCert(c.anreMatch, 'C2A'));
   const maxCapacity = Math.max(...companiesArea.map((c) => c.capacity.maxProjectKw));
+  const county = cityCounty(city);
+  const activity = county ? titleActivity(await getCountyActivity(county)) : null;
 
   const faqs = [
     {
@@ -107,6 +127,9 @@ export default async function CityPage({ params }: Props) {
               <> ({companiesHQ.length} cu sediul în {city})</>
             )}
           </p>
+          {activity && county && (
+            <CountyActivityLine activity={activity} place={countyPlace(county)} sursa="oras" />
+          )}
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-10">

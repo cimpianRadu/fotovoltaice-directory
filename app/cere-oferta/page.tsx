@@ -7,7 +7,7 @@ import companiesData from '@/data/companies.json';
 import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
 
 export const metadata: Metadata = {
-  title: 'Cere Oferte Gratuit - Instalatori Fotovoltaice Verificați',
+  title: 'Cere Oferte de la Mai Mulți Instalatori Fotovoltaici, Gratuit',
   description:
     'Completează formularul o dată și primești oferte de la instalatori verificați de panouri fotovoltaice, pentru casă sau pentru firmă, din zona ta.',
   alternates: { canonical: '/cere-oferta' },
@@ -58,7 +58,7 @@ export default async function CereOfertaPage({
             Cere Oferte Gratuit
           </h1>
           <p className="text-gray-500 mt-2">
-            Completează formularul o dată, iar cererea ta ajunge la instalatorii verificați din zona ta, pentru casă sau pentru firmă. Gratuit și fără obligații.
+            Completează formularul o dată, iar cererea ta ajunge la mai mulți instalatori verificați din zona ta, pentru casă sau pentru firmă. Gratuit și fără obligații.
           </p>
         </div>
 
