@@ -94,7 +94,8 @@ export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
 
 export const CLAIM_STATUS_HINTS: Record<ClaimStatus, string> = {
   de_sunat: 'ai datele, încă nu ai sunat clientul',
-  nu_raspunde: 'ai încercat, clientul nu răspunde',
+  // Clientul chiar află, pe pagina cererii (TriedCard din AccountLeadView, 14 dec 2026).
+  nu_raspunde: 'ai sunat, clientul nu răspunde; îi spunem că l-ai căutat',
   discutii: 'ai vorbit cu el, discuția e deschisă',
   ofertat: 'i-ai trimis oferta, aștepți răspuns',
   castigat: 'a semnat cu tine',

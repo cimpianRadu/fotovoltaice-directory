@@ -64,6 +64,24 @@ export async function getFirmStatusMoves(claimTss: string[]): Promise<Map<string
   }
 }
 
+/**
+ * Când a pus firma „Nu răspunde” ultima dată, pe revendicare (pentru
+ * lib/firma-cautat). Fără bază, hartă goală: anunțul lipsește, pagina nu cade.
+ */
+export async function getNoAnswerMarks(claimTss: string[]): Promise<Map<string, string>> {
+  try {
+    const rows = await db()`
+      SELECT claim_ts, max(at) AS at FROM lead_history
+      WHERE claim_ts = ANY(${claimTss}) AND field = 'stare_firma' AND to_value = 'nu_raspunde' AND by = 'firma'
+      GROUP BY claim_ts
+    `;
+    return new Map(rows.map((r) => [String(r.claim_ts), new Date(r.at as string).toISOString()]));
+  } catch (err) {
+    console.error('[istoric] „nu răspunde”:', err);
+    return new Map();
+  }
+}
+
 export async function getLeadChanges(leadIds: string[]): Promise<LeadChange[]> {
   if (!leadIds.length) return [];
   let rows: Record<string, unknown>[];

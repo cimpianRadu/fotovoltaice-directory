@@ -1,6 +1,13 @@
 [
   {
     "data": "2026-12-14",
+    "titlu": "Clientul nu răspunde? Află că l-ați căutat",
+    "text": "Când puneți o cerere pe „Nu răspunde” sau scrieți în notă că ați sunat și nu a răspuns, clientul vede pe pagina cererii lui că firma dumneavoastră este interesată de proiect și a încercat să îl contacteze, cu data și ora. Dacă firma are fișă pe site, are lângă mesaj și telefonul de acolo, ca să vă sune el. Nota în sine nu o vede. Treceți statusul imediat după apel, ca ora să fie cea corectă.",
+    "link": "/portal",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-14",
     "titlu": "Rămâneți conectat în portal 90 de zile",
     "text": "După ce intrați în portal, rămâneți conectat pe telefonul sau calculatorul respectiv 90 de zile, în loc de 30. Cereți mai rar codul pe email și ajungeți direct la cererile dumneavoastră.",
     "link": "/portal",

@@ -28,6 +28,7 @@ const SENT_EVENT: Record<string, WhatsappKind> = {
   whatsapp_deschis: 'oferta',
   whatsapp_firma_deschis: 'firma',
   whatsapp_status_deschis: 'status',
+  whatsapp_cautat_deschis: 'cautat',
 };
 
 /**
@@ -87,7 +88,7 @@ const iso = (v: unknown) => new Date(v as string).toISOString();
 export async function getWhatsappThreads(): Promise<WhatsappThread[]> {
   const rows = await db()`
     SELECT lead_id, event, props, at FROM client_events
-    WHERE event IN ('whatsapp_deschis', 'whatsapp_firma_deschis', 'whatsapp_status_deschis', 'verificare_deschisa',
+    WHERE event IN ('whatsapp_deschis', 'whatsapp_firma_deschis', 'whatsapp_status_deschis', 'whatsapp_cautat_deschis', 'verificare_deschisa',
                     'firma_aleasa_raspuns', 'whatsapp_raspuns', 'whatsapp_revenire', 'whatsapp_ultimul')
       AND lead_id IS NOT NULL
     ORDER BY at
@@ -125,7 +126,7 @@ export async function getWhatsappThreads(): Promise<WhatsappThread[]> {
           }
         : null;
 
-    for (const kind of ['oferta', 'firma', 'status'] as const) {
+    for (const kind of ['oferta', 'firma', 'status', 'cautat'] as const) {
       const mine = sends.filter((e) => SENT_EVENT[e.event] === kind);
       if (mine.length === 0) continue;
       const sentAt = mine[0].at;
@@ -227,8 +228,8 @@ export function revenireMotiv(
     if (now - Date.parse(thread.revenire.at) < ULTIMUL_DUPA_MS) return null;
     return 'ultimul';
   }
-  // „Mai căutați?” se trimite o singură dată, fără revenire (Radu, 18 nov 2026).
-  if (thread.kind === 'status') return null;
+  // „Mai căutați?” (Radu, 18 nov 2026) și „V-a căutat o firmă” se trimit o singură dată, fără revenire.
+  if (thread.kind === 'status' || thread.kind === 'cautat') return null;
   // A zis că a ales, fără firmă: întrebarea de nume merge imediat, e continuarea discuției.
   if (noFirm) return 'nume_firma';
   if (firstResponseAt || !open) return null;

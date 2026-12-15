@@ -41,6 +41,12 @@
 // ales: pe 17 nov, mai mulți cu „Ofertă trimisă” alegeseră deja altundeva. Fără
 // link și fără numele firmelor: întrebăm doar unde e clientul. O singură dată pe
 // cerere, fără revenire. Marcajul: `whatsapp_status_deschis`.
+//
+// 14 dec 2026 (Radu: „dimineața o rutină trece și trimite mesaj ca reminder”), al
+// patrulea mesaj, „V-a căutat o firmă”: firma a sunat și clientul nu a răspuns
+// (lib/firma-cautat). Trece înaintea celorlalte, o singură dată pe cerere, de a
+// doua zi și cel mult CAUTAT_MAX_ZILE zile după apel, dacă n-a primit nimic de la
+// noi pe WhatsApp în ultimele CAUTAT_LINISTE_ZILE. Marcajul: `whatsapp_cautat_deschis`.
 
 import 'server-only';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
@@ -48,6 +54,8 @@ import { db } from './db';
 import { clientLinkUrl } from './lead-client-token';
 import { isLeadClosed, isLeadHidden, isLeadInformez, type LeadClaim, type NewLead } from './sheets';
 import { firmDisplayName, type NamedFirm } from './verificare-status';
+import { companyForClaim } from './client-account';
+import type { FirmTried } from './firma-cautat';
 
 /** Firmele care au trimis ofertă pe cerere și n-au renunțat, câte o dată pe firmă. */
 export function offerFirms(leadId: string, claims: LeadClaim[]): NamedFirm[] {
@@ -137,12 +145,13 @@ export function whatsappStatusText(lead: NewLead): string {
 /** După câte zile fără nicio mișcare pe cerere apare „Mai căutați?”. */
 export const STATUS_LINISTE_ZILE = 7;
 
-export type WhatsappKind = 'oferta' | 'firma' | 'status';
+export type WhatsappKind = 'oferta' | 'firma' | 'status' | 'cautat';
 
 export interface WhatsappCheck {
   /**
    * `oferta` = „Ați găsit o ofertă bună?” (deschise, cu ofertă), `firma` = „Cu ce firmă ați lucrat?” (închise pe
-   * altundeva), `status` = „Mai căutați?” (deschise, fără ofertă sau „mă informez”, liniștite de 7+ zile).
+   * altundeva), `status` = „Mai căutați?” (deschise, fără ofertă sau „mă informez”, liniștite de 7+ zile),
+   * `cautat` = „V-a căutat o firmă” (firma a sunat și nu a răspuns nimeni).
    */
   kind: WhatsappKind;
   /** Linkul wa.me cu numărul clientului și textul completat. */
@@ -197,6 +206,89 @@ function whatsappStatusFor(
   const firms = claimFirms(lead.timestamp, held);
   const text = whatsappStatusText(lead);
   return { kind: 'status', href: `https://wa.me/${number}?text=${encodeURIComponent(text)}`, text, firms };
+}
+
+// ── „V-a căutat o firmă” (14 dec 2026) ─────────────────────────────────────
+
+/** După atâtea zile de la apel, „v-a căutat” nu mai e o veste. */
+export const CAUTAT_MAX_ZILE = 14;
+/** Pauza față de orice alt mesaj WhatsApp de la noi, înainte și după. */
+export const CAUTAT_LINISTE_ZILE = 7;
+
+/**
+ * Textul, aprobat de Radu pe 14 dec 2026 în varianta cu telefon. Telefonul e doar
+ * cel public, de pe fișă (termenii, „Ce află clientul”); firmele fără fișă primesc
+ * a doua variantă. Fără prenume: numele din formular vine și „Popescu Ion”.
+ */
+export function whatsappCautatText(lead: NewLead, firm: string, day: string, phone: string | null): string {
+  const unde = !lead.judet ? '' : lead.judet === 'București' ? ' din București' : ` din județul ${lead.judet}`;
+  return [
+    'Bună ziua!',
+    `Sunt Radu, de la instalatori-fotovoltaice.ro. Firma ${firm} este interesată de proiectul dumneavoastră${unde} și a încercat să vă contacteze${day}, dar nu a reușit să dea de dumneavoastră.`,
+    phone ? `Îi puteți suna la ${phone}.` : 'Îmi puteți scrie aici la ce oră este bine să vă sune și le transmit.',
+  ].join('\n\n');
+}
+
+/**
+ * Mesajul „V-a căutat o firmă” de trimis acum, sau null. `tries` = lib/firma-cautat,
+ * `lastWhatsappAt` = ultimul mesaj al nostru pe cerere, de orice fel; `sentAt` =
+ * când a plecat chiar ăsta (rămâne la vedere, gri, cât ține pauza).
+ */
+export function whatsappCautatFor(
+  lead: NewLead,
+  claims: LeadClaim[],
+  tries: Map<string, FirmTried>,
+  lastWhatsappAt: string | null,
+  sentAt: string | null,
+  now = Date.now(),
+): WhatsappCheck | null {
+  if (isLeadHidden(lead) || isLeadClosed(lead.crmStatus) || isLeadInformez(lead)) return null;
+  const quiet = now - CAUTAT_LINISTE_ZILE * 86_400_000;
+  if (sentAt ? Date.parse(sentAt) < quiet : lastWhatsappAt && Date.parse(lastWhatsappAt) > quiet) return null;
+  const fresh = claims
+    .flatMap((c) => {
+      const tried = c.leadId === lead.timestamp ? tries.get(c.timestamp) : undefined;
+      return tried ? [{ claim: c, tried, company: companyForClaim(c) }] : [];
+    })
+    .filter(
+      ({ tried }) =>
+        bucharestDay(Date.parse(tried.at)) < bucharestDay(now) &&
+        now - Date.parse(tried.at) <= CAUTAT_MAX_ZILE * 86_400_000,
+    )
+    // Întâi firma pe care o poate suna chiar el, apoi cea care l-a căutat ultima.
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.company?.contact.phone)) - Number(Boolean(a.company?.contact.phone)) ||
+        b.tried.at.localeCompare(a.tried.at),
+    )[0];
+  const number = whatsappNumber(lead.telefon);
+  if (!fresh || !number) return null;
+  const { claim, tried, company } = fresh;
+  const phone = company?.contact.phone || null;
+  const name = company?.name ?? firmDisplayName(claim);
+  const text = whatsappCautatText(
+    lead,
+    name,
+    tried.day,
+    phone && (parsePhoneNumberFromString(phone, 'RO')?.formatNational() ?? phone),
+  );
+  return {
+    kind: 'cautat',
+    href: `https://wa.me/${number}?text=${encodeURIComponent(text)}`,
+    text,
+    firms: [{ name, claimTs: claim.timestamp, status: claim.firmStatus }],
+  };
+}
+
+/** Ultimul mesaj WhatsApp de la noi, de orice fel, pe cerere. */
+export async function getLastWhatsappAt(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const events = [...Object.values(WHATSAPP_OPENED_EVENT), 'whatsapp_revenire', 'whatsapp_ultimul', 'whatsapp_watt_trimis'];
+  const rows = await db()`
+    SELECT lead_id, max(at) AS at FROM client_events
+    WHERE event = ANY(${events}) AND lead_id = ANY(${ids}) GROUP BY lead_id
+  `;
+  return new Map(rows.map((r) => [String(r.lead_id), new Date(r.at as string).toISOString()]));
 }
 
 /** „Ce firmă?” se întreabă doar pe cererile de la data asta încoace (Radu, 7 dec 2026). */
@@ -331,6 +423,7 @@ export const WHATSAPP_OPENED_EVENT = {
   oferta: 'whatsapp_deschis',
   firma: 'whatsapp_firma_deschis',
   status: 'whatsapp_status_deschis',
+  cautat: 'whatsapp_cautat_deschis',
 } as const satisfies Record<WhatsappKind, string>;
 
 /** Când a deschis Radu ultima dată mesajul de felul dat, pe cerere. */

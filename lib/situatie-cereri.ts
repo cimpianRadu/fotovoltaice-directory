@@ -195,6 +195,7 @@ const KIND_LABEL: Record<WhatsappThread['kind'], string> = {
   oferta: '„Ați găsit o ofertă bună?”',
   firma: '„Cu ce firmă ați lucrat?”',
   status: '„Mai căutați?”',
+  cautat: '„V-a căutat o firmă”',
 };
 
 export async function getSituatie(opts: { toate?: boolean } = {}): Promise<SituatieRow[]> {
