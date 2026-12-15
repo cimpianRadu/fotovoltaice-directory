@@ -213,7 +213,12 @@ export default async function CereriPage() {
         ])}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
+      {/* Partenerii stau pe computer într-o coloană lipită în dreapta, ca pe ghiduri
+          (Radu, 15 dec 2026): rămân pe ecran cât firma derulează cererile. Pe telefon
+          și tabletă nu e loc de coloană, deci apar între cereri. Exemplarul ascuns nu
+          numără impresii: un element cu `display: none` nu intersectează ecranul. */}
+      <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className="min-w-0">
         <Breadcrumbs items={[{ label: 'Cereri Clienți' }]} />
 
         <div className="mt-6 mb-6 sm:mb-8 max-w-3xl">
@@ -254,11 +259,18 @@ export default async function CereriPage() {
             claimCounts={claimCounts}
             watchCounts={watchCounts}
             // Singura pagină cu audiență de instalatori, deci partenerii apar aici
-            // cu mesajul lor B2B, între cereri (jos, sub feed, nu ajungea nimeni).
+            // cu mesajul lor B2B: între cereri pe telefon, în coloana din dreapta pe computer.
             sponsor={<SponsorBanner position="cereri" title="Parteneri pentru instalatori" />}
+            sidebar
           />
         )}
 
+      </div>
+        {/* `max-h`: cardul cu poze și pachete poate trece de înălțimea unui laptop, iar
+            fără limită butoanele de jos n-ar apărea niciodată pe un element lipit. */}
+        <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none]">
+          <SponsorBanner position="cereri" title="Parteneri pentru instalatori" />
+        </aside>
       </div>
     </>
   );

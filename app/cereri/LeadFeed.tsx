@@ -11,6 +11,11 @@ interface LeadFeedProps {
   cards: LeadCardData[];
   /** Bannerul partenerilor, pus între cereri, după primele trei. */
   sponsor?: React.ReactNode;
+  /**
+   * Partenerul stă și într-o coloană în dreapta, de la `lg` în sus. Atunci între
+   * cereri apare doar pe telefon și tabletă, iar grila trece pe 3 coloane abia la `xl`.
+   */
+  sidebar?: boolean;
   claimCounts: Record<string, number>;
   watchCounts: Record<string, number>;
 }
@@ -167,7 +172,7 @@ function matches(c: LeadCardData, f: Filters): boolean {
   );
 }
 
-export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor }: LeadFeedProps) {
+export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sidebar = false }: LeadFeedProps) {
   // Firma logată în portal (cookie httpOnly, deci se află doar de la server).
   // Pagina e ISR, așa că nu se poate citi cookie-ul la randare; un singur
   // apel la încărcare, iar până răspunde cardurile arată formularul complet.
@@ -542,7 +547,7 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor }: L
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${sidebar ? 'xl:grid-cols-3' : 'lg:grid-cols-3'}`}>
           {/* Partenerii după primele trei cereri, pe tot rândul (Radu, 15 dec 2026:
               „intercalat, nu deasupra, că ia prea mult spațiu”). Firma vede întâi
               cererile, iar reclama tot cade în primul ecran sau două. */}
@@ -557,7 +562,7 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor }: L
                 me={me}
               />
               {sponsor && i === Math.min(2, visible.length - 1) && (
-                <div className="col-span-full">{sponsor}</div>
+                <div className={`col-span-full ${sidebar ? 'lg:hidden' : ''}`}>{sponsor}</div>
               )}
             </Fragment>
           ))}
