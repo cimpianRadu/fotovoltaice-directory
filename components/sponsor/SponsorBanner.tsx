@@ -214,6 +214,12 @@ function eventAttrs(
  * Cât stă un slide pe ecran înainte să treacă singur la următorul. Mai lung
  * decât popup-ul: un slide de ofertă are trei pachete cu prețuri de citit.
  */
+// Pozele stau întregi doar când toate sunt marcate „contain”; altfel toate
+// umplu celula, ca să iasă egale.
+function containAll(images: { fit?: string }[]): boolean {
+  return images.length > 0 && images.every((i) => i.fit === 'contain');
+}
+
 const ROTATION_MS = 10_000;
 
 export default function SponsorBanner({
@@ -731,8 +737,10 @@ function PromoSlide({
                 fill
                 sizes={images.length > 1 ? '(min-width: 768px) 160px, 50vw' : '(min-width: 768px) 320px, 100vw'}
                 // Două poze alăturate umplu amândouă celula: una „contain” lângă
-                // una „cover” ieșea mai mică, cu margini albe (15 dec 2026).
-                className={img.fit === 'contain' && images.length === 1 ? 'object-contain p-1' : 'object-cover'}
+                // una „cover” ieșea mai mică, cu margini albe (15 dec 2026). Când
+                // amândouă sunt „contain” (produse pe fundal alb, cu watermark-ul
+                // partenerului jos), rămân întregi: „cover” tăia watermark-ul.
+                className={containAll(images) ? 'object-contain p-1' : 'object-cover'}
               />
               {i === 1 && images.length > 2 && (
                 <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
@@ -980,10 +988,10 @@ function PromoCompact({
                 key={img.src}
                 type="button"
                 onClick={() => onPhoto(i)}
-                className="relative block aspect-[4/3] overflow-hidden rounded bg-gray-100"
+                className={`relative block aspect-[4/3] overflow-hidden rounded ${containAll(images) ? 'bg-white' : 'bg-gray-100'}`}
                 aria-label={`Mărește poza: ${img.alt}`}
               >
-                <Image src={img.src} alt={img.alt} fill sizes="88px" className="object-cover" />
+                <Image src={img.src} alt={img.alt} fill sizes="88px" className={containAll(images) ? 'object-contain' : 'object-cover'} />
               </button>
             ))}
           </div>
