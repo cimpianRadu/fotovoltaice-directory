@@ -687,7 +687,8 @@ function PromoSlide({
   // rând ar duce slide-ul (și, prin înălțimea comună, pe al celorlalți
   // parteneri) la peste un ecran de telefon.
   const [expanded, setExpanded] = useState(false);
-  const half = sponsor.whatsapp && promo.pdf ? 'col-span-1' : 'col-span-2';
+  // Îngust, butoanele secundare (WhatsApp, PDF, site) stau câte două pe rând.
+  const half = 'col-span-1';
   // Fără pachete și fără poze (partenerul fără promoție, în carusel) slide-ul
   // devine afiș centrat: are înălțimea slide-ului cu oferte, iar un card aliniat
   // la stânga ar lăsa o jumătate de ecran goală sub el.
@@ -700,27 +701,40 @@ function PromoSlide({
 
   return (
     <div className="flex-1 flex flex-col @2xl:flex-row rounded-lg bg-white border border-gray-100 overflow-hidden">
-      {/* O singură poză vizibilă, restul în lightbox: pe bandă nu e loc de miniaturi. */}
+      {/* Până la două poze la vedere, alăturate (de obicei una pe produs); de la
+          trei, a doua arată câte mai sunt, restul în lightbox. Un „+1 poză" ascundea
+          al doilea produs pe care partenerul îl plătise. */}
       {images.length > 0 && (
-        <button
-          type="button"
-          onClick={() => openPhoto(0)}
-          className="relative block shrink-0 w-full aspect-video @2xl:w-40 @2xl:aspect-auto @4xl:w-52 overflow-hidden bg-gray-100 cursor-zoom-in"
-          aria-label={`Mărește poza: ${images[0].alt}`}
+        <div
+          className={`relative shrink-0 w-full aspect-video grid gap-px bg-gray-100 @2xl:aspect-auto ${
+            images.length > 1
+              ? 'grid-cols-2 @2xl:w-64 @4xl:w-80'
+              : '@2xl:w-40 @4xl:w-52'
+          }`}
         >
-          <Image
-            src={images[0].src}
-            alt={images[0].alt}
-            fill
-            sizes="(min-width: 768px) 320px, 100vw"
-            className={images[0].fit === 'contain' ? 'object-contain p-1' : 'object-cover'}
-          />
-          {images.length > 1 && (
-            <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
-              {images.length === 2 ? '+1 poză' : `+${images.length - 1} poze`}
-            </span>
-          )}
-        </button>
+          {images.slice(0, 2).map((img, i) => (
+            <button
+              key={img.src}
+              type="button"
+              onClick={() => openPhoto(i)}
+              className="relative block h-full min-h-0 overflow-hidden bg-white cursor-zoom-in"
+              aria-label={`Mărește poza: ${img.alt}`}
+            >
+              <Image
+                src={img.src}
+                alt={img.alt}
+                fill
+                sizes={images.length > 1 ? '(min-width: 768px) 160px, 50vw' : '(min-width: 768px) 320px, 100vw'}
+                className={img.fit === 'contain' ? 'object-contain p-1' : 'object-cover'}
+              />
+              {i === 1 && images.length > 2 && (
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  +{images.length - 2} {images.length === 3 ? 'poză' : 'poze'}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       )}
 
       <div
@@ -894,7 +908,9 @@ function PromoSlide({
               {promo.pdf.label}
             </a>
           )}
-          {/* Fără telefon, site-ul e singura acțiune, deci devine butonul principal. */}
+          {/* Site-ul e buton, nu link de text: ca link mic lângă telefon nu-l
+              vedea nimeni (15 dec 2026). Fără telefon devine butonul principal.
+              Îngust, ia tot rândul când nu are pereche. */}
           <a
             href={buildUrl(sponsor, position, audience)}
             target="_blank"
@@ -902,7 +918,7 @@ function PromoSlide({
             {...attrs('sponsor-click')}
             className={
               sponsor.phone
-                ? 'hidden @md:inline @2xl:hidden @4xl:inline whitespace-nowrap text-sm font-semibold text-primary-dark hover:text-primary px-1 py-2.5 @2xl:py-2 transition-colors'
+                ? `${(sponsor.whatsapp ? 1 : 0) + (promo.pdf ? 1 : 0) === 1 ? 'col-span-1' : 'col-span-2'} inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-primary text-primary-dark hover:bg-primary/10 font-semibold text-sm px-4 py-2 @2xl:px-3 @2xl:py-1.5 transition-colors`
                 : 'col-span-2 inline-flex items-center justify-center rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold text-sm px-4 py-2.5 transition-colors'
             }
           >
