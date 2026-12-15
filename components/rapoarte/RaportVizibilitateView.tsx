@@ -13,7 +13,8 @@ import {
 
 // Raportul lunar de vizibilitate, citit de Radu (16 dec 2026): unde suntem, ce
 // pași am propus, care s-au făcut și dacă au mișcat cifra. Doar citire; datele
-// le scrie rutina lunară. Componenta e identică la gaseste-dentist.ro (/panou):
+// le scrie rutina lunară. Componenta e aceeași la gaseste-dentist.ro (/panou/rapoarte), cu excepția
+// stilului pentru Markdown (acolo nu e pluginul typography);
 // dacă o schimbi, copiaz-o și acolo.
 
 interface Props {
@@ -95,10 +96,16 @@ export default function RaportVizibilitateView({ rapoarte, luna, baza }: Props) 
           bun={aeoAnterior !== null ? aeoCitati >= aeoAnterior : undefined}
         />
         <Cifra
-          eticheta="Căutări aproape de pagina 1"
-          valoare={String(r.cautari.length)}
-          sub="pe locul 8–18, urmărite"
-          schimbare={r.cautari.length ? `${nr(r.cautari.reduce((s, c) => s + c.impresii, 0))} afișări` : undefined}
+          eticheta="Căutări urmărite pe prima pagină"
+          valoare={`${r.cautari.filter((c) => c.pozitie <= 10).length} din ${r.cautari.length}`}
+          sub="poziția medie 10 sau mai bine"
+          schimbare={
+            prev
+              ? `înainte: ${prev.cautari.filter((c) => c.pozitie <= 10).length} din ${prev.cautari.length}`
+              : r.cautari.length
+                ? `${nr(r.cautari.reduce((s, c) => s + c.impresii, 0))} afișări în 4 săptămâni`
+                : undefined
+          }
         />
         <Cifra
           eticheta="Pași făcuți"
