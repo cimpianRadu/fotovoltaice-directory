@@ -103,13 +103,15 @@
         "note": "Prețuri speciale cu TVA, în limita stocului. Garanție 10 ani.",
         "images": [
           {
-            "src": "/promo/materiale-electrice/baterie-apartament.jpg",
-            "alt": "Bateria de apartament de 5,22 kWh"
-          },
-          {
             "src": "/promo/materiale-electrice/baterie-contor.jpg",
             "alt": "Bateria universală de 5,22 kWh și contorul smart",
-            "fit": "contain"
+            "fit": "contain",
+            "offer": 1
+          },
+          {
+            "src": "/promo/materiale-electrice/baterie-apartament.jpg",
+            "alt": "Bateria de apartament de 5,22 kWh",
+            "offer": 0
           }
         ]
       }

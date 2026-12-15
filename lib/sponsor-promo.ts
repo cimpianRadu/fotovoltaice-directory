@@ -33,6 +33,12 @@ export interface SponsorPromoImage {
    * tăia textul.
    */
   fit?: 'cover' | 'contain';
+  /**
+   * Al câtelea pachet din `offers` arată poza (de la 0). În fereastra cu poza
+   * mărită, butonul „Vezi oferta completă” duce la pagina lui. Lipsă = pachetul
+   * cu același număr ca poza; fără pagină de produs, butonul duce pe site.
+   */
+  offer?: number;
 }
 
 export interface SponsorPromo {

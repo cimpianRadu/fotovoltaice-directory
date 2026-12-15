@@ -944,7 +944,21 @@ function PromoSlide({
 
     </div>
     {photo !== null && (
-      <PromoLightbox images={images} index={photo} onIndex={setPhoto} onClose={() => setPhoto(null)} />
+      <PromoLightbox
+        images={images}
+        index={photo}
+        onIndex={setPhoto}
+        onClose={() => setPhoto(null)}
+        // Cine mărește poza vrea produsul: butonul duce la pagina lui, nu doar
+        // închide fereastra (cerut de Radu, 15 dec 2026).
+        cta={(i) => {
+          const offer = offers[images[i].offer ?? i];
+          return offer?.url
+            ? { href: offer.url, title: offer.title, price: offer.price, label: 'Vezi oferta completă →' }
+            : { href: buildUrl(sponsor, position, audience), label: 'Vezi site-ul →' };
+        }}
+        ctaAttrs={attrs('sponsor-click')}
+      />
     )}
     </>
   );
@@ -1109,14 +1123,19 @@ function PromoLightbox({
   index,
   onIndex,
   onClose,
+  cta,
+  ctaAttrs,
 }: {
   images: { src: string; alt: string }[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
+  cta?: (i: number) => { href: string; label: string; title?: string; price?: string };
+  ctaAttrs?: ReturnType<typeof eventAttrs>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const img = images[index];
+  const link = cta?.(index);
   const step = (d: number) => onIndex((index + d + images.length) % images.length);
 
   useEffect(() => {
@@ -1134,7 +1153,7 @@ function PromoLightbox({
       }}
       className="m-auto w-[min(96vw,1100px)] rounded-xl bg-gray-950 p-0 text-white backdrop:bg-black/70"
     >
-      <div className="relative w-full h-[min(75vh,720px)]">
+      <div className="relative w-full h-[min(75vh,720px)] max-sm:h-[min(55vh,440px)]">
         <Image
           src={img.src}
           alt={img.alt}
@@ -1167,9 +1186,16 @@ function PromoLightbox({
           </>
         )}
       </div>
-      <div className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
-        <p className="text-white/85 leading-snug">{img.alt}</p>
-        <div className="flex items-center gap-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 text-sm">
+        {link?.title ? (
+          <p className="leading-snug">
+            <span className="font-semibold text-white">{link.title}</span>
+            {link.price && <span className="ml-2 font-bold text-primary">{link.price}</span>}
+          </p>
+        ) : (
+          <p className="text-white/85 leading-snug">{img.alt}</p>
+        )}
+        <div className="flex items-center gap-3 shrink-0 max-sm:w-full max-sm:justify-between">
           {images.length > 1 && (
             <span className="tabular-nums text-white/60">
               {index + 1}/{images.length}
@@ -1178,10 +1204,21 @@ function PromoLightbox({
           <button
             type="button"
             onClick={() => ref.current?.close()}
-            className="rounded-md border border-white/25 px-3 py-1 font-semibold hover:bg-white/10"
+            className="rounded-md border border-white/25 px-3 py-1.5 font-semibold hover:bg-white/10"
           >
             Închide
           </button>
+          {link && (
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              {...ctaAttrs}
+              className="rounded-md bg-primary px-3.5 py-1.5 font-semibold text-white hover:bg-primary-dark"
+            >
+              {link.label}
+            </a>
+          )}
         </div>
       </div>
     </dialog>
