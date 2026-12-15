@@ -35,6 +35,7 @@ export type PositionRow = {
   calls: number;
   wa: number;
   social: number;
+  photos: number;
 };
 
 export type Totals = {
@@ -43,6 +44,11 @@ export type Totals = {
   calls: number;
   wa: number;
   social: number;
+  /**
+   * Poze din reclamă deschise mărit. Interes pentru ofertă, dar omul n-a plecat
+   * încă spre partener, deci NU intră în `engaged`.
+   */
+  photos: number;
   /** clicuri + apeluri + WhatsApp + Facebook */
   engaged: number;
 };
@@ -130,6 +136,7 @@ const emptyTotals = (): Totals => ({
   calls: 0,
   wa: 0,
   social: 0,
+  photos: 0,
   engaged: 0,
 });
 
@@ -150,6 +157,7 @@ const BANNER_EVENTS: { event: string; metric: Metric }[] = [
   { event: 'sponsor-call', metric: 'calls' },
   { event: 'sponsor-whatsapp', metric: 'wa' },
   { event: 'sponsor-social', metric: 'social' },
+  { event: 'sponsor-photo', metric: 'photos' },
 ];
 
 const CAROUSEL_EVENTS: { event: string; metric: Metric }[] = [
@@ -238,6 +246,7 @@ async function fetchMonth(slug: string, key: MonthKey) {
     acc.calls += r.calls;
     acc.wa += r.wa;
     acc.social += r.social;
+    acc.photos += r.photos;
     return acc;
   }, emptyTotals());
 
@@ -253,6 +262,7 @@ async function fetchMonth(slug: string, key: MonthKey) {
     t.calls += r.calls;
     t.wa += r.wa;
     t.social += r.social;
+    t.photos += r.photos;
   });
 
   return {
@@ -353,6 +363,7 @@ ${summaryRow('Apeluri telefonice', 'calls')}
 ${summaryRow('Mesaje WhatsApp', 'wa')}
 ${summaryRow('Clicuri Facebook', 'social')}
 ${summaryRow('**Total interacțiuni**', 'engaged')}
+${summaryRow('Poze din reclamă deschise', 'photos')}
 
 ## 2. Defalcare pe audiență
 
@@ -369,6 +380,6 @@ ${positionRows}
 
 ---
 
-*Total interacțiuni = clicuri către site + apeluri + WhatsApp + Facebook. Afișările din popup se numără la deschiderea popup-ului, doar când partenerul era primul în rotație. Previzualizările (\`?preview=\`) nu trimit evenimente.*
+*Total interacțiuni = clicuri către site + apeluri + WhatsApp + Facebook. Pozele deschise arată interesul pentru ofertă și nu intră în total. Afișările din popup se numără la deschiderea popup-ului, doar când partenerul era primul în rotație. Previzualizările (\`?preview=\`) nu trimit evenimente.*
 `;
 }
