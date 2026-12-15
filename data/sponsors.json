@@ -192,6 +192,52 @@
         "client": "Digitalizare proceduri și asistență AI la execuție — echipa urmează pașii corect, de fiecare dată."
       },
       "cta": "Vezi cum funcționează →"
+    },
+    {
+      "slug": "masini-electrice",
+      "name": "Masini-Electrice.ro",
+      "logo": "/logos/masini-electrice.png",
+      "logoWide": true,
+      "baseUrl": "https://masini-electrice.ro",
+      "active": false,
+      "positions": "all",
+      "messages": {
+        "client": "Stații de încărcare pentru mașina electrică, de montat acasă, lângă panouri",
+        "instalator": "Stații de încărcare și cabluri pentru mașini electrice, pentru clienții care vor și stație"
+      },
+      "cta": "Vezi stațiile →",
+      "phone": "0722 475 912",
+      "previewCode": "masini-electrice-292359d1",
+      "promo": {
+        "headline": "Stație de încărcare acasă, pentru mașina electrică",
+        "offers": [
+          {
+            "title": "Stație de 22 kW cu aplicație",
+            "detail": "Trifazată, cu RFID, 4G și cablu Type 2 de 5 m",
+            "price": "2.700 lei",
+            "url": "https://masini-electrice.ro/index.php/incarcare-auto/statii-de-incarcare/statie-incarcare-ocpp-hsac71122-03-22kw-4g-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+          },
+          {
+            "title": "Încărcător portabil de 11 kW",
+            "detail": "Cu temporizare și cablu Type 2 de 5 m, în priza trifazată",
+            "price": "990 lei",
+            "url": "https://masini-electrice.ro/index.php/incarcare-auto/incarcare-la-priza/incarcator-16a-t2-3p-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+          }
+        ],
+        "note": "Transport gratuit la comenzile de peste 1.500 lei.",
+        "images": [
+          {
+            "src": "/promo/masini-electrice/statie-22-kw.jpg",
+            "alt": "Stația de încărcare de 22 kW",
+            "fit": "contain"
+          },
+          {
+            "src": "/promo/masini-electrice/incarcator-11-kw.jpg",
+            "alt": "Încărcătorul de 11 kW cu temporizare",
+            "fit": "contain"
+          }
+        ]
+      }
     }
   ]
 }
