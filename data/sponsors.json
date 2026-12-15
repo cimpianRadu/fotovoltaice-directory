@@ -71,7 +71,11 @@
       "logoWide": true,
       "baseUrl": "https://www.materialeelectrice.ro",
       "exactUrl": "https://www.materialeelectrice.ro/?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026",
-      "active": false,
+      "active": true,
+      "run": {
+        "start": "2026-12-16",
+        "days": 30
+      },
       "positions": "all",
       "messages": {
         "client": "Baterii de 5,22 kWh pentru apartament sau pentru sistemul fotovoltaic pe care îl aveți deja",
