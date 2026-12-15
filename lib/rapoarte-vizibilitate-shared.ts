@@ -54,6 +54,21 @@ export interface IntrebareAeo {
   anterior?: boolean;
 }
 
+/**
+ * Autoritatea unui domeniu la data raportului (din 15 dec 2026). `rank` = DataForSEO
+ * `backlinks_bulk_ranks` pe scara 0–100 (după câte domenii trimit linkuri și cât de tari sunt ele);
+ * e un echivalent al „DR”-ului din Ahrefs, nu aceeași cifră.
+ */
+export interface Autoritate {
+  domeniu: string;
+  rank: number | null;
+  /** Domenii distincte care trimit linkuri (backlinks_summary). */
+  domenii_referinta?: number;
+  backlinkuri?: number;
+  /** Site-ul nostru. */
+  noi?: boolean;
+}
+
 export interface Raport {
   /** AAAA-LL */
   luna: string;
@@ -65,6 +80,8 @@ export interface Raport {
   cautari: CautareUrmarita[];
   aeo?: { data: string; data_anterior?: string; intrebari: IntrebareAeo[] };
   concurenti?: { nume: string; unde: string; de_ce: string }[];
+  /** Fotografia lunii: autoritatea noastră și a concurenților. */
+  autoritate?: { data: string; domenii: Autoritate[] };
   actiuni: Actiune[];
   rutine?: string[];
   /** Raportul întreg, pentru citit. */

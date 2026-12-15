@@ -179,6 +179,52 @@ export default function RaportVizibilitateView({ rapoarte, luna, baza }: Props) 
         )}
       </div>
 
+      {r.autoritate && r.autoritate.domenii.length > 0 && (
+        <Sectiune
+          titlu="Autoritatea domeniului"
+          sub={`Rank DataForSEO 0–100 (echivalentul „DR”), la ${ziScurta(r.autoritate.data)}. Crește cu linkurile de pe alte site-uri.`}
+        >
+          <Tabel>
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <th className="px-3 py-2 font-medium">Domeniu</th>
+                <th className="px-3 py-2 text-right font-medium">Rank</th>
+                <th className="px-3 py-2 text-right font-medium">Luna trecută</th>
+                <th className="px-3 py-2 text-right font-medium">Domenii cu link</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {[...r.autoritate.domenii]
+                .sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1))
+                .map((d) => {
+                  const inainte = prev?.autoritate?.domenii.find((x) => x.domeniu === d.domeniu)?.rank;
+                  const dif = d.rank != null && inainte != null ? d.rank - inainte : null;
+                  return (
+                    <tr key={d.domeniu} className={d.noi ? 'bg-amber-50/60' : undefined}>
+                      <td className={`px-3 py-2 ${d.noi ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                        {d.domeniu}
+                        {d.noi && <span className="ml-1 text-xs font-normal text-slate-500">(noi)</span>}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-900">{d.rank ?? '–'}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                        {inainte ?? '–'}
+                        {dif !== null && dif !== 0 && (
+                          <span className={dif > 0 ? 'ml-1 text-emerald-700' : 'ml-1 text-red-700'}>
+                            {dif > 0 ? `+${dif}` : dif}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                        {d.domenii_referinta !== undefined ? nr(d.domenii_referinta) : '–'}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </Tabel>
+        </Sectiune>
+      )}
+
       {r.cautari.length > 0 && (
         <Sectiune titlu="Căutările urmărite" sub="Poziția medie în Google, la fiecare raport. Mai mic e mai bine; sub 10 înseamnă prima pagină.">
           <Tabel>
