@@ -11,7 +11,7 @@
 // Trei căi, același email:
 //   - rezumatul de luni (/api/cron/firme-saptamanal), doar firmelor cu alertele
 //     pe județ pornite (alertele sunt acordul lor pentru emailuri cu cereri) și
-//     partenerilor din DIGEST_PARTNERS. Cererile bune încă deschise din ultimele
+//     partenerilor din DIGEST_PARTNERS (goală din 15 dec). Cererile bune încă deschise din ultimele
 //     14 zile: Radu voia două pe săptămână (luni și joi), dar pe 21 sept-17 oct
 //     au intrat 3-8 cereri bune pe săptămână în toată țara, iar joia nicio firmă
 //     n-ar fi trecut de pragul de 3; cele noi le primesc oricum ca alerte;
@@ -50,7 +50,6 @@ import { noutatiForWeeklyDigest, type Noutate } from './noutati';
 import { logLeadSends } from './lead-sends';
 import {
   calendarAgeDays,
-  getCounties,
   getFinancingShort,
   getProjectTypeLabel,
   getTimelineLabel,
@@ -74,13 +73,12 @@ export const DIGEST_MAX_AGE_DAYS = 30;
 export const DIGEST_WEEKLY_DAYS = 14;
 
 /**
- * Firme fără cont în portal, trecute de mână pe lista rezumatului. JTS (17 oct
- * 2026): lucrează în toată țara; Radu le explică pe WhatsApp dacă întreabă.
- * Fără cont nu pot revendica de pe /cereri, iar emailul îi trimite în portal.
+ * Firme fără cont în portal, trecute de mână pe lista rezumatului. Goală din
+ * 15 dec 2026 (Radu): firmele care nu sunt partenere nu primesc emailuri de la
+ * noi. JTS Instal Construct a stat aici din 17 oct și a fost scoasă; nu o
+ * readăuga. Aici intră doar o firmă care a devenit parteneră și nu are încă cont.
  */
-export const DIGEST_PARTNERS: { email: string; firma: string; counties: string[] }[] = [
-  { email: 'contact@jtssolar.ro', firma: 'JTS Instal Construct', counties: getCounties() },
-];
+export const DIGEST_PARTNERS: { email: string; firma: string; counties: string[] }[] = [];
 
 /**
  * Sub atâtea cereri fierbinți firma nu primește emailul (Radu, 17 oct 2026):

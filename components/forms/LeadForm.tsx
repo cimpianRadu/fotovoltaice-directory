@@ -19,6 +19,7 @@ import {
   BUDGET_REZIDENTIAL,
   FINANCING_COMERCIAL,
   STORAGE_OPTIONS,
+  WALLBOX_OPTIONS,
   TIMELINE_OPTIONS,
   WORK_TYPES,
   isRetrofit,
@@ -42,6 +43,7 @@ import { CvbScoreBox } from '@/components/cvb/CvbScore';
 import LeadPhotoPicker, { type PickedPhoto, releasePhotos } from './LeadPhotoPicker';
 import LocalitateInput from './LocalitateInput';
 import ChoiceField from './ChoiceField';
+import { useEmailTypo } from '@/lib/useEmailTypo';
 import AsistentCerere from '@/components/asistent/AsistentCerere';
 import LeadDetailsChecklist from '@/components/cont/LeadDetailsChecklist';
 import { ASISTENT_TIPURI } from '@/lib/asistent-shared';
@@ -685,6 +687,8 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
   const financingTypes = isRezidential ? FINANCING_REZIDENTIAL : FINANCING_COMERCIAL;
   const budgetBands = isRezidential ? BUDGET_REZIDENTIAL : BUDGET_COMERCIAL;
 
+  const emailTypo = useEmailTypo(values.email, 'cerere');
+
   function set<K extends keyof typeof values>(key: K, value: string) {
     markStarted();
     clearError(key);
@@ -866,6 +870,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     // noValidate oprește bula nativă; regulile rămân cele de pe câmpuri. Doar
     // pasul curent e montat, deci se validează doar el.
     if (form && !(await validateStep(form))) return;
+    if (STEPS[step].id === 'contact' && !(await emailTypo.ok())) return;
     completeStep(step);
     goToStep(Math.min(step + 1, SUBMIT_STEP));
   }
@@ -1552,14 +1557,18 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               <Input
                 label="Email"
                 name="email"
-                error={errors.email}
+                error={errors.email || emailTypo.message}
                 type="email"
                 required
                 inputMode="email"
                 autoComplete="email"
                 placeholder={isRezidential ? 'nume@email.ro' : 'contact@firma.ro'}
                 value={values.email}
-                onChange={(e) => set('email', e.target.value)}
+                onChange={(e) => {
+                  set('email', e.target.value);
+                  emailTypo.clear();
+                }}
+                onBlur={emailTypo.onBlur}
               />
             </div>
           </div>
@@ -1744,29 +1753,17 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               />
             )}
 
-            {/* Stația de încărcare (3 dec 2026). Nebifat rămâne gol, nu „nu”:
-                omul poate doar n-a citit rândul. */}
-            <label
-              htmlFor="wallbox"
-              className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-all ${
-                extra.wallbox === 'da'
-                  ? 'border-primary bg-primary/5'
-                  : 'border-gray-300 bg-white hover:border-primary/50 hover:bg-primary/5'
-              }`}
-            >
-              <input
-                type="checkbox"
-                id="wallbox"
-                name="wallbox"
-                checked={extra.wallbox === 'da'}
-                onChange={(e) => setExtraField('wallbox', e.target.checked ? 'da' : '')}
-                className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
-              />
-              <span className="text-sm text-gray-900">
-                <span className="font-medium">Vreau și stație de încărcare auto</span>
-                <span className="block text-xs text-gray-600">Pentru mașină electrică sau hibrid plug-in.</span>
-              </span>
-            </label>
+            {/* Cu trei răspunsuri din 14 dec 2026, ca la baterie. Cât a fost bifă
+                (3–14 dec), golul putea însemna și „nu”, și „n-am citit”, deci nu
+                se putea număra câți vor stație. */}
+            <ChoiceField
+              name="wallbox"
+              label="Stație de încărcare auto (opțional)"
+              options={WALLBOX_OPTIONS}
+              value={extra.wallbox}
+              onChange={setExtraField}
+              hint="Pentru mașină electrică sau hibrid plug-in."
+            />
           </div>
         )}
 

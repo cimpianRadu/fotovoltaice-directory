@@ -162,6 +162,30 @@ Poziția lui `Spotlight` se calculează, nu se ghicește: înălțimea randată 
 capturii = `lățime_interioară × srcH / srcW`, cursa = `randată − înălțime_ramă`.
 Apoi verifici pe un frame extras.
 
+### Cadrul 0 e coperta (din 16 nov 2026)
+
+Postiz nu are opțiune de copertă, deci primul cadru e ce vede omul în feed. Radu,
+16 nov: coperțile de până atunci (titlu și o casetă pe navy plat) „sunt cam
+plictisitoare” și „nu e brănduit deloc”. A doua încercare, un indicator semicircular
+în albastru, amber, roșu și verde, a fost „prea colorată” și „aglomerată la mijloc”.
+Ce a rămas:
+
+- **Logo sus:** chenar alb cu logo-ul (`public/logo.svg`) și „Instalatori Fotovoltaice”.
+  Pe navy logo-ul nu se vede, de aici chenarul alb. Bara de jos (`Footer`) are și ea
+  logo-ul, la toate reelurile.
+- **Bare, nu indicatoare rotunde:** 1-2 bare orizontale cu eticheta și cifra deasupra.
+- **Paletă sobră:** navy, alb, amber, gri pentru textul secundar. Fără roșu, verde, albastru
+  pe aceeași copertă.
+- **Aerisit la mijloc:** întrebarea mare, barele, cifra-cheie mare, apoi un rând de trei
+  casete cu iconițe SVG mai jos, deasupra subtitrărilor (cam y 1330). Doar casa de
+  accent (cea cu răspunsul) are chenar amber.
+- Cel puțin trei cifre reale, care nu se repetă între bare și casete.
+
+Cifrele de pe copertă respectă regulile din pasul 1. Model: `SceneHook` din
+`social/remotion/src/OSutaPuncte.tsx`. Verifici cadrul 0 înainte de render:
+`npx remotion still src/index.ts <Compoziție> cadru0.png --frame=0`. În `format.txt`
+adaugi `tag: coperta-bogata`, ca social-hub să compare coperțile (`/formate`).
+
 ## Pasul 5. Vocea
 
 ```bash
@@ -197,8 +221,8 @@ variate, maximum unul la 4 secunde, un singur whoosh pe tot reelul.
 `caption-tiktok.txt`, `caption-youtube.txt`, `titlu-youtube.txt`,
 `comentariu-facebook.txt`, `bio-link.txt`.
 
-Caption-urile: Facebook fără hashtag-uri, Instagram cu; „Păstrăm legătura 📞" la
-final pe Facebook; linkurile în primul comentariu pe Facebook, în bio pe Instagram.
+Caption-urile: Facebook fără hashtag-uri, Instagram cu; fără „Păstrăm legătura 📞"
+la final (scos de Radu pe 27 nov 2026); linkurile în primul comentariu pe Facebook, în bio pe Instagram.
 Disclaimerele scoase din voce se pun aici.
 
 Statusul publicării e tabul „Social" din Sheets, nu `data/social-schedule.json`.

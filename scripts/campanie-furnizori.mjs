@@ -23,6 +23,13 @@
  *       Planul follow-up-urilor se calculează din cadența din
  *       data/campanie-furnizori.json. O firmă inbound intră ca „manual”.
  *   node scripts/campanie-furnizori.mjs lista
+ *   node scripts/campanie-furnizori.mjs metrici
+ *       JSON doar cu totalurile campaniei (fără adrese), pentru Hidra.
+ *   node scripts/campanie-furnizori.mjs pauza [motiv]  |  reia
+ *       Oprește toată campania (și din Hidra, butonul „Oprește campania”) sau o
+ *       repornește. Pauza stă în clienti/campanie-furnizori/pauza.json (ignorat
+ *       de git). Pe pauză, `azi` nu mai dă nimic de trimis (`scadente` și `noi`
+ *       goale, `pauza` completat), dar răspunsurile se verifică în continuare.
  *   node scripts/campanie-furnizori.mjs verifica <email> [<email> ...]
  *       ÎNAINTE de primul email dintr-un lot nou: caută adresa și domeniul ei
  *       în toată baza, pe orice stare. Un refuz ține pentru toată firma, nu
@@ -31,7 +38,7 @@
  *
  * DATABASE_URL din mediu sau din .env.local (același endpoint ca producția).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
@@ -50,6 +57,18 @@ function databaseUrl() {
 
 const sql = neon(databaseUrl());
 const COADA = path.join(ROOT, 'clienti/campanie-furnizori/coada.json');
+const PAUZA = path.join(ROOT, 'clienti/campanie-furnizori/pauza.json');
+
+/** Pauza pusă de Radu ({ de_la, motiv }), sau null dacă campania merge. */
+function pauza() {
+  try {
+    return JSON.parse(readFileSync(PAUZA, 'utf8'));
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return null;
+    // Un fișier stricat înseamnă tot pauză: mai bine nu trimitem nimic.
+    return { de_la: null, motiv: `pauza.json nu se poate citi: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
 
 function envLocal(key) {
   if (process.env[key]) return process.env[key];
@@ -208,8 +227,9 @@ async function cmdAzi() {
   const today = azi();
   const locuri = await locuriLibere();
   const active = await sql`SELECT * FROM campanie_furnizori WHERE status = 'activ' ORDER BY id`;
+  const oprita = pauza();
   const scadente = [];
-  for (const r of active) {
+  for (const r of oprita ? [] : active) {
     const pas = PASI.find((p) => !r[`${p}_trimis`]);
     if (!pas) continue;
     const plan = iso(r[`${pas}_plan`]);
@@ -225,7 +245,7 @@ async function cmdAzi() {
   const cate = Math.max(0, Math.min(CONFIG.primeEmailuriPeZi ?? 0, (CONFIG.maxEmailuriPeRulare ?? 10) - scadente.length));
   let noi = [];
   let eroareNoi = null;
-  if (locuri > 0 && cate > 0 && libere.length) {
+  if (!oprita && locuri > 0 && cate > 0 && libere.length) {
     try {
       const t = await trafic30();
       noi = libere.slice(0, cate).map((f) => ({ email: f.email, firma: f.firma, subiect: f.subiect, text: textNou(f, locuri, t), atasamente: atasamente('email', f.email) }));
@@ -237,6 +257,7 @@ async function cmdAzi() {
     JSON.stringify(
       {
         azi: today,
+        pauza: oprita,
         locuri,
         eroareAtasamente: atasamenteLipsa().length ? `Lipsesc atașamentele: ${atasamenteLipsa().join(', ')}` : null,
         deVerificat: active.map((r) => ({ email: r.email, firma: r.firma, subiect: r.subiect })),
@@ -329,6 +350,74 @@ async function cmdLista() {
   }
 }
 
+async function cmdMetrici() {
+  const rows = await sql`SELECT firma, email, status, sursa, primul_email, fu1_trimis, fu2_trimis, fu3_trimis, raspuns_la, raspuns_dupa, nota
+                         FROM campanie_furnizori`;
+  const out = rows.filter((r) => r.sursa === 'outbound');
+  // „a_raspuns” strânge și mesajele automate (newsletter, autoreply); nota lor începe cu „NU e răspuns scris de un om”
+  const automat = (r) => /^NU e răspuns scris de un om|newsletter automat|răspuns automat|autoreply/i.test(r.nota ?? '');
+  const raspunsuriPePas = { email: 0, fu1: 0, fu2: 0, fu3: 0 };
+  let followUpTrimise = 0;
+  const zile = [];
+  for (const r of out) {
+    zile.push(iso(r.primul_email));
+    for (const p of PASI) if (r[`${p}_trimis`]) {
+      followUpTrimise += 1;
+      zile.push(iso(r[`${p}_trimis`]));
+    }
+    if (r.raspuns_dupa) raspunsuriPePas[r.raspuns_dupa] += 1;
+  }
+  const n = (st) => out.filter((r) => r.status === st).length;
+  console.log(
+    JSON.stringify({
+      la: new Date().toISOString(),
+      pauza: pauza(),
+      contactate: out.length,
+      emailuriTrimise: out.length + followUpTrimise,
+      followUpTrimise,
+      auRaspuns: out.filter((r) => r.raspuns_la).length,
+      semnate: n('semnat'),
+      refuzate: n('refuzat'),
+      // pe toate sursele (și firmele care ne-au scris ele), ca în /admin/campanie
+      interesate: rows.filter((r) => ['a_raspuns', 'manual'].includes(r.status) && !automat(r)).length,
+      interesateFirme: rows.filter((r) => ['a_raspuns', 'manual'].includes(r.status) && !automat(r)).map((r) => r.firma),
+      refuzateToate: rows.filter((r) => r.status === 'refuzat').length,
+      automate: out.filter((r) => r.raspuns_la && automat(r)).length,
+      primePeZi: CONFIG.primeEmailuriPeZi ?? 0,
+      respinse: n('respins'),
+      inCurs: out.filter((r) => r.status === 'activ' && !r.fu3_trimis).length,
+      faraRaspunsLaFinal: out.filter((r) => r.status === 'activ' && r.fu3_trimis).length,
+      raspunsuriPePas,
+      parteneri: rows.filter((r) => r.status === 'semnat').length,
+      tinta: CONFIG.tinta,
+      ramasInCoada: coada().filter((f) => !blocaje(f.email, rows).length).length,
+      ultimaTrimitere: zile.filter(Boolean).sort().at(-1) ?? null,
+      // lista pentru Hidra: firma, starea și datele, fără adrese (nota o curăță harta.py de emailuri și telefoane)
+      lista: [
+        ...rows.map((r) => {
+          const pasi = [r.primul_email, ...PASI.map((p) => r[`${p}_trimis`])].filter(Boolean);
+          const stare = r.status === 'semnat' ? 'semnat' : r.status === 'refuzat' ? 'refuz' : r.status === 'respins' ? 'adresă greșită'
+            : r.status === 'oprit' ? 'oprit' : ['a_raspuns', 'manual'].includes(r.status) ? (automat(r) ? 'răspuns automat' : 'a răspuns')
+            : r.fu3_trimis ? 'fără răspuns' : 'în follow-up';
+          return { nume: r.firma, stare, pasi: pasi.length, din: 1 + PASI.length, primul: iso(r.primul_email), ultimul: iso(pasi.map(iso).sort().at(-1)),
+                   raspuns: iso(r.raspuns_la), nota: (r.sursa === 'inbound' ? 'Ne-au scris ei. ' : '') + (r.nota ?? '') };
+        }),
+        ...coada().filter((f) => !blocaje(f.email, rows).length).map((f) => ({ nume: f.firma, stare: 'de contactat', pasi: 0, din: 1 + PASI.length })),
+      ],
+    }),
+  );
+}
+
+function cmdPauza(...motiv) {
+  writeFileSync(PAUZA, JSON.stringify({ de_la: new Date().toISOString(), motiv: motiv.join(' ') || 'oprită de Radu' }, null, 2) + '\n');
+  console.log('Campania e pe pauză: nu mai pleacă nici primele emailuri, nici follow-up-urile.');
+}
+
+function cmdReia() {
+  if (existsSync(PAUZA)) unlinkSync(PAUZA);
+  console.log('Campania merge din nou de la următoarea rulare a rutinei.');
+}
+
 async function cmdVerifica(...emails) {
   if (!emails.length) throw new Error('Folosire: verifica <email> [<email> ...]');
   const rows = await sql`SELECT firma, email, status, primul_email FROM campanie_furnizori`;
@@ -350,7 +439,7 @@ async function cmdVerifica(...emails) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-const cmds = { azi: cmdAzi, trimis: cmdTrimis, raspuns: cmdRaspuns, respins: cmdRespins, mesaj: cmdMesaj, adauga: cmdAdauga, trimisnou: cmdTrimisNou, lista: cmdLista, verifica: cmdVerifica };
+const cmds = { azi: cmdAzi, trimis: cmdTrimis, raspuns: cmdRaspuns, respins: cmdRespins, mesaj: cmdMesaj, adauga: cmdAdauga, trimisnou: cmdTrimisNou, lista: cmdLista, verifica: cmdVerifica, metrici: cmdMetrici, pauza: cmdPauza, reia: cmdReia };
 if (!cmds[cmd]) {
   console.error(`Comenzi: ${Object.keys(cmds).join(', ')}`);
   process.exit(1);

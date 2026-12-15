@@ -24,6 +24,10 @@ type EventName =
   | 'lead_step_poze'
   | 'lead_step_extra'
   | 'lead_contact_started'
+  // „Nu cumva nume@gmail.com?” sub câmpul de email (14 dec 2026); `loc`: portal,
+  // cont sau cerere. Adresa nu pleacă niciodată cu evenimentul.
+  | 'email_typo_suggested'
+  | 'email_typo_accepted'
   | 'lead_step_error'
   | 'lead_step_back'
   | 'lead_form_submitted'

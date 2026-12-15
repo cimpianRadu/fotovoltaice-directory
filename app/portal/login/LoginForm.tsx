@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Input from '@/components/ui/Input';
 import PhoneInput, { phoneInputOk } from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
+import { useEmailTypo } from '@/lib/useEmailTypo';
 import { trackEvent } from '@/lib/analytics';
 import { getAttribution } from '@/lib/attribution';
 import { PORTAL_EMAIL_KEY } from '@/lib/portal-email-handoff';
@@ -27,6 +28,8 @@ export default function LoginForm() {
       ? 'Linkul de acces a expirat. Cere un cod nou mai jos.'
       : null,
   );
+
+  const typo = useEmailTypo(email, 'portal');
 
   // Emailul lăsat de ecranul de confirmare al revendicării (vezi
   // app/cereri/LeadCard.tsx): firma tocmai l-a tastat acolo, nu-l mai
@@ -53,6 +56,7 @@ export default function LoginForm() {
   async function requestCode(e: React.FormEvent) {
     e.preventDefault();
     if (!(await phoneInputOk(e.currentTarget as HTMLFormElement))) return;
+    if (!(await typo.ok())) return;
     setBusy(true);
     setError(null);
     try {
@@ -115,9 +119,15 @@ export default function LoginForm() {
             type="email"
             required
             placeholder="contact@firma.ro"
+            inputMode="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              typo.clear();
+            }}
+            onBlur={typo.onBlur}
+            error={typo.message}
             hint="Orice email de firmă merge. Dacă ai revendicat deja cereri, folosește-l pe cel din revendicare."
           />
           {/* Obligatoriu de la logare (23 nov 2026): fără el, o firmă care intra și
