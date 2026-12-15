@@ -62,6 +62,8 @@ import {
   slugifyCity,
 } from '@/lib/utils-shared';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
+import sponsorsData from '@/data/sponsors.json';
+import { isRunning, type SponsorRun } from '@/lib/sponsor-run';
 import { type PortalClaim } from './PortalClaimCard';
 import { isOfferPilotFirm, offersForFirm } from '@/lib/oferte';
 import { clientOffersLive } from '@/lib/client-account';
@@ -558,8 +560,19 @@ export default async function PortalPage() {
     );
   }
 
+  // Furnizorii (Premium) în coloana din dreapta, doar pe computer, ca pe /ghid
+  // (Radu, 15 dec 2026). Jos, sub zeci de cereri, nu-i vedea nimeni, iar pe
+  // telefon orice bloc în plus împinge lucrul în jos. Fără partener activ,
+  // portalul rămâne pe o coloană, centrat ca înainte.
+  const sidebar = hasPortalSponsor(new Date());
   return (
-    <div data-fara-footer className="max-w-3xl mx-auto px-4 pt-3 pb-10 sm:pt-8">
+    <div
+      data-fara-footer
+      className={`max-w-3xl mx-auto px-4 pt-3 pb-10 sm:pt-8 ${
+        sidebar ? 'lg:max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:items-start' : ''
+      }`}
+    >
+    <div className="min-w-0">
       {/* Contul: cine ești, cu ce date revendici, cât loc mai ai. Cât mai scund,
           ca pe telefon cererile să înceapă în primul ecran. */}
       <section className="rounded-2xl border border-border bg-white p-3.5 sm:p-4">
@@ -629,16 +642,6 @@ export default async function PortalPage() {
           settingsBadge={alertCounties.length === 0}
           claims={
             <>
-              {/* Furnizorii pentru instalatori (Premium), sus, unde firma îi vede la
-                  fiecare intrare. Jos, sub zeci de cereri, nu-i vedea nimeni (Radu,
-                  15 dec 2026). Pe telefon un slide de ofertă are aproape un ecran,
-                  deci acolo stă după „De actualizat”, ca să nu împingă lucrul în jos. */}
-              <SponsorBanner
-                position="portal"
-                title="Furnizori pentru firma ta"
-                hideWhenEmpty
-                className="hidden sm:block mb-5"
-              />
               {loadError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 mb-6">
                   Nu am putut încărca cererile. Reîmprospătează pagina.
@@ -672,13 +675,16 @@ export default async function PortalPage() {
                 <PortalClaimList
                   claims={mine}
                   recommended={recommendedBlock}
+                  // Pe telefon și tabletă, între cereri; pe computer stă în coloana din dreapta.
                   sponsor={
-                    <SponsorBanner
-                      position="portal"
-                      title="Furnizori pentru firma ta"
-                      hideWhenEmpty
-                      className="sm:hidden"
-                    />
+                    sidebar && (
+                      <SponsorBanner
+                        position="portal"
+                        title="Furnizori pentru firma ta"
+                        hideWhenEmpty
+                        className="lg:hidden"
+                      />
+                    )
                   }
                 />
               )}
@@ -709,5 +715,21 @@ export default async function PortalPage() {
       </div>
 
     </div>
+      {sidebar && (
+        <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none]">
+          <SponsorBanner position="portal" title="Furnizori pentru firma ta" hideWhenEmpty />
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** Are poziția „portal” un partener care rulează azi? Ceasul serverului, la cerere. */
+function hasPortalSponsor(now: Date): boolean {
+  return sponsorsData.sponsors.some(
+    (s) =>
+      s.active &&
+      (s.positions === 'all' || (s.positions as string[]).includes('portal')) &&
+      isRunning((s as { run?: SponsorRun }).run, now),
   );
 }

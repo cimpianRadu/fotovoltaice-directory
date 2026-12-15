@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { trackEvent } from '@/lib/analytics';
 import {
@@ -86,7 +86,9 @@ function StatusLegend() {
  * cifre nu se citea ca un filtru și lua un ecran întreg pe telefon. Etichetele
  * sunt cele de pe carduri, ca aceeași stare să nu aibă două nume.
  */
-type View = 'toate' | 'aprobare' | ClaimStatus | 'renuntate';
+// „Active” e lista de la intrare: fără cele închise sau renunțate (Radu, 15 dec
+// 2026: „by default doar Active, cele care nu sunt închise”). „Toate” rămâne în filtru.
+type View = 'active' | 'toate' | 'aprobare' | ClaimStatus | 'renuntate';
 
 /** Ieșite din lucru: renunțate din portal sau marcate „Neconcretizat". Coboară la finalul listei. */
 function isClosed(c: PortalClaim): boolean {
@@ -100,6 +102,8 @@ function isOut(c: PortalClaim): boolean {
 
 function inView(c: PortalClaim, view: View): boolean {
   switch (view) {
+    case 'active':
+      return !isClosed(c);
     case 'toate':
       return true;
     // Aceeași regulă ca pe card: ieșirea din lucru are întâietate față de status.
@@ -154,12 +158,15 @@ export default function PortalClaimList({
   sponsor,
 }: {
   claims: PortalClaim[];
+  /**
+   * Bannerul furnizorilor, între cereri, sub a treia (Radu, 15 dec 2026: „la fel
+   * și pe portal”, ca pe /cereri). Doar în lista de la intrare, nu la filtre.
+   */
+  sponsor?: React.ReactNode;
   /** Cererile noi de luat, între „De actualizat” și lista firmei. */
   recommended?: React.ReactNode;
-  /** Bannerul de furnizori pe telefon, după „De actualizat” (pe desktop stă sus). */
-  sponsor?: React.ReactNode;
 }) {
-  const [view, setView] = useState<View>('toate');
+  const [view, setView] = useState<View>('active');
   // Ce intră în filtru se fixează când îl alegi: un rând mutat pe alt status nu
   // dispare de sub mână, cât timp firma poate vrea să-i lase și o notă.
   const [viewKeys, setViewKeys] = useState<Set<string> | null>(null);
@@ -173,7 +180,7 @@ export default function PortalClaimList({
     setPatches((prev) => ({ ...prev, [key]: { ...prev[key], ...p } }));
 
   const count = (id: View) => claims.filter((c) => inView(live(c), id)).length;
-  const filtering = view !== 'toate';
+  const filtering = view !== 'active';
   const searching = query.trim().length > 0;
   const showSearch = claims.length >= SEARCH_MIN_CLAIMS;
 
@@ -187,29 +194,43 @@ export default function PortalClaimList({
   // La căutare intră și cele din „De actualizat”: firma caută un client anume,
   // nu contează în ce secțiune stă.
   const rows = claims
-    .filter((c) => (filtering ? viewKeys?.has(claimKey(c)) : searching || !c.update))
+    // Fără filtru: doar active, după starea de la încărcare, ca un rând marcat acum
+    // „Neconcretizat” să nu dispară de sub mână. Căutarea vede tot.
+    .filter((c) =>
+      filtering ? viewKeys?.has(claimKey(c)) : searching || (!c.update && !isClosed(c)),
+    )
     .filter((c) => !searching || matchesQuery(live(c), query))
     .sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
   const showLegend = claims.some((c) => c.approved && !c.releasedAt);
+  // A câta cerere din lista de la intrare („De actualizat”, apoi restul) are
+  // bannerul sub ea: a treia, sau ultima dacă sunt mai puține.
+  const listed = asks.length + rows.length;
+  const sponsorAfter = sponsor && !filtering && !searching && listed > 0 ? Math.min(2, listed - 1) : -1;
+  const sponsorBlock = <div className="py-1">{sponsor}</div>;
 
   // Doar stările în care firma chiar are cereri. Cea aleasă rămâne în listă și
   // dacă s-a golit, altfel filtrul ar arăta „Toate" peste o listă filtrată.
-  const options = VIEWS.filter((v) => v.id === view || count(v.id) > 0).map((v) => ({
+  const statusOptions = VIEWS.filter((v) => v.id === view || count(v.id) > 0).map((v) => ({
     value: v.id,
     label: `${v.label} (${count(v.id)})`,
   }));
+  const activeCount = count('active');
+  const closedCount = claims.length - activeCount;
+  const options = [...statusOptions, { value: 'toate' as View, label: `Toate (${claims.length})` }];
+  // Cu toate cererile active și în aceeași stare, filtrul n-ar avea ce să filtreze.
+  const showFilter = statusOptions.length > 1 || closedCount > 0;
 
   function pick(value: string) {
-    const next = (value || 'toate') as View;
+    const next = (value || 'active') as View;
     setView(next);
     setViewKeys(
-      next === 'toate'
+      next === 'active'
         ? null
         : new Set(claims.filter((c) => inView(live(c), next)).map(claimKey)),
     );
     // Doar dacă firma e deja în josul listei; de sus, filtrul schimbă lista pe loc.
     if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) toResults();
-    if (next !== 'toate') trackEvent('portal_filter_applied', { filtru: 'status', valoare: next });
+    if (next !== 'active') trackEvent('portal_filter_applied', { filtru: 'status', valoare: next });
   }
 
   // Căutarea și filtrele sunt la îndemână din orice loc al listei:
@@ -294,15 +315,14 @@ export default function PortalClaimList({
           care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). Pe telefon
           stă în bara de jos, mereu la îndemână. */}
       {showSearch && <div className="mb-3 hidden sm:block">{searchBox('portal-cauta')}</div>}
-      {/* Cu toate cererile în aceeași stare, filtrul n-ar avea ce să filtreze. */}
-      {options.length > 1 && (
+      {showFilter && (
         <div className="mb-4 hidden sm:block">
           <SearchableSelect
             name="portal-status"
             label="Filtrează cererile după status"
-            placeholder={`Toate cererile (${claims.length})`}
+            placeholder={`Active (${activeCount})`}
             options={options}
-            value={view === 'toate' ? '' : view}
+            value={view === 'active' ? '' : view}
             onValueChange={pick}
             className="sm:max-w-xs"
           />
@@ -310,13 +330,13 @@ export default function PortalClaimList({
       )}
       {/* Telefon: filtrele pe un rând derulabil, lipit sub antet, căutarea singură
           în bara de jos (Radu, 12 dec 2026). */}
-      {options.length > 1 && (
+      {showFilter && (
         <div
           role="group"
           aria-label="Filtrează după status"
           className="sticky top-16 z-20 -mx-4 mb-1 flex gap-2 overflow-x-auto overscroll-x-contain border-b border-border bg-white px-4 py-2 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
         >
-          {[{ value: 'toate', label: `Toate (${claims.length})` }, ...options].map((o) => {
+          {[{ value: 'active', label: `Active (${activeCount})` }, ...options].map((o) => {
             const on = view === o.value;
             return (
               <button
@@ -380,7 +400,14 @@ export default function PortalClaimList({
           </div>
 
           {asks.length > 0 && (
-            <div className="space-y-2 sm:space-y-3">{asks.map(renderAsk)}</div>
+            <div className="space-y-2 sm:space-y-3">
+              {asks.map((c, i) => (
+                <Fragment key={claimKey(c)}>
+                  {renderAsk(c)}
+                  {i === sponsorAfter && sponsorBlock}
+                </Fragment>
+              ))}
+            </div>
           )}
 
           {oldAsks.length > 0 && (
@@ -405,7 +432,6 @@ export default function PortalClaimList({
         </section>
       )}
 
-      {!filtering && !searching && sponsor}
       {!filtering && !searching && recommended}
 
       {rows.length > 0 ? (
@@ -413,10 +439,13 @@ export default function PortalClaimList({
           {/* Card separat pe cerere, ca în „De actualizat”: un rând deschis are
               notă, mesajul clientului și cererea închisă, iar o linie nu le desparte. */}
           <div className="space-y-2 sm:space-y-3">
-            {rows.map((c) => (
-              <div key={claimKey(c)} className="rounded-xl border border-border bg-white shadow-sm">
-                {renderRow(c, false)}
-              </div>
+            {rows.map((c, i) => (
+              <Fragment key={claimKey(c)}>
+                <div className="rounded-xl border border-border bg-white shadow-sm">
+                  {renderRow(c, false)}
+                </div>
+                {asks.length + i === sponsorAfter && sponsorBlock}
+              </Fragment>
             ))}
           </div>
         </div>
@@ -428,6 +457,25 @@ export default function PortalClaimList({
               : 'Nicio cerere aici.'}
           </div>
         )
+      )}
+
+      {/* Cele închise nu se pierd: un tap le aduce înapoi, pe toate. */}
+      {!filtering && !searching && closedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            pick('toate');
+            // Pe telefon, „Toate” e ultimul din rândul de filtre: îl aducem în ecran.
+            document
+              .querySelector('[aria-label="Filtrează după status"]')
+              ?.scrollTo({ left: 10_000, behavior: 'smooth' });
+          }}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-dashed border-gray-300 text-sm font-medium text-gray-600 hover:border-primary/50 hover:text-primary-dark sm:h-auto sm:py-3"
+        >
+          {closedCount === 1
+            ? 'Arată și cererea închisă sau renunțată'
+            : `Arată și cele ${closedCount} cereri închise sau renunțate`}
+        </button>
       )}
 
       {showLegend && (

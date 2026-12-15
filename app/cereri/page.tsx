@@ -234,13 +234,6 @@ export default async function CereriPage() {
 
         <InstallerBanner />
 
-        {/* Singura pagină cu audiență de instalatori, deci partenerii apar aici
-            cu mesajul lor B2B. Sus, imediat după explicație: jos, sub feed, nu
-            ajungea nimeni la el. */}
-        <div className="mb-6 sm:mb-8">
-          <SponsorBanner position="cereri" title="Parteneri pentru instalatori" />
-        </div>
-
         {cards.length === 0 ? (
           <div className="bg-surface rounded-xl border border-border p-10 text-center">
             <p className="text-gray-600 font-medium">Nicio cerere activă momentan.</p>
@@ -260,6 +253,9 @@ export default async function CereriPage() {
             cards={cards}
             claimCounts={claimCounts}
             watchCounts={watchCounts}
+            // Singura pagină cu audiență de instalatori, deci partenerii apar aici
+            // cu mesajul lor B2B, între cereri (jos, sub feed, nu ajungea nimeni).
+            sponsor={<SponsorBanner position="cereri" title="Parteneri pentru instalatori" />}
           />
         )}
 
