@@ -5,17 +5,36 @@ import CompanyCard from '@/components/company/CompanyCard';
 import { type Company, fuzzyMatchCompanyName } from '@/lib/utils-shared';
 
 interface Props {
+  /** Firmele cu sediul în județ (sau în oraș, pe paginile de oraș). */
   companies: Company[];
+  /** Firmele din alte județe care lucrează și aici (16 dec 2026). */
+  others?: Company[];
   county: string;
+  /** Titlul grupului al doilea; implicit „Lucrează și în {county}”. */
+  othersTitle?: string;
+  /** Titlul primului grup, când există și al doilea. */
+  localTitle?: string;
 }
 
-export default function CountyCompanyList({ companies, county }: Props) {
-  const [query, setQuery] = useState('');
+function Grid({ companies }: { companies: Company[] }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-10">
+      {companies.map((company) => (
+        <CompanyCard key={company.id} company={company} />
+      ))}
+    </div>
+  );
+}
 
-  const filtered = useMemo(() => {
-    if (!query.trim()) return companies;
-    return companies.filter((c) => fuzzyMatchCompanyName(c.name, query));
-  }, [companies, query]);
+export default function CountyCompanyList({ companies, others = [], county, othersTitle, localTitle }: Props) {
+  const [query, setQuery] = useState('');
+  const total = companies.length + others.length;
+
+  const [local, extra] = useMemo(() => {
+    if (!query.trim()) return [companies, others];
+    const m = (c: Company) => fuzzyMatchCompanyName(c.name, query);
+    return [companies.filter(m), others.filter(m)];
+  }, [companies, others, query]);
 
   return (
     <>
@@ -44,21 +63,40 @@ export default function CountyCompanyList({ companies, county }: Props) {
         </div>
         {query.trim() && (
           <p className="text-xs text-gray-500 mt-2">
-            {filtered.length} din {companies.length} firme
+            {local.length + extra.length} din {total} firme
           </p>
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {local.length + extra.length === 0 ? (
         <div className="text-center py-10 mb-10">
           <p className="text-gray-500 text-sm">Nicio firmă nu corespunde căutării.</p>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-10">
-          {filtered.map((company) => (
-            <CompanyCard key={company.id} company={company} />
-          ))}
-        </div>
+        <>
+          {local.length > 0 && (
+            <>
+              {extra.length > 0 && localTitle && (
+                <h2 className="text-lg font-bold text-gray-900 mb-4">
+                  {localTitle} <span className="text-gray-400 font-normal">({local.length})</span>
+                </h2>
+              )}
+              <Grid companies={local} />
+            </>
+          )}
+          {extra.length > 0 && (
+            <>
+              <h2 className="text-lg font-bold text-gray-900 mb-1">
+                {othersTitle ?? `Lucrează și în ${county}`}{' '}
+                <span className="text-gray-400 font-normal">({extra.length})</span>
+              </h2>
+              <p className="text-sm text-gray-500 mb-4">
+                Firme cu sediul în alt județ, care au declarat că montează și aici.
+              </p>
+              <Grid companies={extra} />
+            </>
+          )}
+        </>
       )}
     </>
   );

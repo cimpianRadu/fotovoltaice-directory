@@ -3,33 +3,39 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
-import CompanyCard from '@/components/company/CompanyCard';
 import Button from '@/components/ui/Button';
 import FAQ from '@/components/seo/FAQ';
 import { generateBreadcrumbJsonLd, generateFAQJsonLd } from '@/lib/seo';
 import {
-  getCityBySlug,
-  getCompaniesByCityArea,
-  getCompaniesByCity,
-  getCoveredCounties,
+  getCompaniesWorkingInCounty,
+  getCountiesWithFirms,
+  getCityPageBySlug,
   slugifyCity,
   slugifyCounty,
-  sortCompanies,
   getSpecializationLabel,
-  MAJOR_CITIES,
+  CITY_PAGES,
 } from '@/lib/utils';
+import type { Company } from '@/lib/utils-shared';
 import { clampMeta } from '@/lib/utils-shared';
 import { hasActiveAnreCert } from '@/lib/anre';
 import LocalFacts, { countNoun, countyPlace } from '@/components/seo/LocalFacts';
 import { getCountyActivity, titleActivity, ACTIVITY_DAYS } from '@/lib/county-activity';
 import CountyActivityLine from '@/components/seo/CountyActivityLine';
+import CountyCompanyList from '@/app/firme/judet/[county]/CountyCompanyList';
 
 // Cifra de activitate din titlu vine din Sheets: pagina se regenerează de două ori pe zi.
 export const revalidate = 43200;
 
-/** Județul orașului, după firmele cu sediul acolo (Craiova → Dolj). */
-function cityCounty(city: string): string | null {
-  return getCompaniesByCity(city)[0]?.location.county ?? null;
+/**
+ * Firmele unei reședințe de județ (16 dec 2026): cele cu sediul în oraș, apoi restul județului,
+ * apoi firmele din alte județe care lucrează și aici. Înainte erau doar 8 orașe și doar sediile.
+ */
+function cityCompanies(city: string) {
+  const county = CITY_PAGES[city];
+  const { local, others } = getCompaniesWorkingInCounty(county);
+  const inCity = (c: Company) => slugifyCity(c.location.city) === slugifyCity(city);
+  const near = [...local.filter(inCity), ...local.filter((c) => !inCity(c))];
+  return { county, near, others, hq: local.filter(inCity).length, all: [...near, ...others] };
 }
 
 interface Props {
@@ -37,30 +43,29 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  return MAJOR_CITIES.map((city) => ({
+  return Object.keys(CITY_PAGES).map((city) => ({
     city: slugifyCity(city),
   }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: slug } = await params;
-  const city = getCityBySlug(slug);
-  if (!city || !MAJOR_CITIES.includes(city as (typeof MAJOR_CITIES)[number])) return {};
+  const city = getCityPageBySlug(slug);
+  if (!city) return {};
 
-  const companies = getCompaniesByCityArea(city);
-
-  const county = cityCounty(city);
-  const act = county ? titleActivity(await getCountyActivity(county)) : null;
-  const n = companies.length;
+  const { county, near, all } = cityCompanies(city);
+  const act = titleActivity(await getCountyActivity(county));
+  const n = all.length;
+  const withAnre = all.filter((c) => hasActiveAnreCert(c.anreMatch)).length;
 
   return {
     title: act
       ? `Panouri Fotovoltaice ${city} 2026: ${countNoun(act.cereri, 'Cerere', 'Cereri')} în ${ACTIVITY_DAYS} de Zile, ${countNoun(n, 'Instalator', 'Instalatori')}`
-      : `Firme Montaj Panouri Fotovoltaice ${city} 2026 | ${n} Instalatori Verificați`,
+      : `Instalatori Panouri Fotovoltaice ${city} 2026: ${countNoun(n, 'Firmă Verificată', 'Firme Verificate')}`,
     description: clampMeta(
       act
-        ? `${countNoun(act.cereri, 'cerere', 'cereri')} de ofertă pentru panouri fotovoltaice din ${countyPlace(county!)} în ultimele ${ACTIVITY_DAYS} de zile${act.preluate > 0 ? `, ${act.preluate} preluate de instalatori` : ''}. ${n} firme verificate care acoperă ${city}, cu atestat ANRE din registrul oficial. Cereți oferte gratuit.`
-        : `${n} firme verificate de instalare și montaj panouri fotovoltaice în ${city}. Atestate ANRE din registrul oficial și date financiare reale. Compară și cere ofertă gratuită.`,
+        ? `${countNoun(act.cereri, 'cerere', 'cereri')} de ofertă pentru panouri fotovoltaice din ${countyPlace(county)} în ultimele ${ACTIVITY_DAYS} de zile${act.preluate > 0 ? `, ${act.preluate} preluate de instalatori` : ''}. ${n} firme verificate lucrează în ${city}, ${withAnre} cu atestat ANRE. Cereți oferte gratuit.`
+        : `${countNoun(n, 'firmă verificată', 'firme verificate')} de montaj panouri fotovoltaice lucrează în ${city}${near.length > 0 ? ` (${near.length} cu sediul în ${countyPlace(county)})` : ''}, ${withAnre} cu atestat ANRE din registrul oficial. Cereți oferte gratuit.`,
     ),
     alternates: { canonical: `/firme/oras/${slug}` },
   };
@@ -68,21 +73,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CityPage({ params }: Props) {
   const { city: slug } = await params;
-  const city = getCityBySlug(slug);
-  if (!city || !MAJOR_CITIES.includes(city as (typeof MAJOR_CITIES)[number])) notFound();
+  const city = getCityPageBySlug(slug);
+  if (!city) notFound();
 
-  const companiesHQ = getCompaniesByCity(city);
-  const companiesArea = sortCompanies(getCompaniesByCityArea(city), 'relevance');
+  const { county, near, others, hq, all: companiesArea } = cityCompanies(city);
   const allSpecs = [...new Set(companiesArea.flatMap((c) => c.specializations))];
   const hasAnre = companiesArea.filter((c) => hasActiveAnreCert(c.anreMatch, 'C2A'));
-  const maxCapacity = Math.max(...companiesArea.map((c) => c.capacity.maxProjectKw));
-  const county = cityCounty(city);
-  const activity = county ? titleActivity(await getCountyActivity(county)) : null;
+  const maxCapacity = Math.max(0, ...companiesArea.map((c) => c.capacity.maxProjectKw || 0));
+  const activity = titleActivity(await getCountyActivity(county));
+  const countySlug = slugifyCounty(county);
 
   const faqs = [
     {
       question: `Câte firme de instalare panouri fotovoltaice sunt în ${city}?`,
-      answer: `${companiesHQ.length} firme au sediul în ${city}, iar în total ${companiesArea.length} firme verificate de pe platforma noastră acoperă zona ${city}${hasAnre.length > 0 ? `. Dintre acestea, ${hasAnre.length} au atestat ANRE C2A` : ''}.`,
+      answer: `Pe platforma noastră, ${countNoun(companiesArea.length, 'firmă verificată', 'firme verificate')} de montaj panouri fotovoltaice lucrează în ${city}: ${[
+        hq > 0 ? `${countNoun(hq, 'firmă', 'firme')} cu sediul în oraș` : null,
+        near.length - hq > 0 ? `${near.length - hq} în restul județului ${county}` : null,
+        others.length > 0 ? `${others.length} din alte județe` : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}.${hasAnre.length > 0 ? ` ${hasAnre.length} au atestat ANRE C2A valabil.` : ''}`,
     },
     {
       question: `Cât costă instalarea panourilor fotovoltaice în ${city}?`,
@@ -122,27 +132,24 @@ export default async function CityPage({ params }: Props) {
             Firme Montaj Panouri Fotovoltaice {city}
           </h1>
           <p className="text-gray-500 mt-2">
-            {companiesArea.length} instalatori verificați de panouri solare care acoperă zona {city}
-            {companiesHQ.length > 0 && companiesHQ.length < companiesArea.length && (
-              <> ({companiesHQ.length} cu sediul în {city})</>
-            )}
+            {countNoun(companiesArea.length, 'instalator verificat', 'instalatori verificați')} de panouri
+            fotovoltaice lucrează în {city}
+            {hq > 0 && <> ({hq} cu sediul în oraș)</>}
           </p>
-          {activity && county && (
+          {activity && (
             <CountyActivityLine activity={activity} place={countyPlace(county)} sursa="oras" />
           )}
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-10">
-          {companiesArea.map((company) => (
-            <CompanyCard key={company.id} company={company} />
-          ))}
-        </div>
-
-        <LocalFacts
-          companies={companiesArea}
-          place={city}
-          counties={[...new Set(companiesHQ.map((c) => c.location.county))]}
+        <CountyCompanyList
+          companies={near}
+          others={others}
+          county={city}
+          localTitle={county === 'București' ? 'Cu sediul în București' : `Cu sediul în ${city} și în județul ${county}`}
+          othersTitle={`Din alte județe, lucrează și în ${city}`}
         />
+
+        <LocalFacts companies={companiesArea} place={city} counties={[county]} sediu={near.length} />
 
         {/* SEO Content */}
         <div className="prose prose-gray max-w-none text-gray-600 mb-10">
@@ -184,6 +191,23 @@ export default async function CityPage({ params }: Props) {
             Compară <strong>firme acreditate de instalare panouri solare în {city}</strong> după certificări,
             experiență, proiecte finalizate și capacitate. Solicită ofertă gratuită direct pe platformă.
           </p>
+        </div>
+
+        <div className="mb-10 flex flex-wrap gap-2">
+          {county !== 'București' && (
+            <Link
+              href={`/firme/judet/${countySlug}`}
+              className="text-sm px-3 py-2 rounded-full border border-primary/20 bg-primary/5 text-primary-dark font-medium hover:bg-primary/10 transition-colors"
+            >
+              Toți instalatorii din județul {county}
+            </Link>
+          )}
+          <Link
+            href={`/instalatori-baterii/${countySlug}`}
+            className="text-sm px-3 py-2 rounded-full border border-primary/20 bg-primary/5 text-primary-dark font-medium hover:bg-primary/10 transition-colors"
+          >
+            Instalatori de baterii în {county === 'București' ? 'București' : `județul ${county}`}
+          </Link>
         </div>
 
         {/* FAQ */}
@@ -236,7 +260,7 @@ export default async function CityPage({ params }: Props) {
             Instalatori fotovoltaici în alte orașe
           </h3>
           <div className="flex flex-wrap gap-2">
-            {MAJOR_CITIES
+            {Object.keys(CITY_PAGES)
               .filter((c) => c !== city)
               .map((c) => (
                 <Link
@@ -256,7 +280,7 @@ export default async function CityPage({ params }: Props) {
             Toate județele
           </h3>
           <div className="flex flex-wrap gap-2">
-            {getCoveredCounties().map((c) => (
+            {getCountiesWithFirms().map((c) => (
               <Link
                 key={c}
                 href={`/firme/judet/${slugifyCounty(c)}`}

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import CompanyHeader from '@/components/company/CompanyHeader';
+import CompanySummary from '@/components/company/CompanySummary';
 import CompanyContact from '@/components/company/CompanyContact';
 import FinancialStability from '@/components/company/FinancialStability';
 import CompanyTestimonials from '@/components/company/CompanyTestimonials';
@@ -107,6 +108,7 @@ export default async function CompanyDetailPage({ params }: Props) {
           {/* Main content */}
           <div className="lg:col-span-2 space-y-8">
             <CompanyHeader company={company} />
+            <CompanySummary company={company} anreCerts={anreCerts} />
             <FinancialStability company={company} />
 
             {/* Specializations */}

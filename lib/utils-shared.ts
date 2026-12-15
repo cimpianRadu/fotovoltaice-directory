@@ -963,6 +963,34 @@ export const MAJOR_CITIES = [
   'București', 'Cluj-Napoca', 'Timișoara', 'Iași', 'Brașov', 'Craiova', 'Sibiu', 'Oradea',
 ] as const;
 
+/**
+ * Reședințele de județ care au pagină de oraș (16 dec 2026). ChatGPT citează la „firme de panouri
+ * în Pitești” pagina al cărei titlu sună ca întrebarea; aveam doar cele 8 orașe mari și pierdeam
+ * în rest. Ilfov n-are reședință cu căutări proprii, deci lipsește.
+ */
+export const CITY_PAGES: Record<string, string> = {
+  'Alba Iulia': 'Alba', Arad: 'Arad', Pitești: 'Argeș', Bacău: 'Bacău', Oradea: 'Bihor',
+  Bistrița: 'Bistrița-Năsăud', Botoșani: 'Botoșani', Brăila: 'Brăila', Brașov: 'Brașov',
+  București: 'București', Buzău: 'Buzău', Călărași: 'Călărași', Reșița: 'Caraș-Severin',
+  'Cluj-Napoca': 'Cluj', Constanța: 'Constanța', 'Sfântu Gheorghe': 'Covasna', Târgoviște: 'Dâmbovița',
+  Craiova: 'Dolj', Galați: 'Galați', Giurgiu: 'Giurgiu', 'Târgu Jiu': 'Gorj', 'Miercurea Ciuc': 'Harghita',
+  Deva: 'Hunedoara', Slobozia: 'Ialomița', Iași: 'Iași', 'Baia Mare': 'Maramureș',
+  'Drobeta-Turnu Severin': 'Mehedinți', 'Târgu Mureș': 'Mureș', 'Piatra Neamț': 'Neamț', Slatina: 'Olt',
+  Ploiești: 'Prahova', Zalău: 'Sălaj', 'Satu Mare': 'Satu Mare', Sibiu: 'Sibiu', Suceava: 'Suceava',
+  Alexandria: 'Teleorman', Timișoara: 'Timiș', Tulcea: 'Tulcea', Vaslui: 'Vaslui',
+  'Râmnicu Vâlcea': 'Vâlcea', Focșani: 'Vrancea',
+};
+
+/** Orașul cu pagină după slug („piatra-neamt” → „Piatra Neamț”). */
+export function getCityPageBySlug(slug: string): string | undefined {
+  return Object.keys(CITY_PAGES).find((c) => slugifyCity(c) === slug);
+}
+
+/** Reședința de județ cu pagină, dacă există („Argeș” → „Pitești”). */
+export function getCountySeat(county: string): string | undefined {
+  return Object.keys(CITY_PAGES).find((c) => CITY_PAGES[c] === county);
+}
+
 /** Taie un meta description la limita de afișare din SERP, pe graniță de cuvânt. */
 export function clampMeta(text: string, max = 155): string {
   const clean = text.replace(/\s+/g, ' ').trim();

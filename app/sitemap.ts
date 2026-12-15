@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import companiesData from '@/data/companies.json';
 import guidesData from '@/data/guides.json';
 import { getCaseStudies } from '@/lib/case-studies';
-import { getCoveredCounties, slugifyCounty, slugifyCity, MAJOR_CITIES } from '@/lib/utils';
+import { getCountiesWithFirms, slugifyCounty, slugifyCity, CITY_PAGES } from '@/lib/utils';
 
 const BASE_URL = 'https://instalatori-fotovoltaice.ro';
 
@@ -57,18 +57,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  const countyPages = getCoveredCounties().map((county) => ({
+  const countyPages = getCountiesWithFirms().map((county) => ({
     url: `${BASE_URL}/firme/judet/${slugifyCounty(county)}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }));
 
-  const cityPages = MAJOR_CITIES.map((city) => ({
+  const cityPages = Object.keys(CITY_PAGES).map((city) => ({
     url: `${BASE_URL}/firme/oras/${slugifyCity(city)}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
+  }));
+
+  const batteryPages = getCountiesWithFirms().map((county) => ({
+    url: `${BASE_URL}/instalatori-baterii/${slugifyCounty(county)}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
   }));
 
   return [
@@ -78,5 +85,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...caseStudyPages,
     ...countyPages,
     ...cityPages,
+    ...batteryPages,
   ];
 }

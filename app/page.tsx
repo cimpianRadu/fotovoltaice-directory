@@ -20,7 +20,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import HomeLeadHero from '@/components/home/HomeLeadHero';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import PremiumPoolSection from '@/components/promo/PremiumPoolSection';
-import { getCompanies, getCoveredCounties, getPremiumCompanies, slugifyCounty } from '@/lib/utils';
+import { getCompanies, getCountiesWithFirms, getPremiumCompanies, slugifyCounty } from '@/lib/utils';
 import {
   calendarAgeDays,
   cerereAgeLabel,
@@ -41,12 +41,12 @@ export const revalidate = 300;
 
 
 const COMPANY_COUNT = getCompanies().length;
-const COUNTY_COUNT = getCoveredCounties().length;
+const COUNTY_COUNT = getCountiesWithFirms().length; // „Județe acoperite”: sediu sau acoperire declarată
 const ANRE_COUNT = getCompanies().filter((c) => c.anreMatch !== null).length;
 
 // Lightweight client search index — firm name → page, county → judet page
 const FIRM_INDEX = getCompanies().map((c) => ({ name: c.name, slug: c.slug }));
-const COUNTY_INDEX = getCoveredCounties().map((name) => ({ name, slug: slugifyCounty(name) }));
+const COUNTY_INDEX = getCountiesWithFirms().map((name) => ({ name, slug: slugifyCounty(name) }));
 // Toate județele acoperite, nu doar primele 6 (15 dec 2026, raportul de
 // vizibilitate). Paginile de județ stau pe locul 8–18 la „panouri fotovoltaice
 // + oraș”, iar home-ul e pagina cea mai puternică din site: un link de aici spre

@@ -11,7 +11,9 @@ import {
   hasPremiumPlacement,
   PROMO_CAPS,
   slugifyCity,
+  sortCompanies,
 } from '@/lib/utils-shared';
+import countiesData from '@/data/counties.json';
 
 export * from '@/lib/utils-shared';
 
@@ -67,6 +69,32 @@ export function getTotalStats() {
 
 export function getCompaniesByCounty(county: string): Company[] {
   return companiesData.companies.filter((c) => c.location.county === county);
+}
+
+/**
+ * Firmele care lucrează în județ: întâi cele cu sediul acolo, apoi cele din alte județe care îl au
+ * în acoperire (16 dec 2026). Paginile de județ arătau doar sediile: Prahova avea 1 firmă, deși
+ * 23 lucrează acolo, iar la „firme în Ploiești” ChatGPT cita alt director.
+ */
+export function getCompaniesWorkingInCounty(county: string): { local: Company[]; others: Company[] } {
+  const local = sortCompanies(companiesData.companies.filter((c) => c.location.county === county), 'relevance');
+  const others = sortCompanies(
+    companiesData.companies.filter((c) => c.location.county !== county && (c.coverage ?? []).includes(county)),
+    'relevance',
+  );
+  return { local, others };
+}
+
+/** Județele în care lucrează cel puțin o firmă (sediu sau acoperire): toate au pagină. */
+export function getCountiesWithFirms(): string[] {
+  return countiesData.counties.filter((county) =>
+    companiesData.companies.some((c) => c.location.county === county || (c.coverage ?? []).includes(county)),
+  );
+}
+
+/** Firme care montează baterii de stocare: eticheta „stocare-baterii” sau bateriile scrise în descriere. */
+export function isBatteryInstaller(c: Company): boolean {
+  return (c.tags ?? []).includes('stocare-baterii') || /baterii|stocare/i.test(c.description ?? '');
 }
 
 export function getCoveredCounties(): string[] {

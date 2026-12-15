@@ -29,8 +29,14 @@ export default function LocalFacts({
   companies,
   place,
   counties,
+  sediu,
 }: {
   companies: Company[];
+  /**
+   * Câte din `companies` au sediul în zonă; restul lucrează acolo din alte județe.
+   * Lipsă = toate au sediul aici (forma veche a frazei).
+   */
+  sediu?: number;
   /** „județul Iași” / „zona Iași” */
   place: string;
   /** județele pentru care numărăm firmele din registrul ANRE */
@@ -47,8 +53,12 @@ export default function LocalFacts({
   const snapshot = fmtDate(new Date(`${ANRE_REGISTRY_SNAPSHOT_DATE}T12:00:00`));
   const countyLabel = counties.map(countyPlace).join(', ');
 
+  const first =
+    sediu === undefined || sediu === n
+      ? `${countNoun(n, 'firmă', 'firme')} de instalare panouri fotovoltaice cu sediul în ${countyLabel} ${n === 1 ? 'este listată' : 'sunt listate'} aici, fiecare verificată după CUI în registrele publice.`
+      : `${countNoun(n, 'firmă', 'firme')} de instalare panouri fotovoltaice lucrează în ${place}: ${sediu > 0 ? `${sediu} cu sediul aici și ${n - sediu} din alte județe` : `toate din alte județe`}, care au declarat că montează și aici. Fiecare e verificată după CUI în registrele publice.`;
   const facts: string[] = [
-    `${countNoun(n, 'firmă', 'firme')} de instalare panouri fotovoltaice cu sediul în ${countyLabel} ${n === 1 ? 'este listată' : 'sunt listate'} aici, fiecare verificată după CUI în registrele publice.`,
+    first,
     `${withAnre} din ${n} au atestat ANRE valabil pentru instalații electrice (C2A, C1A sau B), iar ${withC2A} au C2A (execuție de instalații electrice 0,4–20 kV).`,
   ];
   if (onAfmList > 0) {
