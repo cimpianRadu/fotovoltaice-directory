@@ -91,6 +91,8 @@ export default function RootLayout({
         <SegmentProvider>
           <PublicChrome>
             <Header />
+          </PublicChrome>
+          <PublicChrome floating>
             {/* Imediat sub header: banda de pe mobil e `sticky`, deci trebuie să
                 stea în flux ca să ocupe spațiu real și să nu acopere textul.
                 Pastila de pe desktop e `fixed`, poziția ei în DOM nu contează. */}
@@ -99,6 +101,8 @@ export default function RootLayout({
           <main className="min-h-screen">{children}</main>
           <PublicChrome>
             <Footer />
+          </PublicChrome>
+          <PublicChrome floating>
             <PartnerCarousel />
             <CtaPopup />
             <WattFirmeBubble />
