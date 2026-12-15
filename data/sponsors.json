@@ -73,8 +73,8 @@
       "exactUrl": "https://www.materialeelectrice.ro/?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026",
       "active": true,
       "run": {
-        "start": "2026-12-16",
-        "days": 30
+        "start": "2026-12-15",
+        "days": 31
       },
       "positions": "all",
       "messages": {
