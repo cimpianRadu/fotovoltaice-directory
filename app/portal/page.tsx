@@ -629,6 +629,16 @@ export default async function PortalPage() {
           settingsBadge={alertCounties.length === 0}
           claims={
             <>
+              {/* Furnizorii pentru instalatori (Premium), sus, unde firma îi vede la
+                  fiecare intrare. Jos, sub zeci de cereri, nu-i vedea nimeni (Radu,
+                  15 dec 2026). Pe telefon un slide de ofertă are aproape un ecran,
+                  deci acolo stă după „De actualizat”, ca să nu împingă lucrul în jos. */}
+              <SponsorBanner
+                position="portal"
+                title="Furnizori pentru firma ta"
+                hideWhenEmpty
+                className="hidden sm:block mb-5"
+              />
               {loadError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 mb-6">
                   Nu am putut încărca cererile. Reîmprospătează pagina.
@@ -658,7 +668,20 @@ export default async function PortalPage() {
                 </div>
               )}
 
-              {mine.length > 0 && <PortalClaimList claims={mine} recommended={recommendedBlock} />}
+              {mine.length > 0 && (
+                <PortalClaimList
+                  claims={mine}
+                  recommended={recommendedBlock}
+                  sponsor={
+                    <SponsorBanner
+                      position="portal"
+                      title="Furnizori pentru firma ta"
+                      hideWhenEmpty
+                      className="sm:hidden"
+                    />
+                  }
+                />
+              )}
 
               {mine.length > 0 && (
                 <p className="mt-8 hidden text-xs text-gray-400 leading-relaxed sm:block">
@@ -685,13 +708,6 @@ export default async function PortalPage() {
         />
       </div>
 
-      {/* Cea mai bună plasare de instalatori de pe site, și singura unde firma
-          e prinsă exact în momentul potrivit: tocmai a luat o lucrare nouă.
-          Volumul e mic, intenția e maximă, deci se vinde ca moment, nu ca
-          impresii. Ține slotul jos, sub cereri: portalul e unealtă de lucru. */}
-      <div className="mt-6 sm:mt-10">
-        <SponsorBanner position="portal" title="Servicii pentru firma ta" />
-      </div>
     </div>
   );
 }

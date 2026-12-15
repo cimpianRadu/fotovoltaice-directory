@@ -706,10 +706,13 @@ function PromoSlide({
           al doilea produs pe care partenerul îl plătise. */}
       {images.length > 0 && (
         <div
-          className={`relative shrink-0 w-full aspect-video grid gap-px bg-gray-100 @2xl:aspect-auto ${
+          className={`relative shrink-0 w-full grid gap-px bg-gray-100 ${
             images.length > 1
-              ? 'grid-cols-2 @2xl:w-64 @4xl:w-80'
-              : '@2xl:w-40 @4xl:w-52'
+              ? // Două celule 4:3, egale. Pe bandă nu se mai întind pe toată înălțimea:
+                // într-un banner mai îngust (portalul) textul crește în înălțime și
+                // pozele ieșeau înalte și tăiate.
+                'aspect-[8/3] grid-cols-2 overflow-hidden @2xl:self-center @2xl:ml-3 @2xl:rounded-md @2xl:w-56 @4xl:w-80'
+              : 'aspect-video @2xl:aspect-auto @2xl:w-40 @4xl:w-52'
           }`}
         >
           {images.slice(0, 2).map((img, i) => (
@@ -725,7 +728,9 @@ function PromoSlide({
                 alt={img.alt}
                 fill
                 sizes={images.length > 1 ? '(min-width: 768px) 160px, 50vw' : '(min-width: 768px) 320px, 100vw'}
-                className={img.fit === 'contain' ? 'object-contain p-1' : 'object-cover'}
+                // Două poze alăturate umplu amândouă celula: una „contain” lângă
+                // una „cover” ieșea mai mică, cu margini albe (15 dec 2026).
+                className={img.fit === 'contain' && images.length === 1 ? 'object-contain p-1' : 'object-cover'}
               />
               {i === 1 && images.length > 2 && (
                 <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">

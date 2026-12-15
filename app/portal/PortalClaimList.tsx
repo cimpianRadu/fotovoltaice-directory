@@ -151,10 +151,13 @@ const SEARCH_MIN_CLAIMS = 5;
 export default function PortalClaimList({
   claims,
   recommended,
+  sponsor,
 }: {
   claims: PortalClaim[];
   /** Cererile noi de luat, între „De actualizat” și lista firmei. */
   recommended?: React.ReactNode;
+  /** Bannerul de furnizori pe telefon, după „De actualizat” (pe desktop stă sus). */
+  sponsor?: React.ReactNode;
 }) {
   const [view, setView] = useState<View>('toate');
   // Ce intră în filtru se fixează când îl alegi: un rând mutat pe alt status nu
@@ -402,6 +405,7 @@ export default function PortalClaimList({
         </section>
       )}
 
+      {!filtering && !searching && sponsor}
       {!filtering && !searching && recommended}
 
       {rows.length > 0 ? (
