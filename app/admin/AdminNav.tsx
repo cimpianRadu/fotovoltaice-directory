@@ -46,7 +46,7 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
     tabs: [
       { href: '/admin/sponsori', label: 'Sponsori' },
       { href: '/admin/campanie', label: 'Campanie furnizori' },
-      { href: '/admin/analytics/sponsori', label: 'Rapoarte' },
+      { href: '/admin/analytics/sponsori', label: 'Rapoarte sponsori' },
     ],
   },
   {
@@ -56,6 +56,16 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
       { href: '/admin/analytics', label: 'Overview' },
       { href: '/admin/analytics/ghiduri', label: 'Ghiduri' },
       { href: '/admin/analytics/firme', label: 'Firme' },
+    ],
+  },
+  {
+    // 16 dec 2026: raportul lunar de vizibilitate și cele două istorice de prețuri,
+    // care până atunci nu se vedeau nicăieri.
+    label: 'Rapoarte',
+    tabs: [
+      { href: '/admin/rapoarte/vizibilitate', label: 'Google + ChatGPT' },
+      { href: '/admin/rapoarte/preturi-firme', label: 'Prețuri firme' },
+      { href: '/admin/rapoarte/preturi-curent', label: 'Prețul curentului' },
     ],
   },
   { label: 'Social', tabs: [{ href: '/admin/social', label: 'Social' }] },
