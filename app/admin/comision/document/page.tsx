@@ -131,8 +131,8 @@ export default function ComisionDocumentPage() {
             </li>
             <li>
               <strong>Maxim 5 cereri care așteaptă primul telefon, în același timp.</strong> O
-              cerere ocupă unul dintre cele 5 locuri cât timp stă pe <Pill>De sunat</Pill>, sau pe{' '}
-              <Pill>Nu răspunde</Pill> fără nicio notă. Când o mutați pe <Pill>În discuții</Pill>,{' '}
+              cerere ocupă unul dintre cele 5 locuri cât timp stă pe <Pill>De sunat</Pill>. Când o
+              mutați pe <Pill>Nu răspunde</Pill>, <Pill>În discuții</Pill>,{' '}
               <Pill>Ofertă trimisă</Pill> sau alt status, ori renunțați la ea, locul se eliberează
               și puteți revendica alta.
             </li>

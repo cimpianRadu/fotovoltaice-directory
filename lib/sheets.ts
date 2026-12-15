@@ -1469,6 +1469,7 @@ export async function setClaimFirmStatus(
   leadId: string,
   status: ClaimStatus,
   proba = false,
+  by: 'firma' | 'client' = 'firma',
 ): Promise<LeadClaim> {
   const sheet = proba ? PROBA_CLAIMS_SHEET : CLAIMS_SHEET;
   const { row, sheetRow } = await findClaimRow(claimTimestamp, leadId, sheet);
@@ -1480,7 +1481,7 @@ export async function setClaimFirmStatus(
     field: 'stare_firma',
     from: before,
     to: status,
-    by: proba ? 'proba' : 'firma',
+    by: proba ? 'proba' : by,
   });
   row[5] = status;
 

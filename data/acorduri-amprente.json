@@ -7,8 +7,14 @@
   },
   "comision": {
     "versiune": "2026-11-20.2",
-    "amprenta": "cc879be1580dd76b",
+    "amprenta": "d80e32d1cbf3f4e6",
     "inregistrat": "2026-11-20",
-    "corecturi": []
+    "corecturi": [
+      {
+        "data": "2026-12-15",
+        "motiv": "Regula locurilor relaxată în favoarea firmelor: Nu răspunde nu mai ocupă loc (15 dec 2026)",
+        "amprenta": "d80e32d1cbf3f4e6"
+      }
+    ]
   }
 }

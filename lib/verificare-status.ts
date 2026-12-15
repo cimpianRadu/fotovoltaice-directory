@@ -38,6 +38,7 @@ import { CLAIM_STATUS_LABELS } from './sheets-shared';
 import { isValidEmail } from './portal-auth';
 import { escapeHtml, sendEmail } from './email';
 import { notifyFirmsClientClosed } from './lead-closed-firms';
+import { moveClaimsFromClient } from './claim-from-client';
 import { recordClientEvent } from './client-events';
 import { sendStatusCheckEmail } from './email-client';
 import { getCompanies } from './utils';
@@ -270,6 +271,13 @@ export async function recordStatusResponse(
   }
   if (response === 'decid' || response === 'necontactat') {
     const firme = Object.fromEntries(Object.entries(details.firme ?? {}).filter(([ts]) => names[ts]));
+    // Firmele cu care spune că a vorbit trec de pe „De sunat” / „Nu răspunde” pe „În discuții”.
+    await moveClaimsFromClient(
+      Object.entries(firme).flatMap(([ts, says]) => {
+        const claim = claims.find((c) => c.leadId === lead.timestamp && c.timestamp === ts);
+        return claim ? [{ claim, says }] : [];
+      }),
+    );
     if (response === 'necontactat' || Object.keys(firme).length) {
       await recordClientEvent(lead.timestamp, 'raspuns_email_firme', {
         raspuns: response,

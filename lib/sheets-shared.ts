@@ -208,11 +208,11 @@ export function isSameFirm(
  * până apucăm noi să confirmăm telefonic, iar plafonul pedepsește exact firmele
  * bune (feedback DND Galați).
  *
- * `nu_raspunde` e singura excepție: e singurul status pe care clientul nu-l poate
- * confirma (n-a răspuns, prin definiție), deci acolo cerem o notă. O linie scrisă
- * costă destul cât să nu se mute pastila mecanic și ne lasă ceva de verificat.
- * Restul statusurilor rămân auto-raportate — `isClaimStatusUnproven` e plasa
- * pentru cele mutate în gol.
+ * Din 15 dec 2026 ocupă loc doar „De sunat”. Până atunci și „Nu răspunde” fără
+ * notă ocupa loc, iar Enita, care sunase, nu mai putea lua o cerere nouă. Radu:
+ * „cele cu «nu răspunde» ar trebui să nu blocheze, chiar și fără notă”.
+ * `noteCount` rămâne în semnătură pentru apelanți; nu mai contează aici.
+ * `isClaimStatusUnproven` rămâne plasa pentru statusurile mutate în gol.
  */
 export function claimHoldsFirmSlot(claim: {
   contactedAt: string;
@@ -221,8 +221,7 @@ export function claimHoldsFirmSlot(claim: {
   noteCount: number;
 }): boolean {
   if (claim.contactedAt || claim.releasedAt) return false;
-  if (claim.firmStatus === 'de_sunat') return true;
-  return claim.firmStatus === 'nu_raspunde' && claim.noteCount === 0;
+  return claim.firmStatus === 'de_sunat';
 }
 
 export function countActiveClaimsForFirm<

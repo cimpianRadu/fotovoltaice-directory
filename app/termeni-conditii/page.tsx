@@ -197,8 +197,7 @@ export default function TermeniConditii() {
           <strong>Regulile cererilor.</strong> O cerere poate fi revendicată de cel mult 3 firme, ca
           clientul să nu fie sunat de zece firme. Pe fiecare cerere se vede câte locuri sunt
           ocupate. O firmă poate ține cel mult {MAX_ACTIVE_CLAIMS_PER_FIRM} cereri care așteaptă
-          primul telefon în același timp: o cerere ocupă un loc cât stă pe „De sunat” sau pe „Nu
-          răspunde” fără nicio notă. Locul se eliberează când firma mută cererea pe alt status sau
+          primul telefon în același timp: o cerere ocupă un loc cât stă pe „De sunat”. Locul se eliberează când firma mută cererea pe alt status sau
           renunță la ea din portal, cu un motiv scurt. Clientul vede cererea ca preluată, deci
           firma care o revendică se angajează să-l sune.
         </p>

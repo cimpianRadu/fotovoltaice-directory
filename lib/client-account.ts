@@ -56,6 +56,7 @@ import { getFirmTries, type FirmTried } from './firma-cautat';
 import { logLeadSends, sentFrom } from './lead-sends';
 import { offersForLead, type OfferForClient } from './oferte';
 import { recordClientEvent } from './client-events';
+import { moveClaimsFromClient } from './claim-from-client';
 import { RENUNT_REASON_OPTIONS, optionLabel } from './client-response-details';
 import {
   BUMPS_PER_WEEK,
@@ -409,6 +410,8 @@ export async function reportFirm(opts: {
   `;
   const motivLabel = motiv ? REFUZ_REASON_OPTIONS.find((o) => o.value === motiv)?.label.toLowerCase() : '';
   await recordClientEvent(lead.timestamp, 'raspuns_firma', { status, motiv, firma: name });
+  // A vorbit cu firma, iar firma încă e pe „De sunat” / „Nu răspunde”: trece pe „În discuții”.
+  await moveClaimsFromClient([{ claim, says: status }]);
 
   const days = Math.floor((Date.now() - Date.parse(claim.approvedAt || claim.timestamp)) / DAY_MS);
   const what: Record<FirmReport, string> = {

@@ -7,6 +7,20 @@
     "linkText": "Vezi cererile"
   },
   {
+    "data": "2026-12-15",
+    "titlu": "Cererile pe „Nu răspunde” nu vă mai ocupă locuri",
+    "text": "Din cele 5 locuri pentru cereri nesunate, acum contează doar cele pe „De sunat”. Când ați sunat și clientul nu a răspuns, puneți cererea pe „Nu răspunde” și puteți lua imediat o cerere nouă, fără să mai scrieți o notă.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-15",
+    "titlu": "Clientul confirmă că ați vorbit? Cererea trece singură pe „În discuții”",
+    "text": "Dacă clientul spune pe pagina lui sau pe email că ați vorbit, iar cererea era la dumneavoastră pe „De sunat” sau „Nu răspunde”, o mutăm noi pe „În discuții”. Ce a spus clientul vedeți pe card, la „Update de la client”. Statusul îl puteți schimba oricând după aceea.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
     "data": "2026-12-14",
     "titlu": "Clientul nu răspunde? Află că l-ați căutat",
     "text": "Când puneți o cerere pe „Nu răspunde” sau scrieți în notă că ați sunat și nu a răspuns, clientul vede pe pagina cererii lui că firma dumneavoastră este interesată de proiect și a încercat să îl contacteze, cu data și ora. Dacă firma are fișă pe site, are lângă mesaj și telefonul de acolo, ca să vă sune el. Nota în sine nu o vede. Treceți statusul imediat după apel, ca ora să fie cea corectă.",
@@ -28,6 +42,13 @@
     "linkText": "Vezi cererile"
   },
   {
+    "data": "2026-12-08",
+    "titlu": "Mesajul întreg al clientului, din card",
+    "text": "Pe /cereri, la mesajele lungi ale clienților, găsiți acum „tot mesajul”. Țineți mouse-ul pe mesaj sau atingeți-l pe telefon și se deschide textul complet, cu echipamentele, distanțele și ce vrea omul exact, înainte să decideți dacă preluați cererea.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
     "data": "2026-11-30",
     "titlu": "Cererile noi din județele dumneavoastră, de la Watt AI",
     "text": "Când intrați pe site și au apărut cereri noi în județele pentru care primiți alerte, bula Watt AI se deschide singură și vă spune câte sunt și câte sunt gata de ofertă. Cu un buton vedeți lista, cele mai potrivite întâi, cu linkul spre fiecare cerere, iar cu celălalt îl întrebați pe Watt care vi se potrivește cel mai bine. Lista nu consumă din cele 5 mesaje pe zi.",
@@ -40,13 +61,6 @@
     "text": "Dacă aveți mai mulți colegi în portal, alertele cu cereri noi și rezumatul de luni ajung acum la cel mult două adrese, nu la fiecare coleg, ca să nu primiți același email de patru ori. Toți colegii văd în continuare aceleași cereri. Cine vrea să primească și el alertele apasă „Trimite-le și la mine” la Alerte pe județ.",
     "link": "/portal#alerte",
     "linkText": "Vezi alertele"
-  },
-  {
-    "data": "2026-12-08",
-    "titlu": "Mesajul întreg al clientului, din card",
-    "text": "Pe /cereri, la mesajele lungi ale clienților, găsiți acum „tot mesajul”. Țineți mouse-ul pe mesaj sau atingeți-l pe telefon și se deschide textul complet, cu echipamentele, distanțele și ce vrea omul exact, înainte să decideți dacă preluați cererea.",
-    "link": "/cereri",
-    "linkText": "Vezi cererile"
   },
   {
     "data": "2026-11-23",
