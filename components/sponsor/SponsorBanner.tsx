@@ -395,10 +395,10 @@ export default function SponsorBanner({
             coloana din /ghid): secțiune verticală. De la 672px (homepage, ghid):
             bandă joasă, cu eticheta, săgețile și linkul „Firma ta aici?" pe un
             singur rând, ca să nu împingă pagina în jos cu un ecran întreg. */}
-        <div className="p-5 @2xl:px-4 @2xl:py-3">
-          <div className="flex items-start @2xl:items-center justify-between gap-3 mb-3 @2xl:mb-2">
-            <div className="@2xl:flex @2xl:items-baseline @2xl:gap-2">
-              <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-1 @2xl:mb-0">Publicitate</p>
+        <div className="p-3 sm:p-5 @2xl:px-4 @2xl:py-3">
+          <div className="flex items-center sm:items-start @2xl:items-center justify-between gap-3 mb-2 sm:mb-3 @2xl:mb-2">
+            <div className="flex items-baseline gap-2 sm:block @2xl:flex @2xl:items-baseline @2xl:gap-2">
+              <p className="text-[10px] uppercase tracking-wider text-gray-400 sm:mb-1 @2xl:mb-0">Publicitate</p>
               <p className="text-xs font-semibold text-primary-dark uppercase tracking-wider">{title}</p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
@@ -490,7 +490,7 @@ export default function SponsorBanner({
           </div>
 
           {many && (
-            <div className="mt-3 flex @2xl:hidden justify-center gap-1.5">
+            <div className="mt-2 sm:mt-3 flex @2xl:hidden justify-center gap-1.5">
               {slides.map((sponsor, i) => (
                 <button
                   key={sponsor.slug}
@@ -510,7 +510,7 @@ export default function SponsorBanner({
           )}
           <a
             href="/publicitate"
-            className="block @2xl:hidden mt-3 text-xs text-gray-500 hover:text-primary-dark transition-colors text-center"
+            className="block @2xl:hidden mt-2 sm:mt-3 text-xs text-gray-500 hover:text-primary-dark transition-colors text-center"
           >
             Firma ta aici? Află mai multe →
           </a>
@@ -700,16 +700,21 @@ function PromoSlide({
   };
 
   return (
-    <div className="flex-1 flex flex-col @2xl:flex-row rounded-lg bg-white border border-gray-100 overflow-hidden">
+    <>
+    <PromoCompact sponsor={sponsor} promo={promo} position={position} audience={audience} preview={preview} onPhoto={openPhoto} />
+    <div className="max-sm:hidden flex-1 flex flex-col @2xl:flex-row rounded-lg bg-white border border-gray-100 overflow-hidden">
       {/* Până la două poze la vedere, alăturate (de obicei una pe produs); de la
           trei, a doua arată câte mai sunt, restul în lightbox. Un „+1 poză" ascundea
           al doilea produs pe care partenerul îl plătise. */}
       {images.length > 0 && (
         <div
-          className={`relative shrink-0 w-full aspect-video grid gap-px bg-gray-100 @2xl:aspect-auto ${
+          className={`relative shrink-0 w-full grid gap-px bg-gray-100 ${
             images.length > 1
-              ? 'grid-cols-2 @2xl:w-64 @4xl:w-80'
-              : '@2xl:w-40 @4xl:w-52'
+              ? // Două celule 4:3, egale. Pe bandă nu se mai întind pe toată înălțimea:
+                // într-un banner mai îngust (portalul) textul crește în înălțime și
+                // pozele ieșeau înalte și tăiate.
+                'aspect-[8/3] grid-cols-2 overflow-hidden @2xl:self-center @2xl:ml-3 @2xl:rounded-md @2xl:w-56 @4xl:w-80'
+              : 'aspect-video @2xl:aspect-auto @2xl:w-40 @4xl:w-52'
           }`}
         >
           {images.slice(0, 2).map((img, i) => (
@@ -725,7 +730,9 @@ function PromoSlide({
                 alt={img.alt}
                 fill
                 sizes={images.length > 1 ? '(min-width: 768px) 160px, 50vw' : '(min-width: 768px) 320px, 100vw'}
-                className={img.fit === 'contain' ? 'object-contain p-1' : 'object-cover'}
+                // Două poze alăturate umplu amândouă celula: una „contain” lângă
+                // una „cover” ieșea mai mică, cu margini albe (15 dec 2026).
+                className={img.fit === 'contain' && images.length === 1 ? 'object-contain p-1' : 'object-cover'}
               />
               {i === 1 && images.length > 2 && (
                 <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
@@ -927,9 +934,159 @@ function PromoSlide({
         </div>
       </div>
 
-      {photo !== null && (
-        <PromoLightbox images={images} index={photo} onIndex={setPhoto} onClose={() => setPhoto(null)} />
+    </div>
+    {photo !== null && (
+      <PromoLightbox images={images} index={photo} onIndex={setPhoto} onClose={() => setPhoto(null)} />
+    )}
+    </>
+  );
+}
+
+/**
+ * Slide-ul pe telefon (Radu, 15 dec 2026: „reclama e mai mare decât ecranul”).
+ * Cel întreg, cu pachetele, nota și butoanele pe rânduri, trecea de un ecran pe
+ * /cereri și pe prima pagină. Aici: pozele mici, logo, titlul, pachetele câte
+ * un rând (fiecare cu linkul lui spre produs, plătit de partener) și butoanele
+ * pe un singur rând. Nota de sub pachete rămâne pe varianta întreagă.
+ */
+function PromoCompact({
+  sponsor,
+  promo,
+  position,
+  audience,
+  preview,
+  onPhoto,
+}: {
+  sponsor: Sponsor;
+  promo: SponsorPromo;
+  position: SponsorPosition;
+  audience: SponsorAudience;
+  preview: boolean;
+  onPhoto: (i: number) => void;
+}) {
+  const attrs = (event: SponsorEvent) => eventAttrs(sponsor, position, audience, preview, event);
+  const images = (promo.images ?? []).slice(0, 2);
+  const offers = promo.offers ?? [];
+  const buttons = (sponsor.phone ? 1 : 0) + (sponsor.whatsapp ? 1 : 0) + 1;
+  const site = buildUrl(sponsor, position, audience);
+
+  return (
+    <div className="sm:hidden flex-1 flex flex-col justify-center gap-3 rounded-lg bg-white border border-gray-100 p-3">
+      <div className="flex gap-3">
+        {images.length > 0 && (
+          <div className="grid w-[88px] shrink-0 content-start gap-1">
+            {images.map((img, i) => (
+              <button
+                key={img.src}
+                type="button"
+                onClick={() => onPhoto(i)}
+                className="relative block aspect-[4/3] overflow-hidden rounded bg-gray-100"
+                aria-label={`Mărește poza: ${img.alt}`}
+              >
+                <Image src={img.src} alt={img.alt} fill sizes="88px" className="object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+        <a
+          href={site}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          {...attrs('sponsor-click')}
+          className="min-w-0 flex-1"
+        >
+          <span className="flex items-center gap-2">
+            <Image
+              src={sponsor.logo}
+              alt={sponsor.name}
+              width={sponsor.logoWide ? 200 : 48}
+              height={48}
+              className={`${sponsor.logoWide ? 'h-6 w-auto max-w-[75%]' : 'w-8 h-8 rounded'} object-contain shrink-0`}
+            />
+            {!sponsor.logoWide && (
+              <span className="truncate text-sm font-semibold text-gray-900">{sponsor.name}</span>
+            )}
+          </span>
+          <span className="mt-1.5 block text-[15px] font-bold leading-snug text-gray-900 line-clamp-3">
+            {promo.headline}
+          </span>
+        </a>
+      </div>
+      {offers.length > 0 && (
+        <ul className="grid gap-1.5">
+          {offers.map((offer) => {
+            const row = (
+              <>
+                <span className="min-w-0 truncate text-sm font-semibold text-gray-900">{offer.title}</span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {offer.price && <span className="text-sm font-bold text-primary-dark">{offer.price}</span>}
+                  {offer.url && <span aria-hidden="true" className="text-primary-dark">›</span>}
+                </span>
+              </>
+            );
+            const cls =
+              'flex min-h-10 items-center justify-between gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2';
+            return (
+              <li key={offer.title}>
+                {offer.url ? (
+                  <a
+                    href={offer.url}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    {...attrs('sponsor-click')}
+                    className={`${cls} active:bg-primary/10`}
+                  >
+                    {row}
+                  </a>
+                ) : (
+                  <div className={cls}>{row}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <div className={`grid gap-2 ${buttons === 3 ? 'grid-cols-3' : buttons === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {sponsor.phone && (
+          <a
+            href={`tel:${sponsor.phone.replace(/\s+/g, '')}`}
+            {...attrs('sponsor-call')}
+            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary text-white font-semibold text-sm px-2 active:bg-primary-dark"
+          >
+            <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path d={PHONE_ICON} />
+            </svg>
+            {buttons === 3 ? 'Sună' : sponsor.phone}
+          </a>
+        )}
+        {sponsor.whatsapp && (
+          <a
+            href={`https://wa.me/${sponsor.whatsapp}?text=${encodeURIComponent(WHATSAPP_PREFILL)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            {...attrs('sponsor-whatsapp')}
+            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 text-gray-800 font-semibold text-sm px-2"
+          >
+            <svg className="w-4 h-4 shrink-0 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24">
+              <path d={WHATSAPP_ICON} />
+            </svg>
+            WhatsApp
+          </a>
+        )}
+        <a
+          href={site}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          {...attrs('sponsor-click')}
+          className={
+            sponsor.phone || sponsor.whatsapp
+              ? 'inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg border-2 border-primary text-primary-dark font-semibold text-sm px-2'
+              : 'inline-flex h-11 items-center justify-center rounded-lg bg-primary text-white font-semibold text-sm px-2'
+          }
+        >
+          {buttons === 3 ? 'Site →' : 'Vezi site-ul →'}
+        </a>
+      </div>
     </div>
   );
 }

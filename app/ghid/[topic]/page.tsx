@@ -146,7 +146,7 @@ export default async function GuidePage({ params }: Props) {
           în jos. Sub `lg` nu e loc de coloană, deci rămâne în text, după cuprins.
           Exemplarul ascuns nu numără impresii: un element cu `display: none` nu
           intersectează niciodată ecranul. */}
-      <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+      <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         <article className="min-w-0 w-full max-w-4xl mx-auto lg:max-w-none">
           <Breadcrumbs
             items={[

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { slugifyCity, getFinancingShort, isRetrofit } from '@/lib/utils-shared';
 import { maxClaimsForLead } from '@/lib/sheets-shared';
@@ -9,6 +9,8 @@ import FilterDropdown, { type FilterOption } from './FilterDropdown';
 
 interface LeadFeedProps {
   cards: LeadCardData[];
+  /** Bannerul partenerilor, pus între cereri, după primele trei. */
+  sponsor?: React.ReactNode;
   claimCounts: Record<string, number>;
   watchCounts: Record<string, number>;
 }
@@ -165,7 +167,7 @@ function matches(c: LeadCardData, f: Filters): boolean {
   );
 }
 
-export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedProps) {
+export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor }: LeadFeedProps) {
   // Firma logată în portal (cookie httpOnly, deci se află doar de la server).
   // Pagina e ISR, așa că nu se poate citi cookie-ul la randare; un singur
   // apel la încărcare, iar până răspunde cardurile arată formularul complet.
@@ -541,16 +543,23 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visible.map((card) => (
-            <LeadCard
-              key={card.id}
-              lead={card}
-              initialClaims={claimCounts[card.id] || 0}
-              initialWatches={watchCounts[card.id] || 0}
-              maxClaims={maxClaimsForLead(card.id)}
-              focused={card.id === focusId}
-              me={me}
-            />
+          {/* Partenerii după primele trei cereri, pe tot rândul (Radu, 15 dec 2026:
+              „intercalat, nu deasupra, că ia prea mult spațiu”). Firma vede întâi
+              cererile, iar reclama tot cade în primul ecran sau două. */}
+          {visible.map((card, i) => (
+            <Fragment key={card.id}>
+              <LeadCard
+                lead={card}
+                initialClaims={claimCounts[card.id] || 0}
+                initialWatches={watchCounts[card.id] || 0}
+                maxClaims={maxClaimsForLead(card.id)}
+                focused={card.id === focusId}
+                me={me}
+              />
+              {sponsor && i === Math.min(2, visible.length - 1) && (
+                <div className="col-span-full">{sponsor}</div>
+              )}
+            </Fragment>
           ))}
         </div>
       )}
