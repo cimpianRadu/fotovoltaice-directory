@@ -16,6 +16,7 @@ import type { FinancingTone } from '@/lib/utils-shared';
 import type { CvbEstimate } from '@/lib/cvb-score';
 import { CvbScoreLine } from '@/components/cvb/CvbScore';
 import MesajClient from './MesajClient';
+import { dataIntrareLabel, lunaLabel } from '@/lib/programare-shared';
 
 export interface LeadCardData {
   id: string;
@@ -86,6 +87,10 @@ export interface LeadCardData {
    * noastre („așteaptă Casa Verde Baterii"), gol dacă n-a răspuns.
    */
   seInformeaza: boolean;
+  /** Stă în lista „Programate” (16 dec 2026, lib/programare-shared): montajul e peste câteva luni. */
+  programata: boolean;
+  /** „AAAA-LL” la cererile programate, și după ce au intrat în feed. Gol altfel. */
+  lunaMontaj: string;
   /**
    * Bani proprii sau credit și montajul în cel mult 3 luni, după răspunsurile
    * clientului (lib/lead-readiness, 16 nov 2026). Doar pentru filtrul rapid:
@@ -371,6 +376,16 @@ function PhotoTeaser({
 // Cheia franceză: manoperă. Nu un panou și nu o casă, ca să nu se confunde cu
 // „i" în cerc: iconița de informație pe care o știe toată lumea. Ochiul de
 // dinainte sugera supraveghere, nu „clientul se documentează".
+// Calendar: cererea programată (16 dec 2026), cu luna montajului.
+const ICON_PROGRAMATA = (
+  <BadgeIcon>
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 10h17" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </BadgeIcon>
+);
+
 const ICON_INFORMEAZA = (
   <BadgeIcon>
     <circle cx="12" cy="12" r="9" />
@@ -1012,6 +1027,16 @@ export default function LeadCard({
           {/* Albastru de informație: griul se citea ca „card dezactivat", deși
               cererea e la fel de reală ca celelalte. Albastrul e liber (verdele
               e la segment, amberul la verificare, portocaliul la reactivare). */}
+          {/* Cererea programată: în „Programate” până cu o lună înainte de montaj. */}
+          {lead.programata && lead.lunaMontaj && (
+            <Badge
+              icon={ICON_PROGRAMATA}
+              tone="bg-sky-100 text-sky-800"
+              title={`Clientul vrea montajul din ${lunaLabel(lead.lunaMontaj)}. Cererea intră în feed și la alerte pe ${dataIntrareLabel(lead.lunaMontaj)}; o puteți lua și de acum.`}
+            >
+              Montaj {lunaLabel(lead.lunaMontaj)}
+            </Badge>
+          )}
           {lead.seInformeaza && (
             <Badge
               icon={ICON_INFORMEAZA}

@@ -20,6 +20,7 @@ import {
   getWorkTypeShort,
   isRetrofit,
 } from './utils-shared';
+import { isLuna, lunaLabel } from './programare-shared';
 
 /** Motivul scurt de pe card și din alertă: „așteaptă Casa Verde Baterii", „vrea un preț orientativ". */
 export function informezMotiv(lead: Pick<NewLead, 'blocaj' | 'finantare'>): string {
@@ -44,12 +45,19 @@ export function countyAlertPayloadFromLead(lead: NewLead) {
     bransamentLabel: lead.bransament ? getConnectionLabel(lead.bransament) : '',
     finantareSlug: lead.finantare,
     finantareLabel: lead.finantare ? getFinancingLabel(lead.finantare) : '',
-    termenLabel: lead.termen ? getTimelineLabel(lead.termen) : '',
+    // La „peste 3 luni” cu lună aleasă (16 dec 2026), luna spune mai mult decât termenul.
+    termenLabel: termenCuLuna(lead),
     intervalApelLabel: lead.intervalApel ? getCallWindowLabel(lead.intervalApel) : '',
     bugetLabel: getBudgetLabel(lead.buget),
     scopLabel: getScopLabel(lead.scop, lead.scopDetalii),
     ...(isLeadInformez(lead) ? { informez: { motiv: informezMotiv(lead) } } : {}),
   };
+}
+
+/** „din martie 2027” la cererile cu luna aleasă, altfel eticheta termenului. */
+export function termenCuLuna(lead: Pick<NewLead, 'termen' | 'lunaMontaj'>): string {
+  if (lead.termen === 'peste-3-luni' && isLuna(lead.lunaMontaj)) return `din ${lunaLabel(lead.lunaMontaj)}`;
+  return lead.termen ? getTimelineLabel(lead.termen) : '';
 }
 
 /** „Rezidențial · Cluj · 8 kW", cum apare în subiectele emailurilor către firme. */

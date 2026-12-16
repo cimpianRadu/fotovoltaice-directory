@@ -44,6 +44,7 @@ import {
   type LeadClaim,
   type NewLead,
 } from './sheets';
+import { isProgramata } from './programare-shared';
 import { getUnsubscribedEmails } from './firm-unsubscribe';
 import { sendOpenLeadsDigest, type DigestLeadRow, type DigestVariant } from './email';
 import { noutatiForWeeklyDigest, type Noutate } from './noutati';
@@ -111,6 +112,8 @@ export function openLeadsForFirm(
   }
   return leads
     .filter(isPubliclyClaimable)
+    // Programatele intră în rezumat abia după ce intră în feed (lib/programate).
+    .filter((l) => !isProgramata(l))
     .filter((l) => keys.has(countyKey(l.judet || '')))
     .filter((l) => !mine.has(l.timestamp) && (taken.get(l.timestamp) || 0) < maxClaimsForLead(l.timestamp))
     .filter((l) => calendarAgeDays(leadFreshSince(l), now) <= maxAgeDays)

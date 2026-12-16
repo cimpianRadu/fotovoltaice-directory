@@ -9,6 +9,7 @@ import {
   FINANCING_COMERCIAL,
   FINANCING_REZIDENTIAL,
 } from '@/lib/utils-shared';
+import { isProgramata, lunaLabel } from '@/lib/programare-shared';
 import LeadUpdateForm from './LeadUpdateForm';
 
 // „Sunt gata pentru oferte", din emailurile către clientul care se informa.
@@ -89,12 +90,16 @@ export default async function ActualizarePage({
     value: o.value,
     label: o.label,
   }));
-  const alreadyActive = !isLeadInformez(lead);
+  // Cererea programată (16 dec 2026): „Vreau oferte de acum” din emailuri.
+  const programata = isProgramata(lead);
+  const alreadyActive = !isLeadInformez(lead) && !programata;
 
   return (
-    <Shell title={alreadyActive ? 'Actualizați cererea' : 'Sunteți gata pentru oferte'}>
+    <Shell title={programata ? 'Vreți oferte de acum' : alreadyActive ? 'Actualizați cererea' : 'Sunteți gata pentru oferte'}>
       <p>
-        {alreadyActive
+        {programata
+          ? `Ați ales montajul din ${lunaLabel(lead.lunaMontaj)}. Confirmați sau corectați datele de mai jos și cererea intră la firmele din județ chiar azi, ca una nouă. Cele care o preiau vă sună direct.`
+          : alreadyActive
           ? 'Cererea dumneavoastră e deja activă la firmele din județ. Puteți actualiza datele de mai jos, iar firmele le vor vedea imediat.'
           : 'Confirmați sau corectați datele de mai jos. După trimitere, cererea intră la firmele din județ ca una nouă, iar cele care au urmărit-o între timp vă contactează primele.'}
       </p>
@@ -115,13 +120,14 @@ export default async function ActualizarePage({
           id={id}
           token={t}
           initial={{
-            termen: lead.termen === 'ma-informez' ? '' : lead.termen,
+            termen: lead.termen === 'ma-informez' || programata ? '' : lead.termen,
             finantare: lead.finantare,
             putere: lead.putere,
             mesaj: lead.mesaj,
           }}
           financing={financing}
           judet={lead.judet}
+          acum={programata}
         />
       </div>
     </Shell>

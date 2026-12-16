@@ -19,6 +19,8 @@ interface LeadUpdateFormProps {
   initial: { termen: string; finantare: string; putere: string; mesaj: string };
   financing: Option[];
   judet: string;
+  /** Cererea programată cere oferte de acum: „peste 3 luni” nu mai e de ales (16 dec 2026). */
+  acum?: boolean;
 }
 
 const TIMELINES: Option[] = TIMELINE_OPTIONS.filter((o) => o.value !== 'ma-informez').map((o) => ({
@@ -26,7 +28,8 @@ const TIMELINES: Option[] = TIMELINE_OPTIONS.filter((o) => o.value !== 'ma-infor
   label: o.label,
 }));
 
-export default function LeadUpdateForm({ id, token, initial, financing, judet }: LeadUpdateFormProps) {
+export default function LeadUpdateForm({ id, token, initial, financing, judet, acum = false }: LeadUpdateFormProps) {
+  const timelines = acum ? TIMELINES.filter((o) => o.value !== 'peste-3-luni') : TIMELINES;
   const [termen, setTermen] = useState(initial.termen);
   const [finantare, setFinantare] = useState(initial.finantare);
   const [putere, setPutere] = useState(initial.putere);
@@ -84,7 +87,7 @@ export default function LeadUpdateForm({ id, token, initial, financing, judet }:
       <SearchableSelect
         label="Cât de repede vreți instalarea"
         name="termen"
-        options={TIMELINES}
+        options={timelines}
         value={termen}
         onValueChange={setTermen}
         placeholder="Alegeți..."
@@ -118,7 +121,7 @@ export default function LeadUpdateForm({ id, token, initial, financing, judet }:
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <Button type="submit" variant="primary" size="lg" disabled={status === 'submitting'} className="w-full">
-        {status === 'submitting' ? 'Se trimite...' : 'Sunt gata pentru oferte'}
+        {status === 'submitting' ? 'Se trimite...' : acum ? 'Vreau oferte de acum' : 'Sunt gata pentru oferte'}
       </Button>
       <p className="text-[11px] text-gray-500 leading-relaxed">
         Datele de contact rămân cele din cererea inițială și se dau firmelor doar după apelul nostru de

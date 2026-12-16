@@ -53,6 +53,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { db } from './db';
 import { clientLinkUrl } from './lead-client-token';
 import { isLeadClosed, isLeadHidden, isLeadInformez, type LeadClaim, type NewLead } from './sheets';
+import { isProgramata } from './programare-shared';
 import { firmDisplayName, type NamedFirm } from './verificare-status';
 import { companyForClaim } from './client-account';
 import type { FirmTried } from './firma-cautat';
@@ -242,7 +243,7 @@ export function whatsappCautatFor(
   sentAt: string | null,
   now = Date.now(),
 ): WhatsappCheck | null {
-  if (isLeadHidden(lead) || isLeadClosed(lead.crmStatus) || isLeadInformez(lead)) return null;
+  if (isLeadHidden(lead) || isLeadClosed(lead.crmStatus) || isLeadInformez(lead) || isProgramata(lead)) return null;
   const quiet = now - CAUTAT_LINISTE_ZILE * 86_400_000;
   if (sentAt ? Date.parse(sentAt) < quiet : lastWhatsappAt && Date.parse(lastWhatsappAt) > quiet) return null;
   const fresh = claims

@@ -25,6 +25,10 @@
 //
 // Din 19 nov 2026, „watt”: deschide direct Watt AI pe cerere, fără logare în
 // cont (/cerere/watt), pentru mesajele de WhatsApp către cererile vechi.
+//
+// Din 16 dec 2026, „programare”: pagina /cerere/programare a cererii cu montajul
+// peste 3 luni (lib/programare-shared), unde clientul confirmă luna, o schimbă
+// sau cere oferte de acum.
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -41,6 +45,7 @@ export const CLIENT_LINK_ACTIONS = [
   'verificare',
   'firmaaleasa',
   'watt',
+  'programare',
 ] as const;
 export type ClientLinkAction = (typeof CLIENT_LINK_ACTIONS)[number];
 
@@ -105,6 +110,8 @@ export function clientLinkUrl(leadId: string, action: ClientLinkAction, extra = 
         ? '/cerere/verificare'
         : action === 'watt'
           ? '/cerere/watt'
-        : `/cerere/raspuns/${action}`;
+          : action === 'programare'
+            ? '/cerere/programare'
+            : `/cerere/raspuns/${action}`;
   return `${BASE_URL}${path}?${params.toString()}`;
 }

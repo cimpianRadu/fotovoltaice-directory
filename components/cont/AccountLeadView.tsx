@@ -771,12 +771,15 @@ export default function AccountLeadView({
   data,
   demo = false,
   readyUrl,
+  programare,
   details,
 }: {
   data: AccountLeadData;
   demo?: boolean;
   /** La „mă informez”: linkul „Sunt gata pentru oferte” (lib/lead-client-token). */
   readyUrl?: string;
+  /** Cererea programată (16 dec 2026): luna, ziua intrării la firme și cele două linkuri. */
+  programare?: { luna: string; intrare: string; acumUrl: string; lunaUrl: string };
   /** Checklistul cu poze și adresă, construit de pagină (are nevoie de token). */
   details?: React.ReactNode;
 }) {
@@ -823,6 +826,21 @@ export default function AccountLeadView({
               <Button href={demo ? undefined : readyUrl}>Sunt gata pentru oferte</Button>
             </div>
           )}
+        </section>
+      )}
+
+      {programare && data.open && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="text-base font-semibold text-amber-900">Montajul din {programare.luna}</h2>
+          <p className="mt-1 text-sm text-amber-900/80">
+            Pe {programare.intrare}, cererea intră la firmele de instalare din județ. Cele care o preiau vă sună direct.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button href={demo ? undefined : programare.acumUrl}>Vreau oferte de acum</Button>
+            <Button href={demo ? undefined : programare.lunaUrl} variant="outline">
+              Schimb luna
+            </Button>
+          </div>
         </section>
       )}
 

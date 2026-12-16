@@ -34,6 +34,7 @@ import {
   sendPendingCallsDigest,
 } from '@/lib/email';
 import { runInformezDaily } from '@/lib/informez';
+import { runProgramateDaily } from '@/lib/programate';
 import {
   getConnectionLabel,
   getFinancingLabel,
@@ -102,6 +103,13 @@ export async function GET(request: Request) {
       return null;
     });
 
+    // Cererile programate (lib/programate): intrarea în feed merge și în weekend,
+    // „rămâne luna?” către client doar în zile lucrătoare.
+    const programate = await runProgramateDaily(now, { dry, businessDay }).catch((err) => {
+      console.error('[cron/claim-nudge] programate:', err);
+      return null;
+    });
+
     if (!businessDay && !dry) {
       return NextResponse.json({
         ok: true,
@@ -110,6 +118,7 @@ export async function GET(request: Request) {
         pendingCalls: [],
         unlocked,
         informez,
+        programate,
       });
     }
 
@@ -185,6 +194,7 @@ export async function GET(request: Request) {
       pendingCalls,
       unlocked,
       informez,
+      programate,
       details: { sent, failed },
     });
   } catch (err) {

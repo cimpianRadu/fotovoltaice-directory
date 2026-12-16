@@ -35,6 +35,7 @@ import {
   type LeadClaim,
   type NewLead,
 } from './sheets';
+import { isProgramata } from './programare-shared';
 import { isValidEmail } from './portal-auth';
 import { escapeHtml, PORTAL_BASE_URL, sendEmail } from './email';
 import { notifyFirmsClientClosed } from './lead-closed-firms';
@@ -79,6 +80,8 @@ function isOpenForActiveCheck(lead: NewLead, contacted: Set<string>): boolean {
     !lead.verificareStatusLa &&
     !isLeadClosed(lead.crmStatus) &&
     !isLeadInformez(lead) &&
+    // Programata are emailurile ei, „rămâne luna?” (lib/programate).
+    !isProgramata(lead) &&
     !lead.confirmataLa &&
     isValidEmail(lead.email) &&
     !lead.email.trim().toLowerCase().startsWith(TEST_PREFIX) &&

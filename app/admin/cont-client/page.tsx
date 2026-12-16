@@ -14,7 +14,17 @@ import {
   type AccountLeadData,
 } from '@/lib/client-account';
 import ClientCards from './ClientCards';
-import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerEmail, offerOpenedFirmEmail } from '@/lib/email-cont';
+import {
+  claimEmail,
+  confirmationEmail,
+  invitationEmail,
+  loginCodeEmail,
+  offerEmail,
+  offerOpenedFirmEmail,
+  programataCheckinEmail,
+  programataConfirmationEmail,
+} from '@/lib/email-cont';
+import { addMonths, currentMonth } from '@/lib/programare-shared';
 import { OFFER_PILOT_FIRMS } from '@/lib/oferte';
 
 export const dynamic = 'force-dynamic';
@@ -410,6 +420,18 @@ export default async function ContClientAdminPage() {
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           <EmailPreview title="Invitația în cont (o trimiți tu, din cardul clientului)" email={invitationEmail(DEMO_LEAD, LINK)} />
           <EmailPreview title="1. La trimiterea cererii (nu la „mă informez”)" email={confirmationEmail(DEMO_LEAD, LINK)} />
+          <EmailPreview
+            title="1a. La trimiterea cererii cu montajul peste 3 luni (programată)"
+            email={programataConfirmationEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 3) }, LINK)}
+          />
+          <EmailPreview
+            title="1b. „Se apropie montajul”, cu ~10 zile înainte să intre la firme"
+            email={programataCheckinEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 3) }, 'aproape')}
+          />
+          <EmailPreview
+            title="1c. „Cererea e pregătită”, la așteptările lungi (60 de zile fără semn)"
+            email={programataCheckinEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 6) }, 'lung')}
+          />
           <EmailPreview title="2. Când o firmă preia cererea" email={claimEmail(DEMO_LEAD, firm, LINK)} />
           <EmailPreview title="3. Când firma trimite oferta prin platformă" email={offerEmail(DEMO_LEAD, firm.name, LINK)} />
           <EmailPreview title="4. Codul de intrare cerut din /cont" email={loginCodeEmail('482913', LINK)} />

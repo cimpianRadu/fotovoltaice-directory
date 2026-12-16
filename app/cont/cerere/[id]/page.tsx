@@ -11,6 +11,7 @@ import { leadForViewer, loadAccountLead, recordLeadView } from '@/lib/client-acc
 import { clientLinkUrl } from '@/lib/lead-client-token';
 import { cvbEstimate } from '@/lib/cvb-score';
 import { CvbScoreBox } from '@/components/cvb/CvbScore';
+import { dataIntrareLabel, isProgramata, lunaLabel } from '@/lib/programare-shared';
 
 // Pagina unei cereri în contul clientului. Fără acces (alt browser, cookie șters)
 // arată intrarea cu cod, nu o eroare: omul a ajuns aici dintr-un link vechi.
@@ -74,6 +75,16 @@ export default async function ContCererePage({ params }: Props) {
       <AccountLeadView
         data={data}
         readyUrl={data.informez ? clientLinkUrl(lead.timestamp, 'actualizare') : undefined}
+        programare={
+          isProgramata(lead)
+            ? {
+                luna: lunaLabel(lead.lunaMontaj),
+                intrare: dataIntrareLabel(lead.lunaMontaj),
+                acumUrl: clientLinkUrl(lead.timestamp, 'actualizare'),
+                lunaUrl: clientLinkUrl(lead.timestamp, 'programare'),
+              }
+            : undefined
+        }
         details={
           !detailsToken ? (
             cvb ? <CvbScoreBox estimate={cvb} /> : undefined

@@ -888,6 +888,11 @@ export async function sendCountyLeadAlert(data: {
   reactivated?: boolean;
   /** Clientul a răspuns „Da, încă vreau oferte" la emailul „mai căutați oferte?" (7 oct 2026). */
   confirmedActive?: boolean;
+  /**
+   * Cererea programată (16 dec 2026, lib/programate) intră acum în feed, cu o lună
+   * înainte de luna de montaj aleasă de client („martie 2027”).
+   */
+  programata?: { luna: string };
 }): Promise<{ ok: boolean; reason?: string; openToken?: string }> {
   if (await isUnsubscribed(data.to)) return { ok: false, reason: 'dezabonat' };
   const openToken = newOpenToken();
@@ -904,7 +909,7 @@ export async function sendCountyLeadAlert(data: {
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;margin:0;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#fffbeb">
-      <div style="font-size:12px;color:#92400e;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">${reserved ? 'Rezervată pentru tine' : data.unlocked ? 'Cerere deblocată' : data.reactivated ? 'Cerere reactivată' : data.confirmedActive ? 'Confirmată activă' : informez ? 'Se informează' : 'Cerere nouă'} · ${escapeHtml(data.judet)}</div>
+      <div style="font-size:12px;color:#92400e;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">${reserved ? 'Rezervată pentru tine' : data.unlocked ? 'Cerere deblocată' : data.programata ? `Montaj din ${escapeHtml(data.programata.luna)}` : data.reactivated ? 'Cerere reactivată' : data.confirmedActive ? 'Confirmată activă' : informez ? 'Se informează' : 'Cerere nouă'} · ${escapeHtml(data.judet)}</div>
       <h1 style="margin:6px 0 0;font-size:19px;color:#111827">${escapeHtml(data.tipProiectLabel)}</h1>
       <div style="margin-top:8px">${segmentBadge(rezidential ? 'rezidential' : 'comercial')}</div>
     </div>
@@ -932,6 +937,8 @@ export async function sendCountyLeadAlert(data: {
             ? `Cererea e numai a ta până pe <strong>${escapeHtml(fmtDate(data.reservedUntil || ''))}</strong>: nu apare pe /cereri și n-o primește nicio altă firmă. După, intră în feed ca oricare alta.`
             : data.unlocked
               ? 'Cererea a fost rezervată unei firme abonate, iar rezervarea a expirat fără ca ea s-o preia. Acum e liberă, primul venit.'
+              : data.programata
+                ? `Clientul a ales montajul din ${escapeHtml(data.programata.luna)}. Acum e momentul ofertei: are o lună să aleagă firma. Se ia de pe /cereri, primul venit.`
               : informez
                 ? 'La întrebarea despre termen, clientul a ales „Deocamdată mă informez”. Poți urmări cererea din feed și primești primul vestea când spune că e gata de oferte.'
                 : data.reactivated
@@ -967,6 +974,8 @@ export async function sendCountyLeadAlert(data: {
     ? `Rezervată pentru tine în ${data.judet}`
     : data.unlocked
       ? `Cerere deblocată în ${data.judet}`
+      : data.programata
+        ? `Montaj din ${data.programata.luna}, cerere nouă în ${data.judet}`
       : data.reactivated
         ? `Cerere reactivată în ${data.judet}`
         : data.confirmedActive

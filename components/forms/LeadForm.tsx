@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FollowRequestCTA from '@/components/cont/FollowRequestCTA';
 import Input from '@/components/ui/Input';
 import PhoneInput, { checkPhoneInput } from '@/components/ui/PhoneInput';
@@ -48,6 +48,7 @@ import AsistentCerere from '@/components/asistent/AsistentCerere';
 import LeadDetailsChecklist from '@/components/cont/LeadDetailsChecklist';
 import { ASISTENT_TIPURI } from '@/lib/asistent-shared';
 import { trackEvent } from '@/lib/analytics';
+import { dataIntrareLabel, lunaOptions } from '@/lib/programare-shared';
 import { getAttribution } from '@/lib/attribution';
 import {
   COMMERCIAL_PROJECT_TYPES,
@@ -146,6 +147,7 @@ const FIELD_STEP: Record<string, (typeof STEPS)[number]['id']> = {
   putere: 'lucrare',
   invertorTip: 'lucrare',
   termen: 'plan',
+  lunaMontaj: 'plan',
   finantare: 'plan',
   dependentaFinantare: 'plan',
   buget: 'plan',
@@ -168,6 +170,7 @@ const MISSING: Record<string, string> = {
   putere: 'Scrieți puterea în kW sau bifați că nu o știți.',
   invertorTip: 'Alegeți ce invertor aveți. „Nu știu” e un răspuns bun.',
   termen: 'Alegeți cât de repede vreți instalarea.',
+  lunaMontaj: 'Alegeți luna montajului. O puteți schimba oricând din email.',
   finantare: 'Alegeți cum plătiți investiția.',
   dependentaFinantare: 'Alegeți un răspuns.',
   buget: 'Alegeți un buget. „Nu știu încă” e un răspuns bun.',
@@ -247,6 +250,8 @@ const STEP4_KEYS = [
   'putere',
   'consumLunar',
   'termen',
+  // Doar la „Peste 3 luni” (16 dec 2026): luna montajului, „AAAA-LL”.
+  'lunaMontaj',
   'finantare',
   // Doar la finanțarea prin program (16 nov 2026), imediat sub ea.
   'dependentaFinantare',
@@ -624,6 +629,8 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     mesaj: '',
   });
   const [details, setDetails] = useState<Record<Step4Key, string>>(EMPTY_STEP4);
+  // Lunile de montaj la „Peste 3 luni”, de la +3 luni (lib/programare-shared).
+  const lunaChoices = useMemo(() => lunaOptions(), []);
   // Slug-urile firmelor cerute cu numele; serverul le traduce în nume din director.
   const [firme, setFirme] = useState<string[]>(() =>
     preselectedSlug && firms.some((f) => f.slug === preselectedSlug) ? [preselectedSlug] : [],
@@ -725,6 +732,8 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     setDetails((d) => ({
       ...d,
       [key]: value,
+      // Luna montajului există doar la „Peste 3 luni”.
+      ...(key === 'termen' && value !== 'peste-3-luni' ? { lunaMontaj: '' } : {}),
       // Răspunsul la „Cât depinde proiectul de finanțare?” ține de programul
       // ales: dacă finanțarea se schimbă pe altceva, nu mai are sens.
       ...(key === 'finantare' && !isProgramFinancing(value) ? { dependentaFinantare: '' } : {}),
@@ -1678,6 +1687,25 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               required
               error={errors.termen}
             />
+            {/* Luna montajului (16 dec 2026): cererile „peste 3 luni” stau în lista
+                „Programate” și intră la firme cu o lună înainte, ca una nouă
+                (lib/programare-shared). Firmele le ocoleau când stăteau în feed. */}
+            {details.termen === 'peste-3-luni' && (
+              <ChoiceField
+                name="lunaMontaj"
+                label="Din ce lună vreți montajul"
+                options={lunaChoices}
+                value={details.lunaMontaj}
+                onChange={setDetail}
+                required
+                hint={
+                  details.lunaMontaj
+                    ? `Pe ${dataIntrareLabel(details.lunaMontaj)}, cererea intră la firmele din județ, ca să aveți o lună să alegeți firma. Luna se poate schimba oricând din email.`
+                    : 'Cererea intră la firmele din județ cu o lună înainte, ca să aveți timp să alegeți firma. Luna se poate schimba oricând din email.'
+                }
+                error={errors.lunaMontaj}
+              />
+            )}
             <ChoiceField
               name="finantare"
               label="Cum finanțați investiția"

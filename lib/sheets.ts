@@ -20,6 +20,7 @@ import {
 import { google } from 'googleapis';
 import type { Attribution } from './attribution';
 import { logLeadChange, type LeadChangeBy } from './lead-history';
+import { isProgramata } from './programare-shared';
 import { isProbaAccount } from './portal-auth';
 
 function getAuth() {
@@ -135,12 +136,12 @@ async function readRowsFresh(sheetName: string): Promise<string[][]> {
     () =>
       sheets.spreadsheets.values.get({
         spreadsheetId: SPREADSHEET_ID,
-        // Range lat deliberat, cu rezervă peste ultima coloană folosită (BG).
+        // Range lat deliberat, cu rezervă peste ultima coloană folosită (BJ).
         // Când s-au adăugat AH-AJ (atribuirea) range-ul a rămas la A:AG, așa că
         // acele coloane se scriau dar se citeau mereu goale. Celelalte taburi au
         // mai puține coloane, un range mai lat nu le afectează: rândurile vin
         // pur și simplu mai scurte.
-        range: `${sheetName}!A:BJ`,
+        range: `${sheetName}!A:BM`,
       }),
     `read ${sheetName}`,
   );
@@ -205,6 +206,8 @@ export async function saveLeadToSheet(lead: {
   dependentaFinantare?: string;
   invertorTip?: string;
   invertorModel?: string;
+  /** „AAAA-LL”, doar la termenul „peste 3 luni” (16 dec 2026). */
+  lunaMontaj?: string;
 }): Promise<string> {
   const timestamp = new Date().toISOString();
   await appendRow('Leads', [
@@ -291,6 +294,10 @@ export async function saveLeadToSheet(lead: {
     lead.invertorTip || '',   // BE — Invertor (tip)
     lead.invertorModel || '', // BF — Invertor (marcă și model)
     lead.invertorTip || lead.invertorModel ? 'formular' : '', // BG — Invertor (sursa)
+    // BH — luna montajului la „peste 3 luni” (16 dec 2026, lib/programare-shared).
+    // BI (intrată în feed la) și BJ (ultimul „rămâne luna?”) se scriu după salvare.
+    // Grila trebuie să aibă 62 de coloane (scripts/setup-programate.mjs).
+    lead.lunaMontaj || '', // BH — Luna montaj
   ]);
   return timestamp;
 }
@@ -505,6 +512,23 @@ export async function markLeadConfirmedActive(timestamp: string, at = new Date()
   await setLeadCells(timestamp, { BA: at, AT: `activa ${at}` });
 }
 
+// ── Cererile programate (16 dec 2026, lib/programare-shared) ──────────────
+
+/** BH — clientul a mutat luna montajului; cererea rămâne (sau revine) în „Programate”. */
+export async function setLeadLunaMontaj(timestamp: string, luna: string, at = new Date().toISOString()) {
+  await setLeadCells(timestamp, { BH: luna, BI: '', AT: `luna:${luna} ${at}` });
+}
+
+/** BI — cererea programată a intrat în feed (cronul, la data intrării). */
+export async function markProgramataInFeed(timestamp: string, at = new Date().toISOString()) {
+  await setLeadCell(timestamp, 'BI', at);
+}
+
+/** BJ — a plecat emailul „rămâne luna?”. */
+export async function markProgramataCheckin(timestamp: string, at = new Date().toISOString()) {
+  await setLeadCell(timestamp, 'BJ', at);
+}
+
 /** AV — anunțul de deschidere a programului a plecat; nu se retrimite. */
 export async function markProgramAnnounced(timestamp: string, at = new Date().toISOString()) {
   await setLeadCell(timestamp, 'AV', at);
@@ -653,6 +677,15 @@ export interface NewLead {
   invertorModel: string;
   /** BG — de unde vine invertorul: „formular” sau „watt” (confirmat în conversația cu Watt AI). */
   invertorSursa: string;
+  /**
+   * BH — luna montajului, „AAAA-LL”, la termenul „peste 3 luni” (16 dec 2026).
+   * Cererile vechi au primit luna cererii + 3 (scripts/programate-migrare.mjs).
+   */
+  lunaMontaj: string;
+  /** BI — ISO: cererea programată a intrat în feed și la alerte. Gol = încă în „Programate”. */
+  programataInFeedLa: string;
+  /** BJ — ISO: ultimul email „rămâne luna?” către client. */
+  programataCheckinLa: string;
   /** AX — ce vrea să rezolve, sluguri din SCOP_OPTIONS cu „; " (17 sept 2026). */
   scop: string;
   /** AY — textul de la „Altceva". Privat: nu intră în PublicLead. */
@@ -790,6 +823,9 @@ export async function getLeadsSince(cutoff: Date): Promise<NewLead[]> {
     invertorTip: r[56] || '',
     invertorModel: r[57] || '',
     invertorSursa: r[58] || '',
+    lunaMontaj: r[59] || '',
+    programataInFeedLa: r[60] || '',
+    programataCheckinLa: r[61] || '',
     ...readCrmFields(r),
   }));
 }
@@ -808,9 +844,10 @@ export function isLeadInformez(l: Pick<NewLead, 'termen' | 'reactivataLa'>): boo
  * trimitere, reactivare („sunt gata") și confirmarea „încă vreau oferte".
  */
 export function leadFreshSince(
-  l: Pick<NewLead, 'timestamp' | 'reactivataLa' | 'confirmataLa'>,
+  l: Pick<NewLead, 'timestamp' | 'reactivataLa' | 'confirmataLa'> & { programataInFeedLa?: string },
 ): string {
-  return [l.timestamp, l.reactivataLa, l.confirmataLa].filter(Boolean).sort().at(-1) || l.timestamp;
+  // Și intrarea în feed a cererii programate (16 dec 2026): pentru firmă e o cerere de azi.
+  return [l.timestamp, l.reactivataLa, l.confirmataLa, l.programataInFeedLa].filter(Boolean).sort().at(-1) || l.timestamp;
 }
 
 export async function getListingsSince(cutoff: Date): Promise<NewListing[]> {
@@ -921,6 +958,12 @@ export interface PublicLead {
   reactivataLa: string;
   /** ISO — clientul a confirmat pe email că încă vrea oferte; cardul urcă și poartă badge. */
   confirmataLa: string;
+  /** „AAAA-LL” la „peste 3 luni” (16 dec 2026). Public: luna nu identifică pe nimeni. */
+  lunaMontaj: string;
+  /** Stă în lista „Programate”, nu în feed (lib/programare-shared). */
+  programata: boolean;
+  /** ISO — cererea programată a intrat în feed; cardul se datează de aici. */
+  programataInFeedLa: string;
 }
 
 // Redactare pentru afișarea publică a mesajului: emailuri, URL-uri, șiruri de
@@ -1107,6 +1150,9 @@ export async function getPublicLeads(): Promise<PublicLead[]> {
       blocaj: l.blocaj,
       reactivataLa: l.reactivataLa,
       confirmataLa: l.confirmataLa,
+      lunaMontaj: l.lunaMontaj,
+      programata: isProgramata(l),
+      programataInFeedLa: l.programataInFeedLa,
     }))
     .reverse(); // cele mai noi primele
 }

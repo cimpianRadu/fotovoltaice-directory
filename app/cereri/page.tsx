@@ -27,7 +27,6 @@ import {
   getBudgetLabel,
   getScopLabel,
   getCallWindowLabel,
-  getTimelineLabel,
   getWorkTypeShort,
   isRetrofit,
   formatShortDate,
@@ -36,6 +35,7 @@ import { mountingForRoof, parseConsumLunar, sizeKwp } from '@/lib/pv-estimate';
 import { PROGRAM, bracketFor } from '@/lib/battery-sizing';
 import { cvbEstimate } from '@/lib/cvb-score';
 import { hasReadyAnswers } from '@/lib/lead-readiness';
+import { termenCuLuna } from '@/lib/lead-alerts';
 import { type LeadCardData } from './LeadCard';
 import LeadFeed from './LeadFeed';
 import InstallerBanner from './InstallerBanner';
@@ -98,7 +98,11 @@ export default async function CereriPage() {
     // La fel cererea confirmată de client pe email („încă vreau oferte", 21 sept
     // 2026): urcă în feed de la confirmare. Contează ultimul semn de viață.
     const reactivata = Boolean(l.reactivataLa);
-    const freshSince = [l.id, l.reactivataLa, l.confirmataLa].filter(Boolean).sort().at(-1) || l.id;
+    // Și cererea programată, de la intrarea ei în feed (16 dec 2026): pentru firmă
+    // e o cerere nouă, cu montajul peste o lună.
+    const freshSince =
+      [l.id, l.reactivataLa, l.confirmataLa, l.programataInFeedLa].filter(Boolean).sort().at(-1) || l.id;
+    const dinProgramate = Boolean(l.programataInFeedLa) && freshSince === l.programataInFeedLa;
     const confirmata = Boolean(l.confirmataLa) && freshSince === l.confirmataLa;
     const ageDays = calendarAgeDays(freshSince);
     // 57% dintre cererile de după 18 aug 2026 vin fără putere: omul bifează „nu
@@ -154,7 +158,7 @@ export default async function CereriPage() {
       segment: l.segment,
       postedLabel: confirmata
         ? `confirmată ${cerereAgeLabel(ageDays)}`
-        : reactivata
+        : reactivata && !dinProgramate
           ? `reactivată ${cerereAgeLabel(ageDays)}`
           : cerereAgeLabel(ageDays),
       ageDays,
@@ -162,7 +166,10 @@ export default async function CereriPage() {
       // capacitate vrea (lib/cvb-score).
       cvb: cvbEstimate(l),
       seInformeaza: l.seInformeaza,
-      gataDeOferta: hasReadyAnswers(l) && !l.seInformeaza,
+      // Programata intrată în feed are montajul peste o lună: se judecă ca „în 1-3 luni”.
+      gataDeOferta: hasReadyAnswers({ ...l, termen: dinProgramate ? '1-3-luni' : l.termen }) && !l.seInformeaza,
+      programata: l.programata,
+      lunaMontaj: l.programata || dinProgramate ? l.lunaMontaj : '',
       informezMotiv: l.seInformeaza ? informezMotiv({ blocaj: l.blocaj, finantare: l.finantare }) : '',
       reactivata,
       confirmata,
@@ -193,7 +200,7 @@ export default async function CereriPage() {
       stocareLabel: l.stocare ? getYesNoLabel(l.stocare) : '',
       wallboxLabel: l.wallbox ? getYesNoLabel(l.wallbox) : '',
       termen: l.termen || '',
-      termenLabel: l.termen ? getTimelineLabel(l.termen) : '',
+      termenLabel: termenCuLuna(l),
       intervalApelLabel: l.intervalApel ? getCallWindowLabel(l.intervalApel) : '',
       bugetLabel: getBudgetLabel(l.buget),
       // Fără textul de la „Altceva”: pe feedul public rămâne doar eticheta.

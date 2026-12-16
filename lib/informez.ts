@@ -312,7 +312,7 @@ export async function runInformezDaily(
 }
 
 /** Preferințele de alertă, fără conturile dezactivate din /admin/portal și fără cele pe pauză. */
-async function loadAlertPrefs() {
+export async function loadAlertPrefs() {
   const [allPrefs, links, deactivated] = await Promise.all([
     getCountyAlertPrefs(),
     getFirmEmailLinksForAlerts(),

@@ -14,7 +14,7 @@
 
 import 'server-only';
 import { db } from './db';
-import { a, button, emailFrame, fmtDay, p, REPLY_TO } from './email-client';
+import { a, button, emailFrame, fmtDay, p, REPLY_TO, secondaryButton } from './email-client';
 import { escapeHtml, PORTAL_BASE_URL, sendEmail } from './email';
 import { clientLinkUrl } from './lead-client-token';
 import { accountLink } from './client-auth';
@@ -22,8 +22,12 @@ import { clientEmailsLive, describeLead, firmDisplayName, inMessagingWindow } fr
 import type { NewLead } from './sheets';
 import { recordClientEvent } from './client-events';
 import { PHOTO_LIFT_PCT } from './lead-photos-shared';
+import { dataIntrareLabel, isLuna, lunaLabel, lunaScurta } from './programare-shared';
 
-type LeadForEmail = Pick<NewLead, 'timestamp' | 'numeContact' | 'numeCompanie' | 'email' | 'judet' | 'localitate' | 'tipLucrare' | 'putere'>;
+type LeadForEmail = Pick<NewLead, 'timestamp' | 'numeContact' | 'numeCompanie' | 'email' | 'judet' | 'localitate' | 'tipLucrare' | 'putere'> & {
+  /** „AAAA-LL” la „peste 3 luni”: confirmarea spune luna și când intră cererea la firme. */
+  lunaMontaj?: string;
+};
 
 function greeting(lead: LeadForEmail): string {
   const name = (lead.numeContact || '').trim();
@@ -49,6 +53,7 @@ const NO_PASSWORD = p(
 // 1. Confirmarea, la trimiterea cererii
 
 export function confirmationEmail(lead: LeadForEmail, link: string): { subject: string; html: string } {
+  if (isLuna(lead.lunaMontaj || '')) return programataConfirmationEmail(lead, link);
   const body =
     greeting(lead) +
     p(
@@ -61,6 +66,80 @@ export function confirmationEmail(lead: LeadForEmail, link: string): { subject: 
     NO_PASSWORD +
     p('Dacă aveți întrebări, răspundeți la acest email. Îl citește un om.');
   return { subject: 'Am primit cererea dumneavoastră', html: emailFrame(body, leadFooter(lead)) };
+}
+
+// ---------------------------------------------------------------------------
+// 1a. Confirmarea la „peste 3 luni” (16 dec 2026, lib/programare-shared): luna
+// aleasă, ziua în care cererea intră la firme și cele două ieșiri, „vreau oferte
+// de acum” și „schimb luna”. Cererea nu pleacă la firme la trimitere.
+
+export function programataConfirmationEmail(lead: LeadForEmail, link: string): { subject: string; html: string } {
+  const luna = lead.lunaMontaj || '';
+  const body =
+    greeting(lead) +
+    p(
+      `Am primit cererea dumneavoastră pentru ${escapeHtml(describeLead(lead))} în ${where(lead)}, cu montajul din <strong>${escapeHtml(lunaLabel(luna))}</strong>.`,
+    ) +
+    p(
+      `Pe ${escapeHtml(dataIntrareLabel(luna))}, cererea intră ca una nouă la firmele de instalare din județ, iar cele care o preiau vă sună direct. Așa aveți o lună întreagă să alegeți firma înainte de montaj.`,
+    ) +
+    p('V-ați hotărât mai devreme? Apăsați butonul și cererea intră la firme chiar de azi.') +
+    button(clientLinkUrl(lead.timestamp, 'actualizare'), 'Vreau oferte de acum') +
+    p(`Dacă se mută montajul, puteți ${a(clientLinkUrl(lead.timestamp, 'programare'), 'schimba luna')} oricând.`) +
+    p(`Tot ce se întâmplă cu cererea vedeți pe ${a(link, 'pagina ei')}, fără parolă.`) +
+    p('Dacă aveți întrebări, răspundeți la acest email. Îl citește un om.');
+  return { subject: `Montajul din ${lunaScurta(luna)}: ce urmează`, html: emailFrame(body, leadFooter(lead)) };
+}
+
+/**
+ * Mesajul dinaintea intrării la firme, către cererea programată (lib/programate):
+ * cu ~10 zile înainte (`aproape`) și, la așteptările lungi, la 60 de zile de la
+ * ultimul semn (`lung`). Ton de ajutor, nu de verificare (Radu, 16 dec 2026: „nu
+ * de acuzare”): ce pregătim pentru client, iar dacă nu s-a schimbat nimic, nu
+ * trebuie să facă nimic. Butoanele duc pe /cerere/programare și /cerere/actualizare,
+ * nu fac nimic la simpla deschidere.
+ */
+export function programataCheckinEmail(
+  lead: LeadForEmail,
+  kind: 'aproape' | 'lung',
+): { subject: string; html: string } {
+  const luna = lead.lunaMontaj || '';
+  const intrare = escapeHtml(dataIntrareLabel(luna));
+  const lucrare = escapeHtml(describeLead(lead));
+  const judet = escapeHtml(lead.judet);
+  const body =
+    greeting(lead) +
+    p(
+      kind === 'aproape'
+        ? `Se apropie montajul din ${escapeHtml(lunaLabel(luna))} pentru ${lucrare}. Pe ${intrare}, cererea dumneavoastră ajunge la firmele de instalare din județul ${judet}, iar cele care o preiau vă sună direct. Așa aveți timp să comparați ofertele și să alegeți firma potrivită.`
+        : `Cererea dumneavoastră pentru ${lucrare} este pregătită pentru montajul din ${escapeHtml(lunaLabel(luna))}. Pe ${intrare} ajunge la firmele de instalare din județul ${judet}, ca să aveți o lună întreagă să alegeți firma.`,
+    ) +
+    p('Dacă totul a rămas la fel, nu trebuie să faceți nimic. Dacă s-a schimbat ceva între timp, potriviți cererea dintr-un click:') +
+    button(clientLinkUrl(lead.timestamp, 'actualizare'), 'Vreau oferte mai devreme') +
+    `<div style="text-align:center;margin:0 0 20px">
+      ${secondaryButton(clientLinkUrl(lead.timestamp, 'programare'), 'Schimb luna')}
+      ${secondaryButton(clientLinkUrl(lead.timestamp, 'renunt'), 'Nu mai am nevoie')}
+    </div>` +
+    p('Dacă aveți întrebări, răspundeți la acest email. Îl citește un om.');
+  const subject =
+    kind === 'aproape'
+      ? `Se apropie montajul din ${lunaScurta(luna)}`
+      : `Montajul din ${lunaScurta(luna)}: cererea e pregătită`;
+  return { subject, html: emailFrame(body, leadFooter(lead)) };
+}
+
+/**
+ * Trimite mesajul dinaintea intrării la firme. Fără `sendOnce`: se poate trimite de mai multe ori pe
+ * cerere, iar cadența o ține coloana BJ (lib/programate). Tot doar cu
+ * CLIENT_EMAILS=on și în fereastra de lucru, ca orice email din inițiativa noastră.
+ */
+export async function sendProgramataCheckinEmail(lead: LeadForEmail, kind: 'aproape' | 'lung') {
+  if (!clientEmailsLive() || !lead.email || isTestEmail(lead.email)) return { ok: false, reason: 'oprit' };
+  if (!inMessagingWindow()) return { ok: false, reason: 'în afara ferestrei' };
+  const { subject, html } = programataCheckinEmail(lead, kind);
+  const res = await sendEmail({ to: lead.email, subject, html, replyTo: REPLY_TO });
+  if (res.ok) await recordClientEvent(lead.timestamp, 'email_trimis', { kind: 'programare' });
+  return res;
 }
 
 // ---------------------------------------------------------------------------

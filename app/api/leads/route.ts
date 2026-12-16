@@ -36,6 +36,7 @@ import {
   cleanInvertorModel,
   getDependentaLabel,
 } from '@/lib/utils-shared';
+import { isLunaAleasaValida, lunaImplicita } from '@/lib/programare-shared';
 
 // v3 lărgea destinatarii la partenerii de finanțare, dar bifa spunea „finanțare
 // printr-un program", ceea ce lăsa pe dinafară tocmai creditul bancar, adică
@@ -169,6 +170,15 @@ export async function POST(request: Request) {
     // Obligatoriu doar în formular, din același motiv ca mai sus.
     body.invertorTip = cleanInvertorTip(body.invertorTip, body.tipLucrare, body.finantare);
     body.invertorModel = cleanInvertorModel(body.invertorModel, body.tipLucrare, body.finantare);
+    // Luna montajului, doar la „peste 3 luni” (16 dec 2026): cererea stă în
+    // „Programate” și intră în feed cu o lună înainte (lib/programare-shared).
+    // Un formular vechi din cache trimite fără ea: atunci punem 3 luni de azi.
+    const programata = (body.termen || '').trim() === 'peste-3-luni';
+    body.lunaMontaj = programata
+      ? isLunaAleasaValida((body.lunaMontaj || '').trim())
+        ? body.lunaMontaj.trim()
+        : lunaImplicita(new Date().toISOString())
+      : '';
 
     const id = await saveLeadToSheet({
       ...body,
@@ -185,9 +195,13 @@ export async function POST(request: Request) {
     // Alertele pe județ pleacă DUPĂ răspuns: cererea e deja salvată, iar
     // clientul n-are de ce să aștepte după Sheets și Resend. Eșecul lor nu
     // atinge cererea, ca la restul notificărilor.
-    after(() => notifyCountyAlerts(body, id).catch((err) =>
-      console.error('[leads] alerte județ:', err),
-    ));
+    // Cererea programată nu pleacă la nimeni acum, nici la abonatul pe județ:
+    // intră la firme ca una nouă la data intrării (lib/programate, prin cron).
+    if (!programata) {
+      after(() => notifyCountyAlerts(body, id).catch((err) =>
+        console.error('[leads] alerte județ:', err),
+      ));
+    }
 
     // Contul clientului (23 oct 2026): se creează singur din emailul cererii, iar
     // confirmarea cu linkul spre cerere pleacă doar cu CLIENT_EMAILS=on (lib/email-cont).
@@ -206,6 +220,7 @@ export async function POST(request: Request) {
           localitate: body.localitate || '',
           tipLucrare: body.tipLucrare || '',
           putere: body.putere || '',
+          lunaMontaj: body.lunaMontaj || '',
         }).catch((err) => console.error('[leads] confirmare client:', err));
       });
     }

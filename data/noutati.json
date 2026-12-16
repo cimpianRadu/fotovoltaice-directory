@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-12-16",
+    "titlu": "Cererile cu montajul peste 3 luni au lista lor",
+    "text": "Cererile la care clientul vrea montajul peste 3 luni nu mai stau în feed printre cele de azi. Le găsiți în lista „Programate” din /cereri, cu luna montajului pe card, și le puteți lua de acolo oricând. Cu o lună înainte de montaj, fiecare intră în feed și la alerte ca o cerere nouă.",
+    "link": "/cereri?programate=1",
+    "linkText": "Vezi cererile programate"
+  },
+  {
     "data": "2026-12-15",
     "titlu": "În portal vedeți întâi cererile la care lucrați",
     "text": "Lista din portal pornește acum cu cererile active, adică fără cele închise de client, renunțate sau marcate „Neconcretizat”. Pe cele închise le găsiți în filtrul „Toate” sau cu butonul de la finalul listei.",
