@@ -4,12 +4,15 @@ import JsonLd from '@/components/seo/JsonLd';
 import LeadForm, { type FirmPick } from '@/components/forms/LeadForm';
 import { generateBreadcrumbJsonLd } from '@/lib/seo';
 import companiesData from '@/data/companies.json';
-import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
+import { MAX_CLAIMS_PER_LEAD, MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
 
 export const metadata: Metadata = {
-  title: 'Cere Oferte de la Mai Mulți Instalatori Fotovoltaici, Gratuit',
+  // Titlul pe căutarea exactă (16 dec 2026): la „cerere oferta panouri fotovoltaice”
+  // Google arăta /cereri, pagina pentru firme, iar Copilot din Bing recomanda alte
+  // site-uri. Prima propoziție de sub titlu e răspunsul pe care îl citează.
+  title: 'Cerere Ofertă Panouri Fotovoltaice: Gratuit, de la Instalatori Verificați',
   description:
-    'Completează formularul o dată și primești oferte de la instalatori verificați de panouri fotovoltaice, pentru casă sau pentru firmă, din zona ta.',
+    'Trimiteți o singură cerere de ofertă pentru panouri fotovoltaice, gratuit: până la 3 instalatori verificați din zona dumneavoastră vă sună cu oferte. Pentru casă sau firmă, fără obligații.',
   alternates: { canonical: '/cere-oferta' },
 };
 
@@ -43,7 +46,7 @@ export default async function CereOfertaPage({
       <JsonLd
         data={generateBreadcrumbJsonLd([
           { name: 'Acasă', url: '/' },
-          { name: 'Cere Oferte', url: '/cere-oferta' },
+          { name: 'Cerere ofertă', url: '/cere-oferta' },
         ])}
       />
 
@@ -52,13 +55,13 @@ export default async function CereOfertaPage({
       <div data-fara-footer className="max-w-3xl mx-auto px-4 py-4 sm:py-6">
         <div data-intro-cerere className="mb-5 sm:mb-8">
           <div className="mb-6 hidden sm:block">
-            <Breadcrumbs items={[{ label: 'Cere Oferte' }]} />
+            <Breadcrumbs items={[{ label: 'Cerere ofertă' }]} />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Cere Oferte Gratuit
+            Cerere ofertă panouri fotovoltaice
           </h1>
           <p className="text-gray-500 mt-2">
-            Completează formularul o dată, iar cererea ta ajunge la mai mulți instalatori verificați din zona ta, pentru casă sau pentru firmă. Gratuit și fără obligații.
+            Completați formularul o dată și până la {MAX_CLAIMS_PER_LEAD} instalatori verificați din zona dumneavoastră vă sună cu oferte, pentru casă sau pentru firmă. Gratuit și fără obligații.
           </p>
         </div>
 

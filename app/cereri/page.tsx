@@ -46,7 +46,7 @@ import SponsorBanner from '@/components/sponsor/SponsorBanner';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Cereri de Ofertă Active - Lead-uri pentru Instalatori Fotovoltaice',
+  title: 'Lead-uri pentru Instalatori Fotovoltaici: Cereri Active de la Clienți',
   description:
     'Cereri reale de instalare panouri fotovoltaice, primite prin formularul Cere Ofertă. Firmele de instalare pot revendica maxim 3 sloturi per cerere.',
   alternates: { canonical: '/cereri' },
@@ -230,7 +230,7 @@ export default async function CereriPage() {
 
         <div className="mt-6 mb-6 sm:mb-8 max-w-3xl">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Cereri de Ofertă Active
+            Cereri active de la clienți
           </h1>
           {/* Scurt intenționat: pașii, plafonul de firme și condiția de acces
               sunt în caseta de mai jos, iar pe telefon intro-ul e singurul text
@@ -241,6 +241,14 @@ export default async function CereriPage() {
               Cere Ofertă
             </Link>
             . Revendici una și primești contactul clientului în portal.
+          </p>
+          {/* Google trimite aici și clienți care caută „cerere ofertă panouri
+              fotovoltaice” (16 dec 2026): un rând care îi duce la formular. */}
+          <p className="text-sm text-gray-500 mt-2">
+            Căutați un instalator?{' '}
+            <Link href="/cere-oferta?sursa=cereri" className="text-primary-dark font-medium underline hover:no-underline">
+              Cerere ofertă panouri fotovoltaice, gratuit
+            </Link>
           </p>
         </div>
 
