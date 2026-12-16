@@ -647,7 +647,7 @@ function ActionsInfo({ maxClaims }: { maxClaims: number }) {
           <p>
             <strong className="text-gray-900">Urmărește cererea</strong> — primești un singur
             email, în momentul în care clientul spune că e gata de oferte, înaintea alertelor pe
-            județ. Nu ocupă loc, nu te sunăm și nu primești datele clientului.
+            județ. Nu ocupă loc și nu primești datele clientului.
           </p>
           <p className="mt-2">
             <strong className="text-gray-900">Vreau să contactez persoana</strong> — revendici
@@ -710,10 +710,9 @@ export default function LeadCard({
   // drumul spre portal, nu spre login. Adevărul îl știe doar serverul, nu
   // sesiunea din pagină: o firmă cu cont poate revendica delogată, din feed.
   const [hasAccount, setHasAccount] = useState(false);
-  // Apelul de confirmare e o singură dată, la prima revendicare a firmei (18
-  // sept 2026). Firma care a mai trecut o dată prin el primește datele pe loc,
-  // deci ecranul de confirmare nu mai promite nici apel, nici așteptare. Vine
-  // de la server (`unlocked`), singurul care știe istoricul firmei.
+  // Din 16 dec 2026 serverul deblochează datele la orice revendicare (fără
+  // apel de confirmare), deci `unlocked` vine mereu true. Ramura cealaltă
+  // rămâne doar pentru un răspuns vechi din cache.
   const [unlocked, setUnlocked] = useState(false);
 
   const full = claims >= maxClaims;
@@ -1310,7 +1309,7 @@ export default function LeadCard({
                   {watchStatus === 'submitting' ? 'Se salvează...' : 'Urmărește cererea'}
                 </Button>
                 <p className="text-[11px] text-gray-500 leading-relaxed">
-                  Urmărirea nu e revendicare: nu ocupă un loc din cele {maxClaims}, nu te sunăm și nu
+                  Urmărirea nu e revendicare: nu ocupă un loc din cele {maxClaims} și nu
                   primești datele clientului. Primești un singur email, când cererea devine activă.
                 </p>
               </form>
@@ -1360,10 +1359,8 @@ export default function LeadCard({
                     </>
                   ) : (
                     <>
-                      Revendicare înregistrată. E prima ta cerere de la noi, așa că te sunăm o
-                      dată pentru confirmare, apoi îți deblocăm datele clientului
-                      {lead.arePoze ? ' și pozele cererii' : ''}. De la a doua cerere le primești
-                      pe loc.
+                      Revendicare înregistrată. Datele clientului
+                      {lead.arePoze ? ' și pozele cererii' : ''} apar în portalul tău.
                     </>
                   )}
                 </div>
@@ -1458,8 +1455,8 @@ export default function LeadCard({
                 <p className="text-[11px] text-gray-500 leading-relaxed">
                   Revendicarea este rezervată firmelor de instalare fotovoltaice. Primești datele
                   complete ale clientului în{' '}
-                  <a href="/portal" className="underline hover:no-underline">Portalul Instalatorilor</a>;
-                  la prima revendicare te sunăm o dată pentru confirmare, apoi le primești pe loc.
+                  <a href="/portal" className="underline hover:no-underline">Portalul Instalatorilor</a>,
+                  imediat după revendicare.
                   Datele firmei tale sunt folosite doar pentru alocarea acestei cereri. Poți ține{' '}
                   {MAX_ACTIVE_CLAIMS_PER_FIRM} cereri nemișcate odată: locul se eliberează imediat
                   ce muți statusul cererii în portal.

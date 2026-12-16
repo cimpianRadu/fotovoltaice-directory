@@ -303,8 +303,8 @@ interface ClaimNotificationData {
   firmHasPortalAccount?: boolean;
 }
 
-// Notificare imediată, doar când revendicarea cere un apel: prima revendicare a
-// unei firme încă neconfirmate, cât interesul e cald. Revendicările firmelor
+// Notificare imediată, doar la prima revendicare a unei firme noi (informativ:
+// din 16 dec 2026 datele se deblochează singure, fără apel). Revendicările firmelor
 // deja confirmate (92 din 108 în oct–nov 2026) nu cer nimic și intră în
 // rezumatul de seară (`sendClaimsDailyDigest`), ca să nu ardă cota Resend.
 export async function sendClaimNotification(data: ClaimNotificationData): Promise<void> {
@@ -312,10 +312,9 @@ export async function sendClaimNotification(data: ClaimNotificationData): Promis
   const { claim, lead, claimCount, maxClaims, firmHasPortalAccount } = data;
   const full = claimCount >= maxClaims;
 
-  // Prima linie din email e apelul de făcut: firmă nouă cu cont sau fără cont.
-  const actionLine = firmHasPortalAccount
-    ? '<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e"><strong>Prima revendicare a firmei (are cont) — sun-o o dată.</strong> După apel, aprobă din /admin/crm; de la a doua cerere se deblochează singură. Până suni, îți apare în emailul „de sunat azi".</div>'
-    : '<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e"><strong>Prima revendicare a firmei — sun-o pentru confirmare.</strong> După apel, aprobă din /admin/crm; de la a doua cerere se deblochează singură. Până suni, îți apare în emailul „de sunat azi".</div>';
+  // Prima linie din email: firmă nouă, datele s-au deblocat singure (din 16
+  // dec 2026 nu mai sunăm firmele noi).
+  const actionLine = `<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px;color:#065f46"><strong>Firmă nouă: prima ei revendicare${firmHasPortalAccount ? ' (are cont)' : ''}.</strong> A bifat termenii și grila, iar datele clientului s-au deblocat automat. Nu e nimic de aprobat.</div>`;
 
   const row = (label: string, value: string) =>
     `<tr><td style="padding:5px 12px 5px 0;color:#6b7280;font-size:13px;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:5px 0;font-size:14px;color:#111827">${value}</td></tr>`;
@@ -357,7 +356,7 @@ export async function sendClaimNotification(data: ClaimNotificationData): Promis
       </table>
     </div>
     <div style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">
-      Sună firma pentru confirmare, apoi aprobă. Salvat în tabul „Revendicări".${full ? ' Cererea e acum marcată Complet pe /cereri.' : ''}
+      Salvat în tabul „Revendicări".${full ? ' Cererea e acum marcată Complet pe /cereri.' : ''}
     </div>
   </div>
 </body>
@@ -584,7 +583,7 @@ export function renderClaimsDailyDigest(data: {
       (c) => `<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
         <div style="font-size:14px;color:#111827"><span style="color:#6b7280">${fmtHour(c.at)}</span> · <strong>${escapeHtml(c.numeFirma)}</strong></div>
         <div style="font-size:13px;margin-top:2px"><a href="${adminLink(c.leadId)}" style="color:#2563eb">${escapeHtml(c.leadSummary)}</a></div>
-        <div style="font-size:12px;margin-top:2px;color:${c.approved ? '#065f46' : '#92400e'}">${c.approved ? 'date deblocate' : 'așteaptă apelul de confirmare (ți-a venit emailul separat)'}</div>
+        <div style="font-size:12px;margin-top:2px;color:${c.approved ? '#065f46' : '#92400e'}">${c.approved ? 'date deblocate' : 'date neaprobate'}</div>
       </div>`,
     )
     .join('');
@@ -808,13 +807,13 @@ export async function sendClaimApprovedEmail(data: {
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;margin:0;padding:24px">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#ecfdf5">
-      <div style="font-size:12px;color:#047857;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Revendicare confirmată</div>
+      <div style="font-size:12px;color:#047857;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Revendicare înregistrată</div>
       <h1 style="margin:6px 0 0;font-size:19px;color:#111827">Datele clientului sunt disponibile</h1>
     </div>
     <div style="padding:24px">
       <p style="font-size:14px;color:#374151;margin:0 0 16px">
-        Revendicarea pentru <strong>${escapeHtml(data.leadSummary)}</strong> a fost confirmată.
-        Găsești datele de contact ale clientului în portal.
+        Ai revendicat cererea <strong>${escapeHtml(data.leadSummary)}</strong>.
+        Datele de contact ale clientului sunt deja în portal.
       </p>
       <div style="text-align:center">
         <a href="${PORTAL_BASE_URL}/portal" style="display:inline-block;padding:12px 24px;background:#f59e0b;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none">Deschide portalul</a>

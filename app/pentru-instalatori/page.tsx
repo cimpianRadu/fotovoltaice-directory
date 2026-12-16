@@ -48,11 +48,6 @@ const FAQ = [
     answer: `Maximum ${MAX_CLAIMS_PER_LEAD}. E o limită de produs, nu o promisiune comercială: o cerere trimisă la zece firme nu mai valorează nimic pentru niciuna dintre ele. Când cele ${MAX_CLAIMS_PER_LEAD} locuri sunt ocupate, cererea apare ca plină în feed. Dacă o firmă renunță, locul se eliberează.`,
   },
   {
-    question: 'De ce mă sunați înainte să primesc contactul?',
-    answer:
-      'Ca să confirmăm că revendicarea vine de la o firmă de instalare reală. Până la apel vezi detaliile de proiect, dar nu și datele clientului. E singurul filtru pe care îl avem ca omul care a lăsat cererea să nu fie sunat de oricine, iar durează un telefon scurt.',
-  },
-  {
     question: 'Ce fel de cereri primiți, rezidențiale sau comerciale?',
     answer:
       'Ambele, dar în perioada aceasta majoritatea sunt rezidențiale: case, prosumatori care vor baterie, sisteme de 3 până la 10 kW. Cererile comerciale (hale, sedii, ferme) există, dar sunt mai rare. Cifrele de pe această pagină arată exact ce e liber acum, pe județe, ca să vezi înainte să te înscrii dacă merită pentru tine.',
@@ -265,7 +260,7 @@ export default async function PentruInstalatoriPage() {
                 <li>Aducem oamenii din căutări Google, cu ghiduri și calculatoare, nu cu reclame plătite.</li>
                 <li>Îi punem să completeze un formular în cinci pași, ca să știi din start ce vrea fiecare.</li>
                 <li>Publicăm cererea și trimitem alertă pe email firmelor care au bifat județul.</li>
-                <li>Îți deblocăm datele clientului în portal, după un telefon scurt la prima revendicare.</li>
+                <li>Îți punem datele clientului în portal în secunda în care revendici cererea.</li>
                 <li>Îți dăm o pagină publică de firmă, cu datele din registre și atestatul ANRE verificat live.</li>
               </ul>
             </div>
@@ -313,7 +308,7 @@ export default async function PentruInstalatoriPage() {
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900">Contactul clientului</td>
                   <td className="px-4 py-3 text-gray-600">Anonim până acceptă clientul oferta ta</td>
-                  <td className="px-4 py-3 text-gray-900 font-medium">Complet, imediat după apelul de confirmare</td>
+                  <td className="px-4 py-3 text-gray-900 font-medium">Complet, imediat după revendicare</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900">Unde îți administrezi cererile</td>
@@ -393,10 +388,10 @@ export default async function PentruInstalatoriPage() {
               </p>
             </div>
             <div className="rounded-xl border border-border bg-white p-4">
-              <p className="font-semibold text-gray-900 text-sm mb-1">Un telefon de confirmare</p>
+              <p className="font-semibold text-gray-900 text-sm mb-1">Cont și termeni acceptați</p>
               <p className="text-sm text-gray-600">
-                La prima revendicare te sunăm scurt. După aceea, datele clienților apar direct în
-                portal. Până la deblocare vezi proiectul, dar nu și contactul.
+                Îți faci cont cu emailul firmei și bifezi o dată termenii și grila de comision. De
+                atunci, datele clientului apar în portal imediat ce revendici o cerere.
               </p>
             </div>
           </div>

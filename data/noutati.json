@@ -1,6 +1,13 @@
 [
   {
     "data": "2026-12-16",
+    "titlu": "Datele clientului apar imediat, de la prima cerere",
+    "text": "Când revendicați o cerere, numele, telefonul și adresa clientului apar pe loc în portal, inclusiv la prima cerere a firmei pe platformă. Puteți suna clientul imediat.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-16",
     "titlu": "Cererile cu montajul peste 3 luni au lista lor",
     "text": "Cererile la care clientul vrea montajul peste 3 luni nu mai stau în feed printre cele de azi. Le găsiți în lista „Programate” din /cereri, cu luna montajului pe card, și le puteți lua de acolo oricând. Cu o lună înainte de montaj, fiecare intră în feed și la alerte ca o cerere nouă.",
     "link": "/cereri?programate=1",

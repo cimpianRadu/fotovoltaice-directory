@@ -117,7 +117,7 @@ function inView(c: PortalClaim, view: View): boolean {
 }
 
 const VIEWS: { id: View; label: string }[] = [
-  { id: 'aprobare', label: 'Așteaptă apelul' },
+  { id: 'aprobare', label: 'Fără datele clientului' },
   ...CLAIM_STATUSES.map((s) => ({ id: s as View, label: CLAIM_STATUS_LABELS[s] })),
   { id: 'renuntate', label: 'Închise sau renunțate' },
 ];

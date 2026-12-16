@@ -199,17 +199,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // Apelul de confirmare e pe FIRMĂ, nu pe revendicare (18 sept 2026, vezi
-    // `firmIsConfirmed`): firma care a mai avut o revendicare aprobată primește
-    // datele clientului în secunda în care revendică, fără să aștepte un buton
-    // apăsat de mine. Prima revendicare a unei firme noi rămâne în spatele
-    // apelului, exact cum scrie pe /cereri. Dacă apelul întârzie, cererea NU se
-    // ia de la firmă: cronul de dimineață mă sună pe mine, cu lista de apeluri
-    // (`remindMeToCall`). Firma a făcut ce trebuia, deci nu ea plătește.
+    // Fără apel de confirmare (16 dec 2026, decizia lui Radu): firma care a
+    // bifat termenii și grila primește datele clientului în secunda în care
+    // revendică, și la prima cerere. Până atunci prima revendicare a unei firme
+    // noi aștepta un telefon de la noi și un buton apăsat în /admin, iar asta
+    // întârzia exact primul contact cu clientul. `isNewFirm` rămâne doar ca să
+    // aflu imediat că a intrat o firmă nouă.
     const firmEmails = await getFirmEmailGroup(normalizeEmail(email));
-    const firmConfirmed =
-      proba ||
-      firmIsConfirmed(allClaims, {
+    const isNewFirm =
+      !proba &&
+      !firmIsConfirmed(allClaims, {
         emails: firmEmails,
         numeFirma,
         telefon,
@@ -224,7 +223,7 @@ export async function POST(request: Request) {
       email: normalizeEmail(email),
       attribution,
       cumAflat,
-      approvedAt: firmConfirmed ? new Date().toISOString() : '',
+      approvedAt: new Date().toISOString(),
       proba,
     };
     if (lipsaAcorduri.length > 0 && bifatInFormular) {
@@ -273,10 +272,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Cine are cont în portal nu mai primește apelul de confirmare (regula
-    // userului, 15 sept 2026): aprobarea se dă direct din /admin/crm, iar
-    // datele clientului apar în portalul firmei. Revendicarea dintr-o sesiune
-    // validă e cont prin definiție; restul se verifică în jurnalul de acces.
+    // Revendicarea dintr-o sesiune validă e cont prin definiție; restul se
+    // verifică în jurnalul de acces.
     const firmHasPortalAccount =
       body?.fromAccount === true || (await hasPortalAccount(claim.email));
 
@@ -300,23 +297,20 @@ export async function POST(request: Request) {
       });
     }
 
-    // Deblocarea automată îi spune firmei același lucru pe care i-l spunea
-    // emailul de după aprobarea manuală. Firma închide pagina și pleacă pe
-    // teren; fără email ar afla din portal abia la următoarea intrare.
-    if (firmConfirmed) {
-      await sendClaimApprovedEmail({ to: claim.email, leadSummary });
-      // Și clientul află cine l-a preluat (contul de client, 23 oct 2026).
-      after(() => notifyClientFirmTook(leadId, claimTs));
-    }
+    // Firma închide pagina și pleacă pe teren; fără email ar afla din portal
+    // abia la următoarea intrare.
+    await sendClaimApprovedEmail({ to: claim.email, leadSummary });
+    // Și clientul află cine l-a preluat (contul de client, 23 oct 2026).
+    after(() => notifyClientFirmTook(leadId, claimTs));
 
     // Fără asta, feedul rămâne pe ISR-ul de 5 minute și o altă firmă vede
     // cererea ca nerevendicată imediat după ce a fost luată.
     revalidatePath('/cereri');
 
     // Fail-open: revendicarea e salvată chiar dacă emailul pică (fără RESEND_API_KEY etc.)
-    // Doar prima revendicare a unei firme neconfirmate îmi vine imediat, pentru
-    // că cere un apel. Restul le văd seara, în rezumatul din cron/revendicari-zi.
-    if (!firmConfirmed) await sendClaimNotification({
+    // Doar prima revendicare a unei firme noi îmi vine imediat, ca să știu că a
+    // intrat cineva nou. Restul le văd seara, în rezumatul din cron/revendicari-zi.
+    if (isNewFirm) await sendClaimNotification({
       claim,
       lead: {
         numeCompanie: lead.numeCompanie,
@@ -342,13 +336,11 @@ export async function POST(request: Request) {
       firmHasPortalAccount,
     });
 
-    // Ecranul de confirmare spune trei lucruri diferite: datele sunt deja în
-    // portal (`unlocked`), sau te sunăm o dată pentru prima revendicare.
     return NextResponse.json({
       success: true,
       claims: claimCount,
       hasAccount: firmHasPortalAccount,
-      unlocked: firmConfirmed,
+      unlocked: true,
     });
   } catch (err) {
     console.error('Claims API error:', err);

@@ -487,7 +487,7 @@ export default function PortalClaimCard({
             <h3
               className={`min-w-0 flex-1 text-base font-semibold leading-snug text-gray-900 ${open ? '' : 'max-sm:truncate'}`}
             >
-              {clientName || <span className="font-medium text-gray-500">Datele clientului, după confirmare</span>}
+              {clientName || <span className="font-medium text-gray-500">Datele clientului nu sunt disponibile</span>}
             </h3>
             {hasDetails && (
               <button
@@ -534,8 +534,8 @@ export default function PortalClaimCard({
           )}
         </div>
 
-        {/* Până la aprobare arătăm unde suntem NOI (apelul de confirmare), după
-            aprobare unde e FIRMA cu clientul. */}
+        {/* Din 16 dec 2026 orice revendicare nouă vine aprobată. Neaprobată mai e
+            doar una veche sau una căreia i-am retras datele din /admin. */}
         <div
           className={`min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1 ${
             claim.client && !done ? 'col-start-2 row-start-2' : 'col-span-2 row-start-2'
@@ -548,7 +548,7 @@ export default function PortalClaimCard({
               {CLAIM_STATUS_LABELS.pierdut} · {fmtDate(claim.releasedAt)}
             </span>
           ) : !claim.approved ? (
-            <span className={`${pill} border-amber-200 bg-amber-50 text-amber-800`}>Așteaptă apelul</span>
+            <span className={`${pill} border-amber-200 bg-amber-50 text-amber-800`}>Fără datele clientului</span>
           ) : (
             <div className={`relative ${statusBusy ? 'pointer-events-none opacity-60' : ''}`}>
               <span className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2">
@@ -629,7 +629,7 @@ export default function PortalClaimCard({
             <button
               type="button"
               onClick={toggle}
-              title={claim.client ? 'Vezi pozele' : 'Pozele le vezi după confirmare'}
+              title={claim.client ? 'Vezi pozele' : 'Pozele apar odată cu datele clientului'}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50"
             >
               <svg
@@ -705,13 +705,6 @@ export default function PortalClaimCard({
       {ask && !done && !justReleased && (
         <p className={`mt-2 hidden text-[13px] font-medium sm:block ${acted ? 'text-emerald-700' : 'text-amber-800'}`}>
           {acted ? 'Am notat, mulțumim.' : askText(ask)}
-        </p>
-      )}
-
-      {!claim.client && !done && (
-        <p className="mt-2 text-xs leading-relaxed text-gray-500">
-          E prima ta cerere de la noi: te sunăm o dată pentru confirmare și datele clientului apar
-          aici. De la a doua cerere se deblochează pe loc, fără telefon.
         </p>
       )}
 
@@ -915,7 +908,7 @@ export default function PortalClaimCard({
             <p className="text-[13px] text-gray-500">Clientul a trimis poze pe email, le adăugăm aici.</p>
           )}
           {claim.cuPoze && !claim.client && (
-            <p className="text-[13px] text-gray-500">Pozele de la client le vezi după confirmare.</p>
+            <p className="text-[13px] text-gray-500">Pozele apar odată cu datele clientului.</p>
           )}
           {claim.mesaj && (
             <p className="whitespace-pre-line break-words text-sm leading-relaxed text-gray-800">
