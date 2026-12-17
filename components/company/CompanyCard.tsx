@@ -6,6 +6,8 @@ import { getCompanyAnreCerts } from '@/lib/anre-certs';
 import { getAnreCodeLabel } from '@/lib/anre-shared';
 import { isCasaVerde } from '@/lib/casa-verde';
 import CasaVerdeBadge from '@/components/company/CasaVerdeBadge';
+import { isCasaVerdeBaterii } from '@/lib/casa-verde-baterii';
+import CasaVerdeBateriiBadge from '@/components/company/CasaVerdeBateriiBadge';
 
 function CompanyLogo({ company, size = 40 }: { company: Company; size?: number }) {
   const initials = company.name
@@ -46,6 +48,7 @@ interface CompanyCardProps {
 export default function CompanyCard({ company, view = 'grid' }: CompanyCardProps) {
   const anreCerts = getCompanyAnreCerts(company.anreMatch);
   const casaVerde = isCasaVerde(company.cui);
+  const cvb = isCasaVerdeBaterii(company.slug);
 
   if (view === 'list') {
     return (
@@ -64,6 +67,7 @@ export default function CompanyCard({ company, view = 'grid' }: CompanyCardProps
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 shrink-0">
           {casaVerde && <CasaVerdeBadge />}
+          {cvb && <CasaVerdeBateriiBadge />}
           {anreCerts.map((cert) => (
             <Badge key={cert.code} variant={cert.code === 'C2A' ? 'success' : 'outline'} size="sm">
               {getAnreCodeLabel(cert.code)}
@@ -116,9 +120,10 @@ export default function CompanyCard({ company, view = 'grid' }: CompanyCardProps
       </div>
 
       {/* Capability signals — Casa Verde + ANRE + capacity (what differentiates companies) */}
-      {(casaVerde || anreCerts.length > 0 || company.capacity.maxProjectKw > 0) && (
+      {(casaVerde || cvb || anreCerts.length > 0 || company.capacity.maxProjectKw > 0) && (
         <div className="flex flex-wrap gap-1.5 mb-4">
           {casaVerde && <CasaVerdeBadge />}
+          {cvb && <CasaVerdeBateriiBadge />}
           {anreCerts.map((cert) => (
             <Badge key={cert.code} variant={cert.code === 'C2A' ? 'success' : 'default'} size="sm">
               {getAnreCodeLabel(cert.code)}

@@ -18,6 +18,7 @@ import {
 import { clampMeta } from '@/lib/utils-shared';
 import { hasActiveAnreCert } from '@/lib/anre';
 import { isCasaVerde } from '@/lib/casa-verde';
+import { isCasaVerdeBaterii, CVB_INSTALATORI_DATA } from '@/lib/casa-verde-baterii';
 import { countNoun, countyPlace } from '@/components/seo/LocalFacts';
 import CountyCompanyList from '@/app/firme/judet/[county]/CountyCompanyList';
 
@@ -69,12 +70,13 @@ export default async function BatteryCountyPage({ params }: Props) {
   const n = all.length;
   const withAnre = all.filter((c) => hasActiveAnreCert(c.anreMatch)).length;
   const onAfm = all.filter((c) => isCasaVerde(c.cui)).length;
+  const onCvb = all.filter((c) => isCasaVerdeBaterii(c.slug)).length;
   const seat = getCountySeat(county);
 
   const faqs = [
     {
       question: `Câte firme montează baterii pentru panouri fotovoltaice în ${county}?`,
-      answer: `Pe platforma noastră, ${countNoun(n, 'firmă verificată care montează', 'firme verificate care montează')} baterii de stocare lucrează în ${place}: ${local.length} cu sediul aici și ${others.length} din alte județe. ${withAnre} au atestat ANRE valabil${onAfm > 0 ? `, iar ${onAfm} apar pe lista instalatorilor validați de AFM în Casa Verde Fotovoltaice` : ''}.`,
+      answer: `Pe platforma noastră, ${countNoun(n, 'firmă verificată care montează', 'firme verificate care montează')} baterii de stocare lucrează în ${place}: ${local.length} cu sediul aici și ${others.length} din alte județe. ${withAnre} au atestat ANRE valabil${onAfm > 0 ? `, iar ${onAfm} apar pe lista instalatorilor validați de AFM în Casa Verde Fotovoltaice` : ''}.${onCvb > 0 ? ` La Casa Verde Baterii, ${countNoun(onCvb, 'firmă e', 'firme sunt')} pe lista AFM a instalatorilor aprobați din ${CVB_INSTALATORI_DATA}.` : ''}`,
     },
     {
       question: `Pot pune o baterie la un sistem fotovoltaic pe care îl am deja în ${county}?`,
@@ -153,6 +155,16 @@ export default async function BatteryCountyPage({ params }: Props) {
               {withAnre} din {n} au atestat ANRE valabil pentru instalații electrice
               {onAfm > 0 && <>, iar {onAfm} apar pe lista instalatorilor validați de AFM (Casa Verde Fotovoltaice)</>}.
             </li>
+            {onCvb > 0 && (
+              <li>
+                {countNoun(onCvb, 'firmă e', 'firme sunt')} pe lista AFM a instalatorilor aprobați la Casa Verde
+                Baterii, publicată pe {CVB_INSTALATORI_DATA}:{' '}
+                <Link href="/instalatori-casa-verde-baterii" className="text-primary-dark underline">
+                  lista pe județe
+                </Link>
+                .
+              </li>
+            )}
             <li>
               Bateria se poate monta odată cu panourile sau la un sistem existent. Pentru Casa Verde Baterii,
               punctajul AFM ține de capacitate și de contribuția proprie:{' '}
@@ -163,7 +175,7 @@ export default async function BatteryCountyPage({ params }: Props) {
             </li>
           </ul>
           <p className="mt-4 text-xs text-gray-500">
-            Surse: registrul ANRE, lista AFM Casa Verde Fotovoltaice, ONRC și datele declarate de firme.
+            Surse: registrul ANRE, listele AFM Casa Verde Fotovoltaice și Casa Verde Baterii, ONRC și datele declarate de firme.
           </p>
         </section>
 

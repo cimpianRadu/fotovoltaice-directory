@@ -1,0 +1,2643 @@
+{
+ "publicata": "2026-12-17",
+ "sursa": "https://www.afm.ro/main/programe/baterii/2026/baterii_instalatori_cereri_aprobate-2026_12_17.pdf",
+ "pagina": "https://www.afm.ro/baterii_instalatori_cereri_aprobate.php",
+ "sesiune": "16.11–20.11.2026",
+ "respinsi": 132,
+ "aprobati": [
+  {
+   "nume": "SMART ENERGY PRODUCT SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "SMART ENERGIE VERDE S.R.L.",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "GENWAY VIDEOINTERFOANE S.R.L.",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "SC IVACATIL INSTAL SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC MACO CONSTRUCT SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "ENER ROM INSTAL S.R.L.",
+   "judet": "Alba",
+   "slug": "ener-rom-instal"
+  },
+  {
+   "nume": "ELECTRIC LIGHT SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "PROELEC SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "ELECTROPREST S.R.L.",
+   "judet": "Bacău",
+   "slug": "electroprest"
+  },
+  {
+   "nume": "M SYS SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "CORAL ELECTRIC AS SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "LINKIT SOLUTIONS SRL",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "SC ELECTRO TERM INSTAL SRL",
+   "judet": "Maramureș",
+   "slug": "electro-term-instal"
+  },
+  {
+   "nume": "SC LUCRIS SERV SRL",
+   "judet": "Neamț",
+   "slug": "lucris-serv"
+  },
+  {
+   "nume": "WALHALLA INVEST PRODCOMIMPEX SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "TEHNO SMART SERVICE SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SC VDN TOP ELECTRIC SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "ELECTRO-SERVICE DISTRIBUTIE S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "SC EAGLETRONIC SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "SC NISEMPRA ELECTRO SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "ROMINSTAL SOLAR SRL",
+   "judet": "București",
+   "slug": "rominstal-solar"
+  },
+  {
+   "nume": "SC ELECTRONET CONCEPT SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC DARCOM GROUP SRL",
+   "judet": "Gorj"
+  },
+  {
+   "nume": "SC MEDIA RINGER SRL",
+   "judet": "Sibiu",
+   "slug": "media-ringer"
+  },
+  {
+   "nume": "POLT ELECTRO INSTAL S.R.L.",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "ENERGETICA PRESTSERV SRL",
+   "judet": "Brăila"
+  },
+  {
+   "nume": "GO GREEN ENERGY",
+   "judet": "Arad"
+  },
+  {
+   "nume": "STARCONS CM SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC PRAMTUDAN SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "PRO CONECT SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "ENTH SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "GENWAY ROMANIA S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "RO SOFTWARE HOUSE SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "BEST TEAM FOTOVOLTAICE SRL",
+   "judet": "Bacău",
+   "slug": "best-team-fotovoltaice"
+  },
+  {
+   "nume": "S.C. VOLTECON SOLAR TEAM S.R.L.",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "GENE SYS SECURITY SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "BEST IMAGE 2003 SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "WERT S.R.L.",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "ROENER ENERGYPRO SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SUN POWER CENTER S.R.L.",
+   "judet": "Iași",
+   "slug": "sun-power-center"
+  },
+  {
+   "nume": "SENCON SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "SC WAVENET SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "CONVERT ENERGY SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "S.C SPECTRUM ENERGY SOLUTION SRL",
+   "judet": "Olt",
+   "slug": "spectrum-energy-solution"
+  },
+  {
+   "nume": "EUROGREENENERGY SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "STRATOSPARK SRL",
+   "judet": "București",
+   "slug": "stratospark"
+  },
+  {
+   "nume": "ENEROM SOLUTION S.R.L.",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC EDS ELECTRIC SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SUNSERVICE INSTALL SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "S.C. GRUP ENERGOINSTAL S.A",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SERCOP ADN SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "ELON SYSTEM SOLUTIONS SRL",
+   "judet": "Iași",
+   "slug": "elon-system-solutions"
+  },
+  {
+   "nume": "SOLARSIS ZONE S.R.L.",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "SPIRU ELECTRA SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "RO UTIL INSTAL SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC PROLUX SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "INOVATIV ELECTRICAL COMPANY SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "ELECTRO-CON IMPEX S.R.L.",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "S.C. P.C.E. ELECTRIC S.R.L.",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "BRC PREMIUM SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SINPUR ENERGY SRL",
+   "judet": "Iași",
+   "slug": "sinpur-energy"
+  },
+  {
+   "nume": "STAR ELECTRO SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "CLIMA THERM CENTER SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "ROENERGY MTU SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "ELECTRO EXPERT VEST ONE SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SC MECANOELECTRICA SRL",
+   "judet": "Gorj"
+  },
+  {
+   "nume": "FLEXIK AUTOMATION SRL",
+   "judet": "Timiș",
+   "slug": "flexik-automation"
+  },
+  {
+   "nume": "XVILLE CONSTRUCT SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SPOT ENERGY SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SC PLENTY LOGISTIC SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "S.C PREMIUM SERV INSTAL S.R.L",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SILKAT ELECTRIC GRUP SRL",
+   "judet": "Ilfov",
+   "slug": "silkat-electric-grup"
+  },
+  {
+   "nume": "SC ENESA SOLAR TEHNOLOGY SRL",
+   "judet": "Mureș",
+   "slug": "enesa-solar-tehnology"
+  },
+  {
+   "nume": "SC TIN ENERGY SYSTEM SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "SC SORELI GROUP SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SC TRI EM SERV SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "ELECTRIC SANITERM SERVICE PRO INSTAL S.R.L.",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "PAN SOL EXPERT SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "INTERCOM ENERGY SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC DUGULAN ELECTRO SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "UAV ROBOTICS SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "MELEC TIMIS SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC DAMINO PRODCOM SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "TUDOR ELECTRONIC SERVICE",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "ECO SMART ENERGY SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "TIGRA-WILL SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "SETACO PREVENT SRL",
+   "judet": "Călărași"
+  },
+  {
+   "nume": "SOLAR FUTURE CONSULTING SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC IMSATIE DROBETA SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "ELECTRIC TIMEING 3A S.R.L.",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "BUCOVINA ENERGO CONSULT SRL GURA HUMORULUI",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC ATLAS SPORT SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "BITINSTEL ENGINEERING S.R.L.",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "ROMTERRA ENERGY SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "NOUVELLES ENERGIES ROUMANIE SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "FAIR PLAY SERBAN SRL",
+   "judet": "Arad",
+   "slug": "fair-play-serban"
+  },
+  {
+   "nume": "SC STARTGREEN SRL",
+   "judet": "Iași",
+   "slug": "startgreen"
+  },
+  {
+   "nume": "SC TOTAL TELECOMUNICATIONS SRL",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "SC ELECTRO GAVRAU SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SC ELECTRO&CONSTRUCT SRL",
+   "judet": "Buzău",
+   "slug": "electro-construct"
+  },
+  {
+   "nume": "SC RGM BIT SOFT SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "ARHITECT SAM MEDIA SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SC HOSTIX ZSO SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "CONSTRUCTII FEROVIARE CFB",
+   "judet": "București"
+  },
+  {
+   "nume": "VOLTECH ENERGY SRL",
+   "judet": "București",
+   "slug": "voltech-energy"
+  },
+  {
+   "nume": "EDISSON INDUSTRIES SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "ARTSANI ENERGY S.R.L.",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "P PLUS 2002 SRL",
+   "judet": "București",
+   "slug": "e-acumulatori"
+  },
+  {
+   "nume": "ELECTRO EXCEL GREEN CONSULTING SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "GV ELECTRO TOTAL SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "S.C. VELIS AG S.R.L",
+   "judet": "Iași",
+   "slug": "velis-ag"
+  },
+  {
+   "nume": "SC PUBLIC CREATION SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "MUSKY UNIVERSAL SRL",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "MTA HOUSE SYSTEMS SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "SC ANDALEX GENERSY SRL",
+   "judet": "Brașov",
+   "slug": "andalex-genersy"
+  },
+  {
+   "nume": "SC MF ELECTRIC SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SOLAR JOY HOLDING SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC TCV LOG & MORE SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "AZUR SOLAR SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SC ENERGIS CONSULT SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "SC SMART ELECTRICAL SOLUTIONS SRL",
+   "judet": "Satu Mare",
+   "slug": "smart-electrical-solutions"
+  },
+  {
+   "nume": "ENDLESS ENERGY GREEN S.R.L",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "PGV ALERT CONCEPT SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC 4SUN SOLAR SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "AMARILLO SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "SC OVITEC SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "JUST MEDIA SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "FLAMEN EXPERT SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "UNCLE SAM SERVICE SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "FERMA DE ENERGIE SRL",
+   "judet": "Timiș",
+   "slug": "ferma-de-energie"
+  },
+  {
+   "nume": "ELECTRO SERVICE SERVICII PRAM SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "S.C. ROMBEC S.R.L.",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "INSTAL EXPERT SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "AMPER PROIECT SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "TEHNOINSTAL SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC HOIURA ELECTRO CONSTRUCT SRL",
+   "judet": "București",
+   "slug": "hoiura-electro-construct"
+  },
+  {
+   "nume": "SC ELDAC GRUP SRL",
+   "judet": "Vaslui",
+   "slug": "eldac-grup"
+  },
+  {
+   "nume": "MRB ELECTRIC SRL",
+   "judet": "Cluj",
+   "slug": "mrb-electric"
+  },
+  {
+   "nume": "ELTAL GROUP SRL",
+   "judet": "Timiș",
+   "slug": "eltal-group"
+  },
+  {
+   "nume": "IANIS FASHION MAXSTIL SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "IGF GRUP S.R.L.",
+   "judet": "Brașov",
+   "slug": "igf-grup"
+  },
+  {
+   "nume": "FOMCO SOLAR SOLUTIONS SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "EUROCAM CONCEPT SRL",
+   "judet": "Gorj"
+  },
+  {
+   "nume": "ENSYS RENEWABLE SOLUTIONS SA",
+   "judet": "Bihor",
+   "slug": "ensys"
+  },
+  {
+   "nume": "CMV QUALITY INSTAL SRL",
+   "judet": "Dolj",
+   "slug": "cmv-quality-instal"
+  },
+  {
+   "nume": "AMUR SOLAR ENERGY SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "FOTOPAN SRL",
+   "judet": "Bihor",
+   "slug": "fotopan"
+  },
+  {
+   "nume": "SC ELECTROMECANICA SATU MARE SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "ALBIAL ELECTRIC SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "ELECTRIK BUILDING GAM SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "APOLLO SOLAR ENERGY S.R.L",
+   "judet": "Olt"
+  },
+  {
+   "nume": "LKY SOLUTIONS",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "DEPANERO SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SUNKAT PARC SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC DONARIS ELECTRIC SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SC ELECTRICBAC SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "INGENIOS ELECTRIC SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "VEL POWER",
+   "judet": "Iași"
+  },
+  {
+   "nume": "NATURAL MARION SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "SC CONSTRUCT BUSINESS ELECTRIC TEAM SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SC IERDAN SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC DELPHI ELECTRIC SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "S.C. NET CONF S.R.L.",
+   "judet": "Mureș",
+   "slug": "net-conf"
+  },
+  {
+   "nume": "ELSYS DESIGN SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC EMRO CONSTRUCT SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "B.H.T. SMART CONCEPT SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SOLARWEST SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "S.C. HONEST GENERAL TRADING SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "PANOURICLUJ S.R.L.",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC SOLANUM SRL",
+   "judet": "Timiș",
+   "slug": "solanum"
+  },
+  {
+   "nume": "RCA - RETELE DE COMUNICATII AVANSATE SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "2K SOLUTION SRL",
+   "judet": "Brașov",
+   "slug": "2k-solution"
+  },
+  {
+   "nume": "SC MGU CONSULT SRL",
+   "judet": "Vaslui"
+  },
+  {
+   "nume": "DATUR PRO SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC ELCA DEVSYS SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "S.C. DIACOM PRESTCOM S.R.L.",
+   "judet": "Hunedoara",
+   "slug": "diacom-prestcom"
+  },
+  {
+   "nume": "INSTAL-COMPLET SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "SC SIA INDUSTRY SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "REGENERGY SRL",
+   "judet": "Bacău",
+   "slug": "regenergy"
+  },
+  {
+   "nume": "MALUDA SOLAR ENERGY S.R.L.",
+   "judet": "Galați"
+  },
+  {
+   "nume": "EVOSOLAR SMART ENERGY SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "IOVIMIR SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "ELSATERM CONSTRUCT SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC ELECTROAXA SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC ANDU LAU GRUP SRL",
+   "judet": "Gorj"
+  },
+  {
+   "nume": "PROELECTRO SRL",
+   "judet": "Teleorman"
+  },
+  {
+   "nume": "NEXUM RENEWABLES SRL",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "SC GIGATECH SYSTEMS SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "REVIVE CONSTRUCT SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "MWM ENERGY CONSTRUCT SRL",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "SC.ALPHADRILL SOLAR SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "NICOM SMART BUSINESS SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "GERSOLTECH S.R.L.",
+   "judet": "Harghita",
+   "slug": "gersoltech"
+  },
+  {
+   "nume": "REPOM SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "ALPHA PROJECT SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "EXCELL IMPEX SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "SC ORET GROUP SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "MARSICO ENERGY SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "BCE ELECTROSPOT S.R.L.",
+   "judet": "Galați"
+  },
+  {
+   "nume": "SUN POWER SYSTEMS SRL",
+   "judet": "Alba",
+   "slug": "sun-power-systems"
+  },
+  {
+   "nume": "C&C ELECTRIC SYSTEM SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SICAL SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "SC SHUMICON SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC FREELUX ELECTRIC SRL",
+   "judet": "Neamț",
+   "slug": "freelux-electric"
+  },
+  {
+   "nume": "ALTERNATIVE HOME ENERGY SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "AC/DC ELECTRO SUPPORT SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "ROENESYS SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "SC ELECTROVISION MEDIA S.R.L.",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC SMART TREND SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "SC ELIPSA SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "SC ELECTRO METERING SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "ECOVOLT SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "SC ENERGOTEH PROIECT SRL",
+   "judet": "Bihor",
+   "slug": "energoteh-proiect"
+  },
+  {
+   "nume": "INTERAMPER-MM SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SINOVAL COM SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "ARMINCO BMC SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "GLOBAL BRIDGE INVESTMENTS SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "SIELINST SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "QTOGGLE SYSTEMS SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "IDELLA SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "TOP ELECTRISSIMO INVERTOR S.R.L.",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "GIS ENERGY SRL",
+   "judet": "Bihor",
+   "slug": "gis-energy"
+  },
+  {
+   "nume": "S.C. ELECTROVALCEA S.R.L.",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "SC RAPID PROJECT SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "MLM INSTAL 2006",
+   "judet": "Mureș",
+   "slug": "mlm-instal-2006"
+  },
+  {
+   "nume": "SC IRYSNET SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC EN-RG-ETIC SRL",
+   "judet": "Mureș",
+   "slug": "en-rg-etic"
+  },
+  {
+   "nume": "SYA-REK ENERGY",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "ESAPRO RO SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC EURO TRUST SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "TRITECH GROUP SRL",
+   "judet": "București",
+   "slug": "tritech-group"
+  },
+  {
+   "nume": "SOLAR CENTER S.R.L.",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC G1 VF ROCONSULT SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SYNERGY SOFTWARE ENGINEERING SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "SERVELECT SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "S.C. PENTAGON S.R.L.",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "PROFEX TRADING SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "PRO WIN TEC SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "TMG BUILDING SOLUTIONS S.R.L.",
+   "judet": "Teleorman"
+  },
+  {
+   "nume": "SC MAPA ROM INVEST SRL",
+   "judet": "Iași",
+   "slug": "lumio-energy"
+  },
+  {
+   "nume": "TRIVAS GRUP SRL",
+   "judet": "Brăila"
+  },
+  {
+   "nume": "PPC ENERGIE S.A.",
+   "judet": "București"
+  },
+  {
+   "nume": "PANEL VOLT SOLAR SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "S.C. CRITO PROD S.R.L.",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SC ARIKAN SERV SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "GS GREEN SYSTEMS SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "S. NBA GROUP LOGISTIC SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "TEOSERV CONSULTING ENERGY SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "AA TEHNIC",
+   "judet": "Dolj",
+   "slug": "aa-tehnic"
+  },
+  {
+   "nume": "ELBI ELECTRIC & LIGHTING SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC ELECTRO CHIRILAS SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "SC AC MOBILE SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC ALY SMART ELECTRIC SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC VOLTER SRL",
+   "judet": "Suceava",
+   "slug": "volter"
+  },
+  {
+   "nume": "SC INIC SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "SC ROMSERV IT SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "SECURISTIKA SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "HKSYS S.R.L.",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "POTCONTROL INSTAL SRL",
+   "judet": "Brașov",
+   "slug": "potcontrol-instal"
+  },
+  {
+   "nume": "COENERGIA ALTERNATIVA SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "MULTIPREST SERVICE SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "ROMSIR-IMPEX SRL",
+   "judet": "Olt",
+   "slug": "romsir-impex"
+  },
+  {
+   "nume": "SC ROMANOR SRL",
+   "judet": "Călărași"
+  },
+  {
+   "nume": "SC XENERGY SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "EARTHLINK SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "MAROK ENERGY SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "AUTOMATICS SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC ELECTROCERALI SRL",
+   "judet": "Teleorman"
+  },
+  {
+   "nume": "SMART GREEN SOLUTIONS",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "SC DIAMSES SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "MCG ELECTRICAL SERV SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC KARDYNAL INTSERV OFFICE S.R.L",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "IANFER ELECTRIC SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "CONFADOR SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC MIRA SOLAR S.R.L.",
+   "judet": "Iași"
+  },
+  {
+   "nume": "S.C. ELECTROINST SCINTEIE S.R.L.",
+   "judet": "Vaslui"
+  },
+  {
+   "nume": "SC ELECTROTIMEIA SRL",
+   "judet": "Alba",
+   "slug": "electrotimeia"
+  },
+  {
+   "nume": "SC ELECTROCERALI ENERGY SRL",
+   "judet": "Teleorman"
+  },
+  {
+   "nume": "SC SOLAR ONE SISTEME FOTOVOLTAICE SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "NC TRANS SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SC MASI SMART ENERGY SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC ELECTRO EUROSTAR SRL",
+   "judet": "Caraș-Severin"
+  },
+  {
+   "nume": "SMART HOUSE COLOR SRL",
+   "judet": "Arad",
+   "slug": "smart-house-color"
+  },
+  {
+   "nume": "ALTIGE IMPEX SRL",
+   "judet": "Vâlcea",
+   "slug": "kilowat"
+  },
+  {
+   "nume": "ENERGOFIT IMPEX SRL",
+   "judet": "Ialomița",
+   "slug": "energofit-impex"
+  },
+  {
+   "nume": "STIL ELECTRO MAX SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SC DECRIS ELECTRO INSTAL SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "VILMAR ENERGY",
+   "judet": "București"
+  },
+  {
+   "nume": "ILIUTA IFELECTRIC SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "JENZEN SOLAR GREEN S.R.L.",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "ASTRALUX SRL",
+   "judet": "Gorj"
+  },
+  {
+   "nume": "ASTRA ELECTRIC S.R.L.",
+   "judet": "Arad",
+   "slug": "astra-electric"
+  },
+  {
+   "nume": "NGE ELECTRIC SERV SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "ELECTROMAG SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "GROUPLINE NGA",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "SC MARCOF AUTOMATION SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "ERGOLOGIC CONTROLS SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "SC D&D ELECTRIC STAR SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "SC INSTANT INTERNATIONAL SRL",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "DOTĂRI SMART SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "SC TUDOR ELECTRIC GRUP SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SC PEAK ELECTRIC SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "SC SHIMANO SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "EXPERT ELECTRO STAR SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "FS ENERGY SYSTEMS S.R.L.",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SOLAR ENERGY DIVISION S.R.L.",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "ELVAL ENGINEERING",
+   "judet": "București"
+  },
+  {
+   "nume": "STRIMER SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "RUSENERGYZAR SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "ELECTROBRUM ENERGY AUTOMATION S.R.L.",
+   "judet": "Bacău",
+   "slug": "electrobrum-energy-automation"
+  },
+  {
+   "nume": "ELSM SOLUTION SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "DATCOM FIT SOLUTIONS SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "ENERTIQ S.R.L",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "GREEN TECH SOLUTIONS SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "RECVIRIS S.R.L.",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "ROST SEISMIC EXPERT S.R.L.",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "ERA ENERGY SRL",
+   "judet": "București",
+   "slug": "era-energy"
+  },
+  {
+   "nume": "DRAGOMIR ELECTRO DEL SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "EAGLE ENERG GROUP SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "E.ON ENERGIE ROMÂNIA S.A.",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "SC C&C VEST FACTORY SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC ELECTRIC SERV SRL",
+   "judet": "Sibiu",
+   "slug": "electric-serv"
+  },
+  {
+   "nume": "SC ELECTRIC SERVCOM SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SC INSTALL SOLAR GRUP SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "ITS GROUP SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "EURO SAAF SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC ELECTROVALI SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "CASA PRIM TECH SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "THE EBZ ENERGY SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "ENERGO PRO LC SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "TRIPOL SISTEM CONSTRUCT S.R.L.",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "MODVIN SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC DOCEROM SISTEM SRL",
+   "judet": "Galați",
+   "slug": "docerom-sistem"
+  },
+  {
+   "nume": "AVANTAJ TEXTIL ONLINE SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "S.C. ALINADI ELECTRIC S.R.L.",
+   "judet": "Vâlcea",
+   "slug": "alinadi-electric"
+  },
+  {
+   "nume": "SC EURO HOUSE SRL",
+   "judet": "Brașov",
+   "slug": "euro-house"
+  },
+  {
+   "nume": "PROSISENERGY SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "MEGORA SHOP SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "DATACOR SRL",
+   "judet": "Bistrița-Năsăud",
+   "slug": "datacor"
+  },
+  {
+   "nume": "ENERGYPRO DEZVOLTARE SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "ONE GREEN SIGNAL SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SC IMPULS IMPEX SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "SC ELECTRICA SRL",
+   "judet": "Arad",
+   "slug": "electrica-arad"
+  },
+  {
+   "nume": "SC ASMOTEC ELECTRIC SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "SC UNIEL SERV SRL",
+   "judet": "Brăila"
+  },
+  {
+   "nume": "SC GREEN ELECTRIC SOLUTION SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "S.C. TRANS GRIG SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "GREEN SOLAR SERVICES SRL",
+   "judet": "Călărași"
+  },
+  {
+   "nume": "SC AVO GRUP INVEST SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "SC ENERGOGREEN SMART HOUSING SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "NETWORK CONNECTIONS PROJECT SRL",
+   "judet": "Argeș",
+   "slug": "network-connections-project"
+  },
+  {
+   "nume": "TQM SERVICES SRL",
+   "judet": "Călărași"
+  },
+  {
+   "nume": "SC MAGO CONCEPT SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "MAN PROD DIVISION SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "HYTECH SYSTEMS SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "EFAISTOS SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "INTELITECH GROUP SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "ECOVOLT INSTAL SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "S.C. DAVAL CONSTRUCT S.R.L",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "PAMASA CONSTRUCT SRL",
+   "judet": "Timiș",
+   "slug": "pamasa-construct"
+  },
+  {
+   "nume": "PROMAN TECH SERVICES",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "SC ELEKTROSMART ELECTRIC SRL",
+   "judet": "Galați",
+   "slug": "elektrosmart-electric"
+  },
+  {
+   "nume": "EUROELECTRIC SRL",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "MAMI-KA INSTAL SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC FAST ELECTRIC SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "ELECTRONET INSTALATII S.R.L.",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "SC REDRESOARE SRL",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "M D TEHNOLOGY SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "ZOZOVILL SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "S.C. NETIQ SOLUTIONS S.R.L.",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "VOLTA X SOLAR SYSTEMS S.R.L.",
+   "judet": "Neamț",
+   "slug": "volta-x-solar"
+  },
+  {
+   "nume": "SC INSELMA SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "METROPOLITAN SERVICES SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "EAST SOLAR ELECTRIC SRL",
+   "judet": "București",
+   "slug": "east-solar-electric"
+  },
+  {
+   "nume": "SOLROM CONSTRUCT S.R.L.",
+   "judet": "Dolj",
+   "slug": "solrom-construct"
+  },
+  {
+   "nume": "SC ELPROEX SA",
+   "judet": "Botoșani",
+   "slug": "elproex"
+  },
+  {
+   "nume": "SC ELECTROIDEA SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "SC OVICOM ELECTRIC DESIGN SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "LOJ ELECTRICS S.R.L",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "S.C .COMFRIG S.R.L.",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "SC ELECTRICOM SA",
+   "judet": "București",
+   "slug": "electricom"
+  },
+  {
+   "nume": "SISTEMA FLOOR HEATING S.R.L.",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SC CERAMICA STIL SRL",
+   "judet": "Suceava",
+   "slug": "ceramica-stil"
+  },
+  {
+   "nume": "SC ELECTRO CONTROL INST SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SALUTENERGIE S.R.L.",
+   "judet": "Galați"
+  },
+  {
+   "nume": "ENGIE SERVICII SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "KOSZIAG SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "S.C AIRMEC INSTAL S.R.L.",
+   "judet": "Timiș",
+   "slug": "airmec-instal"
+  },
+  {
+   "nume": "SC VELTOL HOLDING SRL",
+   "judet": "Mureș",
+   "slug": "veltol-energy"
+  },
+  {
+   "nume": "VOLT ENERGY SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SC POTEXPERT &CO SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "MIND ELECTROSERV SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "SOLARX SMART ENERGY SRL",
+   "judet": "Gorj",
+   "slug": "solarx-smart-energy"
+  },
+  {
+   "nume": "S.C. AGROVERON GROUP S.R.L",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "ENTERTECK",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "ROFONATURA SRL",
+   "judet": "Vaslui"
+  },
+  {
+   "nume": "SC DEAS ENERGY SYSTEMS SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "S.C. SDS CONEL S.R.L.",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "L&D ELECTROTEAM SRL",
+   "judet": "Hunedoara"
+  },
+  {
+   "nume": "INTER HEAT SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "ELECTRO-SYSTEM SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SC SOLAR STATION SRL",
+   "judet": "Ilfov",
+   "slug": "solar-station"
+  },
+  {
+   "nume": "SC IVAR INSTAL SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "STONEAGE INDUSTRY S.R.L.",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "FURGON-SERV SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "SC ELECTRIC INSTAL SRL",
+   "judet": "Iași",
+   "slug": "electric-instal-iasi"
+  },
+  {
+   "nume": "SATEL SECURITY S.R.L.",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "MOTOMA SECURITY S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "S.Y.S. PRO CONSTRUCT SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC IMPULS CONSTRUCT SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "CESIVO S.R.L.",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC NEGTON PRO SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "DIGITEL SERVICE SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "ROSILO AUTOMATIC SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "SC PECEF AMBIENT SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "TCE GROUP INSTAL SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC SUNPETER ENERGY SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "RAVLUX PROIECT SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "INVEST SA",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "AMPER SOLUTIONS SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "PLAUR SERV SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "ATON GRID SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SEMELECTRIC SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "ENERGO ELECTRO CONSTRUCT S.R.L.",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "SC ENERGETIC MONTREL SRL",
+   "judet": "Bihor",
+   "slug": "energetic-montrel"
+  },
+  {
+   "nume": "SMART BUILD INSTAL S.R.L.",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC DUALLOGIC SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SEMGRUP SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SAMGEC SRL",
+   "judet": "Satu Mare",
+   "slug": "samgec"
+  },
+  {
+   "nume": "FIBER NET S.R.L.",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "VOLTRA SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "CESIVO ENERGY S.R.L.",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "REGENERABILE SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC BOSADI CONSTRUCT SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "SERV & MANAGEMENT TELECOM S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "EUROTEHNICA IT&C SRL",
+   "judet": "Dolj",
+   "slug": "eurotehnica-itc"
+  },
+  {
+   "nume": "NANASOFT GROUP SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "DMA ECO BUILDINGS SRL",
+   "judet": "Cluj",
+   "slug": "dma-eco-buildings"
+  },
+  {
+   "nume": "MAINTENANCE & CONSTRUCT SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "ENERA SWITCH SRL",
+   "judet": "Cluj",
+   "slug": "enera-switch"
+  },
+  {
+   "nume": "ELTECO SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC VMV ENERGY SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "ELECTRO-CONSULT CARAS SRL",
+   "judet": "Caraș-Severin"
+  },
+  {
+   "nume": "FILAND COM SRL",
+   "judet": "Galați"
+  },
+  {
+   "nume": "CABSAT EXECUTIE SI SERVICE SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "LEDO VASTINSTAL SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "SC PLUS DOMINO SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC SMART TREND SECURITY SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "SC ELMIS SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "TOTAL SOLAR SOLUTIONS SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "MELINDA-IMPEX INSTAL S.A.",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "HONEY VOLT SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "RENDER BAU ELECTRO SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "DMG ENERGY SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "GOB ELECTRICAL ENGINEERING SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "BEL ELECTRIC CABLE S.R.L",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "SUNPROJEKT SYSTEM SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "S.C. PROINVESTGAZ S.R.L.",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "ASIVITA SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "AXA INDUSTRIES SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "SC MAGNETIC B-N COM SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "MAPAMOND CONS SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "ELECTRO CLIP MAP SRL",
+   "judet": "Maramureș",
+   "slug": "electro-clip-map"
+  },
+  {
+   "nume": "SC EOLOS ENERGY CONCEPT SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "ELECTROCONSTRUCTIA ELCO GIURGIU S.A",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "IN CASE ENERGY SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "S.C EXPERT ENERGY S.R.L.",
+   "judet": "Sibiu",
+   "slug": "expert-energy"
+  },
+  {
+   "nume": "SC SINED GREENTECH ELECTRIC SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "AVIATEL AUTOMATION SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "SC FED ELECTRIC SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SYNTEGRA HCE SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "CATODICA IULPOP SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "ELECTRIC SPACE SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "BUBU CONS SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "SC ASELECTRIC PROIECT SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "PLUS ELECTRIC & LIGHTING SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "EL-FLUX SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "S.C. GENERAL ELECTRIC & CONSULTING S.R.L.",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "T-ELECTRIF PROD SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "ECOSOLARIS SERVICES SRL",
+   "judet": "Ilfov",
+   "slug": "ecosolaris"
+  },
+  {
+   "nume": "ECM(ELECTROCONS) SERVICES SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "DPG ECOSUNNY S.R.L.",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "S.C. CALIN RAUL ELECTROROM S.R.L.",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC SMART DESIGN & SECURITY SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "POWERSENSE SRL",
+   "judet": "Vâlcea",
+   "slug": "powersense"
+  },
+  {
+   "nume": "SOLAR BLU ENERGY SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "SC GEPIDEN SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SC GASIS PROEX SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC GREENLINE ENERGY SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC ELECTRO SAFE SYSTEMS SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "RCL ELECTRO EXPERT SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "BMC VISION&ELECTRIC SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "S.C LEMASIS S.R.L",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC GIKSI COM SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "AGROMIR STORE SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "SC SUN ENERGY NEAMT SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "IULION INSTALELECTRIC SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "PRIMA ELECTRO CONSTRUCT SRL",
+   "judet": "București",
+   "slug": "energis"
+  },
+  {
+   "nume": "SC ALBA SOLAR SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "SC MARIO & ALEX GRUP SRL",
+   "judet": "Neamț"
+  },
+  {
+   "nume": "OVINSTAL ELECTRIC SRL",
+   "judet": "Bihor",
+   "slug": "ovinstal-electric"
+  },
+  {
+   "nume": "TRVORA ELECTRIC S.R.L.",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "SOLAR TECH HUB SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "S.C. ELESAL S.R.L.",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "PIA ENERGY SRL",
+   "judet": "Iași",
+   "slug": "pia-energy"
+  },
+  {
+   "nume": "PROSIB SYSTEMS BV S.R.L.",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SOLAR SUD IMPEX SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "SC DIOMA ELECTRICE SRL",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "NECTARIA PROIECT SRL",
+   "judet": "Alba",
+   "slug": "nectaria-proiect"
+  },
+  {
+   "nume": "EGHESMAN ENERGY SRL",
+   "judet": "Brăila"
+  },
+  {
+   "nume": "ENERCO SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "S.C. RANDESIGN AUTOMATION SRL",
+   "judet": "Ialomița"
+  },
+  {
+   "nume": "INOCOM BIZ S.R.L.",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC FLORIDA COMIMEX SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "BRANSAMENTE ELECTRICE SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC REINVENIO POWER GROUP SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SPO ENERGY SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "VECTOR ELECTRONIC SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "NORDIC KNIGHTS S.R.L.",
+   "judet": "Galați"
+  },
+  {
+   "nume": "ELECTRO KOVBELA S.R.L.",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "STROMLINE PROFESSIONALS",
+   "judet": "Brașov",
+   "slug": "stromline-professionals"
+  },
+  {
+   "nume": "RENIA SSM SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "DCMOTT",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC SUNWIRE LINK SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC POWER SERVICE COMPANY SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "ELROM SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "ELC IASINSTAL SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "ROMPV SOLUTIONS SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "RTS ELECTRIC SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "SC CRETATERAP SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "DHELECTRIC SYSTEM SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SELECTION SOLAR SISTEM S.R.L.",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "TERMOHABITAT S.R.L.",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "OSTROTECH S.R.L.",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "DHELECTRIC HOME SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "SOLAR PROD DISTRIBUTION SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "S.C LEX PROTECT BUZAU S.R.L",
+   "judet": "Buzău"
+  },
+  {
+   "nume": "KAMI ROOF CONSTRUCT SRL",
+   "judet": "Mureș",
+   "slug": "kami-roof-construct"
+  },
+  {
+   "nume": "KOXA INVEST SRL",
+   "judet": "Brăila"
+  },
+  {
+   "nume": "SC CAZNET COMUNICATION SRL",
+   "judet": "Mehedinți"
+  },
+  {
+   "nume": "SUNLIGHT POWER SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "SC INSTAL SISTEM ENERGY SRL",
+   "judet": "Giurgiu"
+  },
+  {
+   "nume": "NEXO INSTALCONSTRUCT S.R.L.",
+   "judet": "București",
+   "slug": "nexo-instalconstruct"
+  },
+  {
+   "nume": "DFS ENERGY SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "AURORA POWER S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "SC.ELTAVOLT.S.R.L.",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "CONTROL POINT SRL",
+   "judet": "Brașov",
+   "slug": "control-point"
+  },
+  {
+   "nume": "ACTIVE IDEA TEAM SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "CUSTOM TECHNOLOGIES SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "OPTIM FINANCE ENERGY SOLUTIONS SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "ROMENERG ENERGIE SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SOLAR GREEN X S.R.L",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "FOTOVOLT SMART SOLAR SRL",
+   "judet": "Tulcea"
+  },
+  {
+   "nume": "DANDIS NUTA SRL",
+   "judet": "Galați",
+   "slug": "dandis-nuta"
+  },
+  {
+   "nume": "ECI PROJECT MANAGEMENT CONSULTING SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "SC SELBO GRUP SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "N POWER SERVICES SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "SC BERAR COMPLEX SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "FOTOSUN HYBRID SRL",
+   "judet": "Vaslui"
+  },
+  {
+   "nume": "SC HOVI MASTERS SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "SC GOOD WATCOM SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "ELECTRIC TMG S.R.L",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "KISS ELEKTROPARK SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "ELECTRO VOX SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "SC CONTROL GENERAL SECURITY SRL",
+   "judet": "Argeș"
+  },
+  {
+   "nume": "PETRYKA ENGINEERING SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "STONE LINK SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "INGENIOUS SYSTEM SRL",
+   "judet": "Bacău"
+  },
+  {
+   "nume": "SIMSTA PLUS SRL",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "MAGETER SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "GRIPEN ENVIRONMENTAL SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC A-B HIBRID ELECTRIC SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "ENVIRONMENTAL CLIMATE GROUP SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "ELECTROINSTAL SOLUTION S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "VIVA SOLAR SYSTEMS S.R.L.",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "RODAN PROFI MULTISERV S.R.L.",
+   "judet": "Olt"
+  },
+  {
+   "nume": "S.C IANUS S.R.L",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "ANION COM IMPEX SRL",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "PROFCEISS ELECTRIC SRL",
+   "judet": "Ilfov"
+  },
+  {
+   "nume": "START BUSINESS GREEN ENERGY SOLUTIONS S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "ELECTRIC IACOB CYI SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "TELEKOM WIDE ENERGY SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SC LINCAS SRL",
+   "judet": "Iași",
+   "slug": "lincas"
+  },
+  {
+   "nume": "SC MIBU ELECTRIC SRL",
+   "judet": "Arad"
+  },
+  {
+   "nume": "GREEN SEIRO MONTAGE SRL",
+   "judet": "Sibiu",
+   "slug": "green-seiro-montage"
+  },
+  {
+   "nume": "TOTAL BUSINESS INTEGRATED SRL",
+   "judet": "Teleorman"
+  },
+  {
+   "nume": "ONIK SISTEM SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "TONIXPERT CONSULTING",
+   "judet": "București"
+  },
+  {
+   "nume": "NEOLIGHT TOP S.R.L.",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "SC SEPSINSTAL SRL",
+   "judet": "Covasna"
+  },
+  {
+   "nume": "S.C. GRUNTECH ENERGY SOLUTIONS. SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "A.D.M. CONSULTING COMPANY SRL",
+   "judet": "Olt"
+  },
+  {
+   "nume": "GENERAL ELECTRIC SRL",
+   "judet": "Bacău",
+   "slug": "general-electric-bacau"
+  },
+  {
+   "nume": "TEHNO INDUSTRY PROJECT TIP SRL",
+   "judet": "Sibiu"
+  },
+  {
+   "nume": "SC ICE COMPUTERS SRL",
+   "judet": "Botoșani"
+  },
+  {
+   "nume": "SC NOVA KRONOS SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "ELECTRO INSTAL GRUP SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "APEXOR S.R.L.",
+   "judet": "Bihor"
+  },
+  {
+   "nume": "VICE ELECTRIC DIVISION SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "CRAL CONSTRUCT SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "GATA ENERGY CONSULTING SRL",
+   "judet": "Constanța"
+  },
+  {
+   "nume": "ELECTROGAL SOLUTIONS S.R.L.",
+   "judet": "Bihor",
+   "slug": "electrogal-solutions"
+  },
+  {
+   "nume": "SC COSMIC ELECTRIC POWER SRL",
+   "judet": "Gorj",
+   "slug": "cosmic-electric-power"
+  },
+  {
+   "nume": "DOVA CONSULTING ENERGY SRL",
+   "judet": "Vâlcea"
+  },
+  {
+   "nume": "SUNTEK ENERGY SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "G&M SERVCOM S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "ENERGOHOLDING SRL",
+   "judet": "Alba"
+  },
+  {
+   "nume": "ECO DIMOS ENERGY SRL",
+   "judet": "Hunedoara",
+   "slug": "eco-dimos-energy"
+  },
+  {
+   "nume": "SC SOLID CONSTRUCT SUN RESIDENCE SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "SC E-DADA ENERGY SRL",
+   "judet": "Iași"
+  },
+  {
+   "nume": "RETELE IASI SRL",
+   "judet": "Iași",
+   "slug": "retele-iasi"
+  },
+  {
+   "nume": "SC FROZEN ROSE FOREVER SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "TIMARU ENERGY SRL",
+   "judet": "Bistrița-Năsăud"
+  },
+  {
+   "nume": "APBAN ELECTRIC SRL",
+   "judet": "Harghita"
+  },
+  {
+   "nume": "MODERN POWER SYSTEMS SRL",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "SC EL CONSTRUCT SRL",
+   "judet": "Sălaj"
+  },
+  {
+   "nume": "SC ISOTRAD CONSULTING SRL",
+   "judet": "Dolj"
+  },
+  {
+   "nume": "IREVAPROJECTS",
+   "judet": "Dâmbovița"
+  },
+  {
+   "nume": "EVOLTLOVE SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "INOVECO ENERGY S.R.L.",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "MID CORP ENERGY SRL",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "DAVID LIGHTS SRL",
+   "judet": "Mureș"
+  },
+  {
+   "nume": "SC CLEANERGY SOLUTIONS SRL",
+   "judet": "București"
+  },
+  {
+   "nume": "SC UNIVALNET SRL",
+   "judet": "Maramureș"
+  },
+  {
+   "nume": "GREEN ENERGY TECHNOLOGIES S.R.L.",
+   "judet": "Prahova"
+  },
+  {
+   "nume": "VOLTSUN ENERGY SRL",
+   "judet": "Brașov"
+  },
+  {
+   "nume": "SOLAR INVEST MTE SRL",
+   "judet": "Satu Mare"
+  },
+  {
+   "nume": "SMART EST PROIECT SRL",
+   "judet": "Vrancea"
+  },
+  {
+   "nume": "B-CELL S.R.L.",
+   "judet": "București"
+  },
+  {
+   "nume": "S.C. VOLTCAD RST S.R.L.",
+   "judet": "Cluj"
+  },
+  {
+   "nume": "HELIORA SRL",
+   "judet": "Suceava"
+  },
+  {
+   "nume": "HOME COMFORT ENERGY SRL",
+   "judet": "Timiș"
+  },
+  {
+   "nume": "DILAN SUN ELECTRIC SRL",
+   "judet": "Ilfov"
+  }
+ ]
+}

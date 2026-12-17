@@ -3,6 +3,8 @@ import { type Company, formatShortDate, hasPremiumPlacement, hasPlusPlacement } 
 import { TierBadge } from '@/components/promo/PromoBadge';
 import { isCasaVerde } from '@/lib/casa-verde';
 import CasaVerdeBadge from '@/components/company/CasaVerdeBadge';
+import { isCasaVerdeBaterii } from '@/lib/casa-verde-baterii';
+import CasaVerdeBateriiBadge from '@/components/company/CasaVerdeBateriiBadge';
 
 interface CompanyHeaderProps {
   company: Company;
@@ -73,6 +75,7 @@ export default function CompanyHeader({ company }: CompanyHeaderProps) {
             <h1 className="text-2xl font-bold text-gray-900">{company.name}</h1>
             {(isPremium || isPlus) && <TierBadge tier={company.promoTier} />}
             {isCasaVerde(company.cui) && <CasaVerdeBadge />}
+            {isCasaVerdeBaterii(company.slug) && <CasaVerdeBateriiBadge />}
           </div>
           <p className="text-gray-500">
             {company.location.city}, {company.location.county} &middot; CUI: {company.cui}

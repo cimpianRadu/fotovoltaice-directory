@@ -1,6 +1,7 @@
 import { type Company, formatCurrency, getCompanySegment } from '@/lib/utils-shared';
 import { getAnreCodeLabel, type getCompanyAnreCerts } from '@/lib/anre';
 import { isCasaVerde } from '@/lib/casa-verde';
+import { isCasaVerdeBaterii, CVB_INSTALATORI_DATA } from '@/lib/casa-verde-baterii';
 import { countNoun, countyPlace } from '@/components/seo/LocalFacts';
 
 type AnreCerts = ReturnType<typeof getCompanyAnreCerts>;
@@ -45,6 +46,9 @@ export default function CompanySummary({ company, anreCerts }: { company: Compan
   }
   if (isCasaVerde(company.cui)) {
     sentences.push('Apare pe lista instalatorilor validați de AFM în Casa Verde Fotovoltaice.');
+  }
+  if (isCasaVerdeBaterii(company.slug)) {
+    sentences.push(`Apare pe lista AFM a instalatorilor aprobați la Casa Verde Baterii, publicată pe ${CVB_INSTALATORI_DATA}.`);
   }
 
   const fin = company.financials;
