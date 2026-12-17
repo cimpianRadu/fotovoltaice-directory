@@ -44,6 +44,8 @@ export interface BannerSponsor {
   /** Linkul dat de partener, cu UTM-urile lui; se editează din cod. */
   exactUrl?: string;
   active: boolean;
+  /** Plătește pentru plasare. Doar pentru filtrul din /admin/sponsori; site-ul nu îl citește. */
+  paid?: boolean;
   /**
    * Perioada contractată, opțională. Lipsa ei = rulare nelimitată, oprită doar
    * din `active` (abonamentele lunare cu prelungire automată). Vezi
@@ -300,6 +302,7 @@ function validateAndNormalize(input: SponsorData, current: SponsorData): Sponsor
       baseUrl,
       ...(cur.exactUrl ? { exactUrl: cur.exactUrl } : {}),
       active: Boolean(raw.active),
+      paid: Boolean(raw.paid),
       ...(run ? { run } : {}),
       positions,
       // Mesajul de instalatori gol dispare din fișier de tot: componenta cade

@@ -4,33 +4,13 @@
   },
   "sponsors": [
     {
-      "slug": "rca-non-stop",
-      "name": "Leasing și Asigurări",
-      "location": "Agent Safety Broker",
-      "logo": "/logos/rca-non-stop.png",
-      "baseUrl": "https://www.safetyleasing.ro",
-      "active": false,
-      "run": {
-        "start": "2026-08-19",
-        "days": 65
-      },
-      "positions": "all",
-      "messages": {
-        "client": "Leasing și finanțare pentru sistemul tău fotovoltaic, până la 60 de luni",
-        "instalator": "Răspundere civilă pentru instalatorii de fotovoltaice, plus leasing pentru utilaje și mașini de firmă"
-      },
-      "cta": "Cere o ofertă →",
-      "phone": "0763 990 097",
-      "whatsapp": "40763990097",
-      "facebook": "https://www.facebook.com/safetyleasing"
-    },
-    {
       "slug": "helexia",
       "name": "Helexia România",
       "location": "Investitor și EPC",
       "logo": "/logos/helexia.png",
       "baseUrl": "https://helexia.ro",
       "active": true,
+      "paid": false,
       "positions": [
         "finantare-firme"
       ],
@@ -42,28 +22,6 @@
       "phone": "0748 076 864"
     },
     {
-      "slug": "diodor",
-      "name": "Diodor",
-      "location": "Cluj-Napoca",
-      "logo": "/logos/diodor.png",
-      "baseUrl": "https://diodor.ro",
-      "active": true,
-      "positions": [
-        "homepage",
-        "ghid-index",
-        "ghid-topic",
-        "calculator",
-        "clasament",
-        "firme",
-        "popup"
-      ],
-      "messages": {
-        "client": "Materiale electrice și echipamente fotovoltaice",
-        "instalator": "Materiale electrice și echipamente fotovoltaice, distribuitor Cluj-Napoca"
-      },
-      "cta": "Vezi oferta →"
-    },
-    {
       "slug": "materiale-electrice",
       "name": "MaterialeElectrice.ro",
       "location": "Ilfov",
@@ -72,6 +30,7 @@
       "baseUrl": "https://www.materialeelectrice.ro",
       "exactUrl": "https://www.materialeelectrice.ro/?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026",
       "active": true,
+      "paid": true,
       "run": {
         "start": "2026-12-15",
         "days": 31
@@ -117,91 +76,17 @@
       }
     },
     {
-      "slug": "prokonstrukt",
-      "name": "Prokonstrukt Solar",
-      "location": "Timișoara · montaj în Timiș și Arad",
-      "logo": "/logos/exclusive-prokonstrukt-invest.png",
-      "baseUrl": "https://www.prokonstrukt.ro",
-      "active": false,
-      "positions": [
-        "homepage",
-        "ghid-index",
-        "ghid-topic",
-        "calculator",
-        "clasament",
-        "firme",
-        "pret"
-      ],
-      "messages": {
-        "client": "Sisteme fotovoltaice la cheie pentru case din Timiș și Arad, fără avans: plătiți după recepția tehnică"
-      },
-      "phone": "0734 070 429",
-      "whatsapp": "40734070429",
-      "promo": {
-        "headline": "Sistem fotovoltaic la cheie, fără avans: plătiți după recepția tehnică",
-        "offers": [
-          {
-            "title": "Start Rezidențial",
-            "detail": "5–6 kW monofazat, 12 panouri, invertor hibrid pregătit pentru baterie",
-            "price": "de la 19.900 lei"
-          },
-          {
-            "title": "Familie & Confort",
-            "detail": "10 kW trifazat, 22 panouri, invertor hibrid și smart meter",
-            "price": "de la 27.200 lei"
-          },
-          {
-            "title": "Independență Totală",
-            "detail": "10–15 kW trifazat, baterie LiFePO4 de 5–10 kWh, curent și la pană de rețea",
-            "price": "de la 38.900 lei"
-          }
-        ],
-        "note": "Prețuri cu TVA 21% și montaj. Dosarul de prosumator inclus.",
-        "images": [
-          {
-            "src": "/promo/prokonstrukt/exemplu-acoperis.jpg",
-            "alt": "Imagine de exemplu: casă cu panouri fotovoltaice pe acoperiș"
-          }
-        ]
-      }
-    },
-    {
-      "slug": "reviewqr",
-      "name": "ReviewQR",
-      "location": "",
-      "logo": "/images/partners/reviewqr.svg",
-      "baseUrl": "https://www.reviewqr.app",
-      "active": false,
-      "positions": [
-        "popup"
-      ],
-      "messages": {
-        "client": "Generează coduri QR pentru recenzii Google — util pentru firmele de instalare."
-      },
-      "cta": "Încearcă gratuit →"
-    },
-    {
-      "slug": "sopia",
-      "name": "Sopia",
-      "location": "",
-      "logo": "/images/partners/sopia.svg",
-      "baseUrl": "https://sopia.xyz",
-      "active": false,
-      "positions": [
-        "popup"
-      ],
-      "messages": {
-        "client": "Digitalizare proceduri și asistență AI la execuție — echipa urmează pașii corect, de fiecare dată."
-      },
-      "cta": "Vezi cum funcționează →"
-    },
-    {
       "slug": "masini-electrice",
       "name": "Masini-Electrice.ro",
       "logo": "/logos/masini-electrice.png",
       "logoWide": true,
       "baseUrl": "https://masini-electrice.ro",
-      "active": false,
+      "active": true,
+      "paid": true,
+      "run": {
+        "start": "2026-12-17",
+        "days": 50
+      },
       "positions": "all",
       "messages": {
         "client": "Stații de încărcare pentru mașina electrică, de montat acasă, lângă panouri",
@@ -215,27 +100,27 @@
         "offers": [
           {
             "title": "Stație de 22 kW cu aplicație",
-            "detail": "Trifazată, cu RFID, 4G și cablu Type 2 de 5 m",
-            "price": "2.700 lei",
-            "url": "https://masini-electrice.ro/index.php/incarcare-auto/statii-de-incarcare/statie-incarcare-ocpp-hsac71122-03-22kw-4g-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+            "detail": "Trifazată, cu RFID, Wi-Fi și cablu Type 2",
+            "price": "1.800 lei",
+            "url": "https://masini-electrice.ro/index.php/incarcare-auto/statii-de-incarcare/statie-incarcare-22kw-app-rfid-13-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
           },
           {
-            "title": "Încărcător portabil de 11 kW",
-            "detail": "Cu temporizare și cablu Type 2 de 5 m, în priza trifazată",
-            "price": "990 lei",
-            "url": "https://masini-electrice.ro/index.php/incarcare-auto/incarcare-la-priza/incarcator-16a-t2-3p-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
+            "title": "Încărcător portabil de 3,7 kW",
+            "detail": "În priza de acasă, cu temporizare și cablu Type 2 de 5 m",
+            "price": "600 lei",
+            "url": "https://masini-electrice.ro/index.php/incarcare-auto/incarcare-la-priza/incarcator-6-16a-t2vpcb1-5m-detail?utm_source=instalatori-fotovoltaice&utm_medium=cpc&utm_campaign=instalatori-fv-dec2026"
           }
         ],
         "note": "Transport gratuit la comenzile de peste 1.500 lei.",
         "images": [
           {
-            "src": "/promo/masini-electrice/statie-22-kw.jpg",
-            "alt": "Stația de încărcare de 22 kW",
+            "src": "/promo/masini-electrice/statie-22-kw-vcs13.jpg",
+            "alt": "Stația de încărcare Navo VCS-13 de 22 kW",
             "fit": "contain"
           },
           {
-            "src": "/promo/masini-electrice/incarcator-11-kw.jpg",
-            "alt": "Încărcătorul de 11 kW cu temporizare",
+            "src": "/promo/masini-electrice/incarcator-portabil-3-7-kw.jpg",
+            "alt": "Încărcătorul portabil de 3,7 kW",
             "fit": "contain"
           }
         ]

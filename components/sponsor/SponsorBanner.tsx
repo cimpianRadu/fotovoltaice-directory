@@ -269,16 +269,23 @@ export default function SponsorBanner({
   // Primul slide, ales după mount. Fără asta, partenerul de pe locul doi e
   // văzut doar de cine stă pe pagină cel puțin o rotație; pornind de la un
   // slide aleator, fiecare e primul pentru ~1/N din vizitatori (ca la popup).
-  // Excepții: Premium rămâne primul, fiindcă asta plătește, iar în preview
+  // Excepții: un Premium rămâne primul, fiindcă asta plătește, iar în preview
   // partenerul previzualizat e deja pus primul.
+  // Cu doi sau mai mulți Premium, startul aleator se face între ei: altfel
+  // primul Premium din fișier deschide bannerul la fiecare vizită, iar
+  // ceilalți plătesc același pachet pentru locul doi (17 dec 2026).
   const rand = useMountRandom();
+  const premium = sponsors.filter((s) => s.positions === 'all').length;
+  const pool = premium > 0 ? premium : sponsors.length;
   const offset =
-    rand === null || isPreview || sponsors.length < 2 || sponsors[0].positions === 'all'
-      ? 0
-      : Math.floor(rand * sponsors.length);
+    rand === null || isPreview || pool < 2 ? 0 : Math.floor(rand * pool);
   const slides = useMemo(
-    () => [...sponsors.slice(offset), ...sponsors.slice(0, offset)],
-    [sponsors, offset],
+    () => [
+      ...sponsors.slice(offset, pool),
+      ...sponsors.slice(0, offset),
+      ...sponsors.slice(pool),
+    ],
+    [sponsors, offset, pool],
   );
 
   // Slide-ul curent ține de ordinea slide-urilor: când ordinea se schimbă

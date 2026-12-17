@@ -11,6 +11,7 @@ import {
 import {
   RUN_MAX_DAYS,
   formatRunDate,
+  isRunning,
   runLastDay,
   runStatus,
   todayRunStart,
@@ -229,6 +230,8 @@ function CardHeader({
   slug,
   active,
   onToggle,
+  paid,
+  onPaidToggle,
   disabled,
 }: {
   logo: string;
@@ -236,6 +239,8 @@ function CardHeader({
   slug: string;
   active: boolean;
   onToggle: () => void;
+  paid: boolean;
+  onPaidToggle: () => void;
   disabled?: boolean;
 }) {
   return (
@@ -257,9 +262,42 @@ function CardHeader({
           </a>
         </div>
       </div>
+      <label className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-600">
+        <input
+          type="checkbox"
+          checked={paid}
+          onChange={onPaidToggle}
+          disabled={disabled}
+          className="h-3.5 w-3.5"
+        />
+        Plătește
+      </label>
       <ActiveToggle active={active} onToggle={onToggle} disabled={disabled} />
     </div>
   );
+}
+
+type Filter = 'toti' | 'activi' | 'inactivi' | 'platesc' | 'nu-platesc';
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'toti', label: 'Toți' },
+  { id: 'activi', label: 'Activi' },
+  { id: 'inactivi', label: 'Inactivi' },
+  { id: 'platesc', label: 'Plătesc' },
+  { id: 'nu-platesc', label: 'Nu plătesc' },
+];
+
+/** „Activ” = se vede pe site acum: comutatorul pornit și perioada (dacă are) în curs. */
+function isLive(s: BannerSponsor, now: Date | null): boolean {
+  return s.active && (now === null || isRunning(s.run, now));
+}
+
+function matchesFilter(s: BannerSponsor, f: Filter, now: Date | null): boolean {
+  if (f === 'activi') return isLive(s, now);
+  if (f === 'inactivi') return !isLive(s, now);
+  if (f === 'platesc') return Boolean(s.paid);
+  if (f === 'nu-platesc') return !s.paid;
+  return true;
 }
 
 export default function SponsorControls({
@@ -284,6 +322,9 @@ export default function SponsorControls({
   // cădea de partea cealaltă a miezului nopții față de hidratare.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), []);
+
+  const [filter, setFilter] = useState<Filter>('toti');
+  const visible = data.sponsors.filter((s) => matchesFilter(s, filter, now));
 
   const dirty = useMemo(
     () => JSON.stringify(data) !== JSON.stringify(baseline),
@@ -383,7 +424,32 @@ export default function SponsorControls({
             />
           </label>
         </div>
-        {data.sponsors.map((s) => (
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => {
+            const count = data.sponsors.filter((s) => matchesFilter(s, f.id, now)).length;
+            const on = filter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  on
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                }`}
+              >
+                {f.label} <span className={on ? 'text-slate-300' : 'text-slate-400'}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+        {visible.length === 0 && (
+          <p className="rounded-lg border border-dashed border-slate-200 p-4 text-sm text-slate-500">
+            Niciun partener în filtrul ăsta.
+          </p>
+        )}
+        {visible.map((s) => (
           <div key={s.slug} className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
             <CardHeader
               logo={s.logo}
@@ -391,6 +457,8 @@ export default function SponsorControls({
               slug={s.slug}
               active={s.active}
               onToggle={() => patchSponsor(s.slug, { active: !s.active })}
+              paid={Boolean(s.paid)}
+              onPaidToggle={() => patchSponsor(s.slug, { paid: !s.paid })}
               disabled={!writable}
             />
             <RunRow
