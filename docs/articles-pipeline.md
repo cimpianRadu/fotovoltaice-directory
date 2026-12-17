@@ -932,7 +932,7 @@ _(Adaugă intrări noi `💡 de extins` când apar pagini pe poz 8-20 cu impresi
 #### Topic C — Dimensionare și backup
 
 #### ~~#103 — Câte Panouri Îți Trebuie după Factură~~ ✅ PUBLICAT 2026-12-07 → [/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026](/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026), vezi „✅ Publicate recent”
-- **Backup (AEO I4)** rămâne de făcut: `baterie-stocare-casa-backup-...` primește în „🔧 De extins” prima propoziție „panourile fără baterie nu merg la pană de curent” (neadăugat încă).
+- ~~**Backup (AEO I4)**~~ ✅ verificat 2026-12-17: `baterie-stocare-casa-backup-...` are deja prima propoziție „Nu, panourile fotovoltaice obișnuite, fără baterie, nu merg la pană de curent” (updatedAt 2026-12-07). Nimic de făcut.
 
 #### Topic D 🆕 — Pentru instalatori: unde găsești clienți
 
