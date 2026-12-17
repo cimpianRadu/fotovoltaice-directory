@@ -6,6 +6,7 @@ import { getAccountLead, loadAccountLead } from '@/lib/client-account';
 import { getLeadLocation } from '@/lib/lead-location';
 import { cvbEstimate } from '@/lib/cvb-score';
 import { CvbScoreBox } from '@/components/cvb/CvbScore';
+import { dataIntrareLabel, isProgramata, lunaLabel } from '@/lib/programare-shared';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,11 @@ export default async function AdminClientViewPage({ params }: Props) {
         <AccountLeadView
           data={data}
           demo
+          programare={
+            isProgramata(lead)
+              ? { luna: lunaLabel(lead.lunaMontaj), intrare: dataIntrareLabel(lead.lunaMontaj), acumUrl: '', lunaUrl: '' }
+              : undefined
+          }
           details={
             <div className="space-y-6">
               <LeadDetailsChecklist

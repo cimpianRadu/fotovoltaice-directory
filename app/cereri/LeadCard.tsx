@@ -1066,7 +1066,12 @@ export default function LeadCard({
             </Badge>
           )}
         </div>
-        <span className="shrink-0 text-xs text-gray-400">{lead.postedLabel}</span>
+        {/* Fără shrink-0: într-o coloană îngustă „confirmată acum 16 zile” ieșea din
+            card. Se rupe pe două rânduri, aliniat la dreapta, dar cifra rămâne lângă
+            unitatea ei („20 noi”, „16 zile”), nu pe rânduri diferite. */}
+        <span className="max-w-[45%] text-right text-xs text-gray-400">
+          {lead.postedLabel.replace(/(\d) /g, '$1\u00a0')}
+        </span>
       </div>
 
       {/* Precalificarea Watt AI (pilot 12 nov 2026), pe marginea din dreapta a cardului:

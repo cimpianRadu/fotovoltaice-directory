@@ -97,13 +97,18 @@ export default async function CereriPage() {
     // la reactivare: pentru firmă e o cerere de azi, nu una de acum două luni.
     // La fel cererea confirmată de client pe email („încă vreau oferte", 21 sept
     // 2026): urcă în feed de la confirmare. Contează ultimul semn de viață.
-    const reactivata = Boolean(l.reactivataLa);
     // Și cererea programată, de la intrarea ei în feed (16 dec 2026): pentru firmă
     // e o cerere nouă, cu montajul peste o lună.
     const freshSince =
       [l.id, l.reactivataLa, l.confirmataLa, l.programataInFeedLa].filter(Boolean).sort().at(-1) || l.id;
     const dinProgramate = Boolean(l.programataInFeedLa) && freshSince === l.programataInFeedLa;
-    const confirmata = Boolean(l.confirmataLa) && freshSince === l.confirmataLa;
+    // „Reactivată” nu are sens pe o cerere programată (clientul a ales o lună) și
+    // nici după intrarea ei în feed, unde contează luna montajului.
+    const reactivata = Boolean(l.reactivataLa) && !l.programata && !dinProgramate;
+    // Pe cardul din „Programate” contează luna montajului, nu confirmarea de pe
+    // email: „confirmată acum 2 zile” lângă „Montaj februarie” se citea ciudat
+    // (Radu, 16 dec 2026). Acolo cardul spune doar când a venit cererea.
+    const confirmata = !l.programata && Boolean(l.confirmataLa) && freshSince === l.confirmataLa;
     const ageDays = calendarAgeDays(freshSince);
     // 57% dintre cererile de după 18 aug 2026 vin fără putere: omul bifează „nu
     // știu, aștept recomandarea instalatorului", ceea ce e un răspuns corect,
@@ -156,9 +161,11 @@ export default async function CereriPage() {
       tipLucrareLabel: l.tipLucrare ? getWorkTypeShort(l.tipLucrare) : '',
       suprafata: l.suprafata,
       segment: l.segment,
-      postedLabel: confirmata
+      postedLabel: l.programata
+        ? `trimisă pe ${formatShortDate(l.id).replace(` ${new Date().getFullYear()}`, '')}`
+        : confirmata
         ? `confirmată ${cerereAgeLabel(ageDays)}`
-        : reactivata && !dinProgramate
+        : reactivata
           ? `reactivată ${cerereAgeLabel(ageDays)}`
           : cerereAgeLabel(ageDays),
       ageDays,

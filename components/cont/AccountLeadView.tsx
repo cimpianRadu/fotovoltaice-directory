@@ -87,7 +87,7 @@ function ViewsBadge({ n }: { n: number }) {
  * Unde a ajuns cererea, ca un drum, nu ca niște casete: nu e nimic de apăsat
  * aici (Radu, 23 oct: casetele arătau a butoane care nu fac nimic).
  */
-function ProgressSteps({ data }: { data: AccountLeadData }) {
+function ProgressSteps({ data, intrare }: { data: AccountLeadData; intrare?: string }) {
   const offers = data.firms.reduce((n, f) => n + f.offers.length, 0);
   const saidOffer = data.firms.some((f) => f.report === 'oferta' || f.report === 'refuzat' || f.report === 'semnat');
   const { sentTo, clickVisitors, claimed, withdrawn } = data.stats;
@@ -96,7 +96,11 @@ function ProgressSteps({ data }: { data: AccountLeadData }) {
     { label: 'Trimisă', detail: dayShort(data.createdAt), done: true },
     {
       label: 'Văzută de instalatori',
-      detail: sentTo ? `trimisă la ${sentTo} ${sentTo === 1 ? 'firmă' : 'firme'}` : '',
+      detail: sentTo
+        ? `trimisă la ${sentTo} ${sentTo === 1 ? 'firmă' : 'firme'}`
+        : intrare && !clickVisitors && !claimed
+          ? `pe ${intrare}`
+          : '',
       done: Boolean(sentTo || clickVisitors),
       extra: <ViewsBadge n={clickVisitors} />,
     },
@@ -812,7 +816,7 @@ export default function AccountLeadView({
       {tried.length > 0 && <TriedCard firms={tried} demo={demo} />}
 
       <div className="rounded-xl border border-border bg-white px-5 py-5">
-        <ProgressSteps data={data} />
+        <ProgressSteps data={data} intrare={programare?.intrare} />
       </div>
 
       {data.informez && data.open && (
@@ -833,7 +837,10 @@ export default function AccountLeadView({
         <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="text-base font-semibold text-amber-900">Montajul din {programare.luna}</h2>
           <p className="mt-1 text-sm text-amber-900/80">
-            Pe {programare.intrare}, cererea intră la firmele de instalare din județ. Cele care o preiau vă sună direct.
+            {active.length > 0
+              ? `${active.length === 1 ? 'O firmă v-a' : `${active.length} firme v-au`} preluat deja cererea. Pe ${programare.intrare} ajunge și la celelalte firme de instalare din județul ${data.judet}, ca să puteți compara ofertele.`
+              : `Cererea e pregătită. Pe ${programare.intrare} ajunge la firmele de instalare din județul ${data.judet}, ca să aveți o lună să alegeți firma, iar cele care o preiau vă sună direct.`}{' '}
+            V-ați hotărât mai devreme sau s-a mutat montajul? Potriviți cererea dintr-un click.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button href={demo ? undefined : programare.acumUrl}>Vreau oferte de acum</Button>
@@ -862,8 +869,11 @@ export default function AccountLeadView({
         )}
       </section>
 
+      {/* La cererea programată fără firmă, „Trimiteți cererea din nou” ar trimite-o
+          la firme înainte de luna aleasă: acolo caseta de sus are „Vreau oferte de acum”. */}
       {data.open &&
         !data.informez &&
+        !(programare && active.length === 0) &&
         (active.length === 0 || active.every((f) => f.report === 'nesunat' || f.report === 'refuzat')) && (
         <HelpCard data={data} demo={demo} />
       )}
