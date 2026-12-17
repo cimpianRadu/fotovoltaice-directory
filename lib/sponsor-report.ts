@@ -188,17 +188,24 @@ async function safeValues(
 async function fetchMonth(slug: string, key: MonthKey) {
   const { startAt, endAt } = monthRange(key);
 
+  // `lib/umami` ține răspunsurile o oră în cache, pe URL. Pentru luna în curs
+  // URL-ul (1–31 ale lunii) ar fi același toată ziua, deci raportul ar arăta
+  // cifrele de acum până la o oră: pe 17 dec 2026 masini-electrice apărea cu 0
+  // după pornire. Capătul cererii urcă din 5 în 5 minute, deci și cifrele.
+  const STEP = 5 * 60_000;
+  const queryEnd = Math.min(endAt, Math.ceil(Date.now() / STEP) * STEP - 1);
+
   const [banner, carousel] = await Promise.all([
     Promise.all(
       BANNER_EVENTS.map(async ({ event, metric }) => ({
         metric,
-        ...(await safeValues(startAt, endAt, event, 'sp')),
+        ...(await safeValues(startAt, queryEnd, event, 'sp')),
       })),
     ),
     Promise.all(
       CAROUSEL_EVENTS.map(async ({ event, metric }) => ({
         metric,
-        ...(await safeValues(startAt, endAt, event, 'partner')),
+        ...(await safeValues(startAt, queryEnd, event, 'partner')),
       })),
     ),
   ]);
