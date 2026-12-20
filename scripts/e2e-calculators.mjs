@@ -1,5 +1,5 @@
-// Health check pentru cele 3 calculatoare publice: widgetul de baterie (home),
-// widgetul rapid de sistem (home) și calculatorul complet (/calculator-panouri-fotovoltaice).
+// Health check pentru cele 3 calculatoare publice: widgetul de baterie
+// (/calculator-casa-verde-baterii), widgetul rapid de sistem (/firme) și calculatorul complet (/calculator-panouri-fotovoltaice).
 // Rulează paginile REALE în Chromium headless și verifică nu doar că se randează,
 // ci că CIFRELE sunt corecte:
 //  - bateria: dimensionarea pe consum + punctajul și finanțarea AFM, comparate cu
@@ -116,11 +116,11 @@ async function newPage(ctx, path) {
   return page;
 }
 
-// ---------- Check 1: widgetul de baterie de pe home ----------
+// ---------- Check 1: widgetul de baterie (pagina proprie) ----------
 async function checkBattery(ctx) {
-  const r = { id: 'baterie', label: 'Calculator baterie (home)', pass: false, checks: {}, error: null };
+  const r = { id: 'baterie', label: 'Calculator baterie (/calculator-casa-verde-baterii)', pass: false, checks: {}, error: null };
   try {
-    const page = await newPage(ctx, '/');
+    const page = await newPage(ctx, '/calculator-casa-verde-baterii');
     await page.waitForSelector('#bw-consum', { state: 'attached', timeout: 20000 });
     await page.waitForTimeout(1200); // hidratare React
 
@@ -198,22 +198,17 @@ async function checkBattery(ctx) {
   return r;
 }
 
-// ---------- Check 2: widgetul rapid de sistem de pe home ----------
+// ---------- Check 2: widgetul rapid de sistem (pe /firme) ----------
 async function checkQuickEstimate(ctx) {
-  const r = { id: 'sistem-home', label: 'Calculator sistem rapid (home)', pass: false, checks: {}, error: null };
+  const r = { id: 'sistem-rapid', label: 'Calculator sistem rapid (/firme)', pass: false, checks: {}, error: null };
   try {
-    const page = await newPage(ctx, '/');
+    const page = await newPage(ctx, '/firme');
     await page.waitForSelector('#widget-factura', { state: 'attached', timeout: 20000 });
     await page.waitForTimeout(1200);
 
     const got = await page.evaluate(
       async ({ helpers }) => {
         const { sleep, parseNum, setNumberInput, byExactText, clickButton } = new Function(helpers + '; return { sleep, parseNum, setNumberInput, byExactText, clickButton };')();
-        // Tabul „Sistem fotovoltaic" (bateria e implicită) — testează și tabul.
-        const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('Sistem fotovoltaic'));
-        if (!tab) return { error: 'tabul „Sistem fotovoltaic" lipsește' };
-        tab.click();
-        await sleep(300);
 
         const read = () => {
           const metric = (label) => {

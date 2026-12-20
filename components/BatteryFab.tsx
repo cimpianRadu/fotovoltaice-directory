@@ -1,6 +1,6 @@
 'use client';
 
-// Butonul care duce la calculatorul de baterii de pe home. Două forme, fiindcă
+// Butonul care duce la pagina calculatorului de baterii. Două forme, fiindcă
 // marginile libere ale ecranului diferă:
 //
 //   desktop → pastilă verticală pe marginea din dreapta. Jos e ocupat: stânga
@@ -15,17 +15,15 @@
 // headerul), deci îi măsurăm înălțimea; `ResizeObserver` prinde și deschiderea
 // meniului de mobil, care schimbă înălțimea deasupra benzii.
 //
-// Ținta e ancora #calculator-baterie de pe home. Fiindcă tabul de baterie e deja
-// cel implicit, un hash simplu ajunge la navigarea între pagini; pe home, unde
-// navigarea e client-side, `CalculatorTabs` ascultă `hashchange` și comută înapoi
-// dacă omul trecuse pe tabul de sistem.
+// Ținta e pagina proprie a calculatorului. Până pe 15 decembrie 2026 era ancora
+// #calculator-baterie de pe home, dar calculatoarele au ieșit de acolo.
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { trackEvent } from '@/lib/analytics';
 
-const HREF = '/#calculator-baterie';
+const HREF = '/calculator-casa-verde-baterii';
 const LABEL = 'Calculator baterii';
 // Banda de pe mobil ocupă permanent din ecran, deci se poate închide. Pastila de
 // pe desktop stă pe margine și nu acoperă nimic, așa că rămâne.
@@ -34,8 +32,7 @@ const STORAGE_KEY = 'battery-fab-dismissed';
 // Ecranele unde cititorul e în mijlocul unei acțiuni (formular, portal, admin)
 // sau unde e instalator, nu client. Contul clientului și pagina cererii lui:
 // acolo banda lua loc din ecranul pe care omul îl citește. Plus pagina proprie a calculatorului: acolo
-// butonul ar trimite omul de la calculatorul pe care e la același calculator de
-// pe home.
+// butonul ar trimite omul la calculatorul pe care e deja.
 const HIDE_ON = [
   '/cere-oferta',
   '/listeaza-firma',
@@ -120,10 +117,6 @@ export default function BatteryFab() {
 
   function click(source: 'desktop' | 'mobil') {
     trackEvent('battery_fab_click', { source, from: pathname });
-    // Pe home `hashchange` nu se declanșează dacă hash-ul e deja setat.
-    if (pathname === '/' && window.location.hash === '#calculator-baterie') {
-      document.getElementById('calculator-baterie')?.scrollIntoView({ behavior: 'smooth' });
-    }
   }
 
   return (
