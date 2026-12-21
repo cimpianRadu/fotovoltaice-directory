@@ -13,7 +13,15 @@
 import 'server-only';
 import { firmsByEmail } from './admin-cereri';
 import { db } from './db';
-import { OPEN_STATE_RANK, openState, type LeadSendKind, type OpenState } from './lead-sends';
+import {
+  EMAIL_CLICKS_SINCE,
+  OPEN_STATE_RANK,
+  openState,
+  realClickAt,
+  type EmailSignals,
+  type LeadSendKind,
+  type OpenState,
+} from './lead-sends';
 import { normalizeEmail } from './portal-auth';
 import { getClaims, getLeadsSince, isTestLead } from './sheets';
 
@@ -24,8 +32,12 @@ const HOUR = 3_600_000;
 export interface EmailCounts {
   /** Emailuri plecate (rezumatul cu 5 cereri e un singur email). */
   emails: number;
+  /** Deschise sigur, inclusiv cele cu click. */
   opened: number;
   maybe: number;
+  /** Emailuri cu linkul numărat (din 21 dec 2026) și cele în care firma a apăsat pe el. */
+  linked: number;
+  emailClicks: number;
 }
 
 export interface FirmEmailStats extends EmailCounts {
@@ -56,7 +68,7 @@ export interface EmailEfficiency {
   since: string;
   totals: EmailCounts & { firms: number; leads: number; pairs: number; claimed: number; claimed48: number };
   /** Perechi firmă + cerere după cum a fost deschis emailul înainte de revendicare. */
-  byOpen: Record<'deschis' | 'poate' | 'nedeschis', OutcomeRow>;
+  byOpen: Record<'apasat' | 'deschis' | 'poate' | 'nedeschis', OutcomeRow>;
   byKind: ({ kind: LeadSendKind } & EmailCounts & { claimed: number })[];
   /** Toate revendicările firmelor din perioadă, oricum au aflat de cerere. */
   claims: { total: number; afterEmail: number; noEmail: number };
@@ -72,6 +84,7 @@ interface Send {
   at: string;
   state: OpenState;
   openedAt: string | null;
+  clickedAt: string | null;
 }
 
 const best = (states: OpenState[]): OpenState =>
@@ -79,12 +92,14 @@ const best = (states: OpenState[]): OpenState =>
 
 /** Un email cu mai multe cereri are câte un rând pe cerere, cu același cod. */
 function countEmails(sends: Send[]): EmailCounts {
-  const byId = new Map(sends.map((s) => [s.id, s.state]));
-  const states = [...byId.values()];
+  const emails = [...groupBy(sends, (s) => s.id).values()].map((l) => ({ at: l[0].at, state: best(l.map((s) => s.state)) }));
+  const count = (...states: OpenState[]) => emails.filter((e) => states.includes(e.state)).length;
   return {
-    emails: states.length,
-    opened: states.filter((s) => s === 'deschis').length,
-    maybe: states.filter((s) => s === 'poate').length,
+    emails: emails.length,
+    opened: count('deschis', 'apasat'),
+    maybe: count('poate'),
+    linked: emails.filter((e) => e.at >= EMAIL_CLICKS_SINCE).length,
+    emailClicks: count('apasat'),
   };
 }
 
@@ -112,10 +127,10 @@ export async function getEmailEfficiency(days: number | null, now = Date.now()):
   const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 
   const [rows, firstRows, clickRows, allClaims, allLeads] = await Promise.all([
-    db()`SELECT lead_id, firm_email, kind, sent_at, open_token, opened_at, last_opened_at, opened_ua
-         FROM lead_sends WHERE sent_at >= ${since} AND open_token IS NOT NULL ORDER BY sent_at`,
+    db()`SELECT lead_id, firm_email, kind, sent_at, open_token, opened_at, last_opened_at, opened_ua, clicked_at, last_clicked_at
+         FROM lead_sends WHERE canal = 'email' AND sent_at >= ${since} AND open_token IS NOT NULL ORDER BY sent_at`,
     // Și emailurile de dinaintea perioadei: o revendicare de azi poate veni după unul mai vechi.
-    db()`SELECT lead_id, firm_email, min(sent_at) AS first_at FROM lead_sends GROUP BY lead_id, firm_email`,
+    db()`SELECT lead_id, firm_email, min(sent_at) AS first_at FROM lead_sends WHERE canal = 'email' GROUP BY lead_id, firm_email`,
     db()`SELECT lead_id, firm_email, first_at FROM lead_clicks WHERE firm_email IS NOT NULL AND first_at >= ${since}`,
     getClaims(),
     getLeadsSince(new Date(0)),
@@ -149,6 +164,15 @@ export async function getEmailEfficiency(days: number | null, now = Date.now()):
     .map((r) => {
       const at = iso(r.sent_at) as string;
       const openedAt = iso(r.opened_at);
+      const signals: EmailSignals = {
+        tracked: true,
+        sentAt: at,
+        openedAt,
+        lastOpenedAt: iso(r.last_opened_at),
+        openedUa: (r.opened_ua as string) ?? null,
+        clickedAt: iso(r.clicked_at),
+        lastClickedAt: iso(r.last_clicked_at),
+      };
       return {
         id: String(r.open_token),
         leadId: String(r.lead_id),
@@ -157,13 +181,8 @@ export async function getEmailEfficiency(days: number | null, now = Date.now()):
         kind: String(r.kind) as LeadSendKind,
         at,
         openedAt,
-        state: openState({
-          tracked: true,
-          sentAt: at,
-          openedAt,
-          lastOpenedAt: iso(r.last_opened_at),
-          openedUa: (r.opened_ua as string) ?? null,
-        }),
+        clickedAt: realClickAt(signals),
+        state: openState(signals),
       };
     });
 
@@ -174,13 +193,19 @@ export async function getEmailEfficiency(days: number | null, now = Date.now()):
       // Ce a deschis după ce a revendicat nu spune nimic despre email.
       const before = claimedAt ? list.filter((s) => s.at <= claimedAt) : list;
       const opens = before.filter((s) => s.openedAt && (!claimedAt || s.openedAt <= claimedAt));
+      const clicks = before.filter((s) => s.clickedAt && (!claimedAt || s.clickedAt <= claimedAt));
       return {
         key,
         firm: list[0].firm,
         leadId: list[0].leadId,
         first,
         claimedAt,
-        state: opens.length ? best(opens.map((s) => s.state)) : ('nedeschis' as OpenState),
+        // Un click de după revendicare nu contează: fără el rămâne „deschis”.
+        state: (clicks.length
+          ? 'apasat'
+          : opens.length
+            ? best(opens.map((s) => (s.state === 'apasat' ? 'deschis' : s.state)))
+            : 'nedeschis') as OpenState,
         openedAt: opens.map((s) => s.openedAt as string).sort()[0] ?? null,
         lastKind: before.at(-1)?.kind ?? list[0].kind,
         clicked: (clicksBy.get(key) ?? []).some((c) => (iso(c.first_at) as string) > first),
@@ -248,7 +273,7 @@ export async function getEmailEfficiency(days: number | null, now = Date.now()):
       claimed: claimedPairs.length,
       claimed48: pairs.filter(in48).length,
     },
-    byOpen: { deschis: outcome('deschis'), poate: outcome('poate'), nedeschis: outcome('nedeschis') },
+    byOpen: { apasat: outcome('apasat'), deschis: outcome('deschis'), poate: outcome('poate'), nedeschis: outcome('nedeschis') },
     byKind: [...groupBy(sends, (s) => s.kind)]
       .map(([kind, list]) => ({
         kind: kind as LeadSendKind,

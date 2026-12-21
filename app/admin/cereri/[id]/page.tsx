@@ -44,7 +44,7 @@ import { necesitGeneratedAt } from '@/lib/necesit-match';
 import { fitRequestedFirms } from '@/lib/requested-firm-fit';
 import { firmDisplayName } from '@/lib/client-account';
 import { OPEN_STATE_TEXT } from '../SentFirms';
-import { OPEN_STATE_RANK, openClientLabel, openState } from '@/lib/lead-sends';
+import { OPEN_STATE_RANK, openClientLabel, openState, realClickAt } from '@/lib/lead-sends';
 import {
   CLICKS_SINCE,
   CLIENT_VIEWS_SINCE,
@@ -146,12 +146,17 @@ function AddressOpens({ email, rows }: { email: string; rows: LeadActivityDetail
     .reduce((a, b) => (OPEN_STATE_RANK[b] > OPEN_STATE_RANK[a] ? b : a));
   const first = rows.filter((r) => r.openedAt).sort((a, b) => (a.openedAt! < b.openedAt! ? -1 : 1))[0];
   const opens = rows.reduce((n, r) => n + r.opens, 0);
+  const clicked = rows
+    .map((r) => realClickAt({ ...r, sentAt: r.at }))
+    .filter((at): at is string => Boolean(at))
+    .sort()[0];
   const t = OPEN_STATE_TEXT[state];
   return (
     <li>
       {email} · trimis {rows.map((r) => fmtDay(r.at)).join(', ')} ·{' '}
       <span className={t.tone} title={t.title}>
         {t.label}
+        {clicked && ` ${fmtDateTime(clicked)}${first ? ', deschis' : ''}`}
         {first && ` ${fmtDateTime(first.openedAt!)} (${openClientLabel(first.openedUa).label})`}
         {opens > 1 && `, de ${opens} ori`}
       </span>
