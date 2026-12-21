@@ -43,7 +43,8 @@ import { getCompanies } from '@/lib/utils';
 import { necesitGeneratedAt } from '@/lib/necesit-match';
 import { fitRequestedFirms } from '@/lib/requested-firm-fit';
 import { firmDisplayName } from '@/lib/client-account';
-import { openClientLabel } from '@/lib/lead-sends';
+import { OPEN_STATE_TEXT } from '../SentFirms';
+import { OPEN_STATE_RANK, openClientLabel, openState } from '@/lib/lead-sends';
 import {
   CLICKS_SINCE,
   CLIENT_VIEWS_SINCE,
@@ -114,39 +115,47 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
  * aceeași cerere (alertă, rezumat): contează prima deschidere a oricăruia.
  */
 function SendOpens({ sends }: { sends: LeadActivityDetail['sends'] }) {
+  // Pe firmă, cu adresele ei dedesubt: o firmă poate primi emailul pe două adrese.
   const firms = new Map<string, LeadActivityDetail['sends']>();
-  for (const s of sends) firms.set(s.firmEmail, [...(firms.get(s.firmEmail) ?? []), s]);
+  for (const s of sends) firms.set(s.firmKey, [...(firms.get(s.firmKey) ?? []), s]);
   return (
     <>
       la {firms.size} {firms.size === 1 ? 'firmă' : 'firme'}
-      <ul className="mt-1 space-y-0.5">
-        {[...firms.entries()].map(([email, rows]) => {
+      <ul className="mt-1 space-y-1.5">
+        {[...firms.entries()].map(([key, rows]) => {
           const name = rows.find((r) => r.firmName)?.firmName;
-          const opened = rows.filter((r) => r.openedAt).sort((a, b) => (a.openedAt! < b.openedAt! ? -1 : 1));
-          const opens = rows.reduce((n, r) => n + r.opens, 0);
-          const first = opened[0];
-          const client = first ? openClientLabel(first.openedUa) : null;
           return (
-            <li key={email} className="text-slate-600">
-              <span className="text-slate-800">{name ? firmDisplayName(name) : email}</span>
-              {' · '}
-              {first ? (
-                <span className={client?.maybeAuto ? 'text-slate-500' : 'text-emerald-700'}>
-                  deschis {fmtDateTime(first.openedAt!)} ({client?.label}
-                  {client?.maybeAuto ? ', poate automat' : ''}){opens > 1 ? `, de ${opens} ori` : ''}
-                </span>
-              ) : rows.some((r) => r.tracked) ? (
-                <span className="text-slate-400">nedeschis</span>
-              ) : (
-                <span className="text-slate-400" title="Trimis înainte să punem pixelul în emailuri (27 oct 2026)">
-                  fără pixel
-                </span>
-              )}
+            <li key={key} className="text-slate-600">
+              <span className="text-slate-800">{name ? firmDisplayName(name) : key}</span>
+              <ul className="ml-2 text-xs">
+                {[...new Set(rows.map((r) => r.firmEmail))].map((email) => (
+                  <AddressOpens key={email} email={email} rows={rows.filter((r) => r.firmEmail === email)} />
+                ))}
+              </ul>
             </li>
           );
         })}
       </ul>
     </>
+  );
+}
+
+function AddressOpens({ email, rows }: { email: string; rows: LeadActivityDetail['sends'] }) {
+  const state = rows
+    .map((r) => openState({ ...r, sentAt: r.at }))
+    .reduce((a, b) => (OPEN_STATE_RANK[b] > OPEN_STATE_RANK[a] ? b : a));
+  const first = rows.filter((r) => r.openedAt).sort((a, b) => (a.openedAt! < b.openedAt! ? -1 : 1))[0];
+  const opens = rows.reduce((n, r) => n + r.opens, 0);
+  const t = OPEN_STATE_TEXT[state];
+  return (
+    <li>
+      {email} · trimis {rows.map((r) => fmtDay(r.at)).join(', ')} ·{' '}
+      <span className={t.tone} title={t.title}>
+        {t.label}
+        {first && ` ${fmtDateTime(first.openedAt!)} (${openClientLabel(first.openedUa).label})`}
+        {opens > 1 && `, de ${opens} ori`}
+      </span>
+    </li>
   );
 }
 

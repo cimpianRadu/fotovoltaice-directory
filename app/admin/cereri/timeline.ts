@@ -10,7 +10,7 @@ import { FIRM_REPORT_OPTIONS, REFUZ_REASON_OPTIONS } from '@/lib/client-account-
 import type { LeadActivityDetail } from '@/lib/admin-cereri';
 import type { LeadChangeBy } from '@/lib/lead-history';
 import { firmDisplayName } from '@/lib/client-account';
-import { openClientLabel } from '@/lib/lead-sends';
+import { openClientLabel, openState } from '@/lib/lead-sends';
 
 // Cronologia unei cereri, adunată din tot ce are o dată: coloanele din Leads,
 // revendicările, urmăririle și jurnalele din Neon. Nimic nu se scrie: se
@@ -225,10 +225,11 @@ export function buildTimeline(
     sendGroups.set(key, [...(sendGroups.get(key) ?? []), s]);
   }
   for (const group of sendGroups.values()) {
-    const names = group.map((s) => s.firmName || s.firmEmail);
+    // Două adrese ale aceleiași firme sunt o singură firmă.
+    const names = [...new Map(group.map((s) => [s.firmKey, s.firmName ? firmDisplayName(s.firmName) : s.firmEmail])).values()];
     push(group[0].at, {
       kind: 'email',
-      title: `Trimisă pe email la ${group.length} ${group.length === 1 ? 'firmă' : 'firme'}`,
+      title: `Trimisă pe email la ${names.length} ${names.length === 1 ? 'firmă' : 'firme'}`,
       detail: `${SEND_KIND_LABEL[group[0].kind] ?? group[0].kind}: ${names.join(', ')}`,
     });
   }
@@ -236,12 +237,13 @@ export function buildTimeline(
   for (const s of activity.sends) {
     if (!s.openedAt) continue;
     const client = openClientLabel(s.openedUa);
+    const maybe = openState({ ...s, sentAt: s.at }) === 'poate';
     push(s.openedAt, {
       kind: 'email',
       title: `${s.firmName ? firmDisplayName(s.firmName) : s.firmEmail} a deschis emailul cu cererea`,
       detail: [
         SEND_KIND_LABEL[s.kind] ?? s.kind,
-        client.maybeAuto ? `${client.label}, poate deschis automat` : client.label,
+        maybe ? `${client.label}, poate deschis automat` : client.label,
         s.opens > 1 ? `deschis de ${s.opens} ori` : '',
       ]
         .filter(Boolean)

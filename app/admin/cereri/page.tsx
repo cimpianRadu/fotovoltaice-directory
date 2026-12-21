@@ -58,6 +58,7 @@ import {
   type Etapa,
 } from './shared';
 import ActivityTable from './ActivityTable';
+import SentFirms from './SentFirms';
 import { SituatieCell } from './Situatie';
 import { FLAG_META, FLAG_ORDER, computeSituatie, type Flag, type SituatieRow } from '@/lib/situatie-cereri';
 import { getWhatsappThreads, type WhatsappThread } from '@/lib/whatsapp-tracking';
@@ -541,9 +542,7 @@ export default async function CereriPage({ searchParams }: Props) {
                 {' '}
                 · {held}/{maxClaimsForLead(lead.timestamp)} locuri
               </span>
-              {activity && activity.sentTo > 0 && (
-                <span className="block text-slate-400">trimisă la {activity.sentTo} pe email</span>
-              )}
+              <SentFirms firms={activity?.sentFirms} />
             </div>
             {shareable ? (
               <CopyLinkButton text={shareBlock(lead)} />
@@ -915,22 +914,6 @@ export default async function CereriPage({ searchParams }: Props) {
                     {cl.length === 0 ? (
                       <span className={closed ? 'text-slate-400' : 'font-medium text-amber-700'}>
                         nicio firmă
-                        {activity && activity.sentTo > 0 && (
-                          <span className="block font-normal text-slate-400">
-                            trimisă la {activity.sentTo} pe email
-                          </span>
-                        )}
-                        {activity && activity.sentTracked > 0 && (
-                          <span
-                            className={`block font-normal ${activity.openedBy ? 'text-slate-600' : 'text-slate-400'}`}
-                            title={`Din emailurile cu pixel (de la 27 oct): ${activity.sentTracked} ${
-                              activity.sentTracked === 1 ? 'firmă' : 'firme'
-                            }. Apple Mail încarcă imaginea singur, Outlook o blochează de obicei: cifra e orientativă.`}
-                          >
-                            {activity.openedBy ? `deschisă de ${activity.openedBy}` : 'nedeschisă încă'}
-                            {activity.openedMaybeAuto > 0 && ` (${activity.openedMaybeAuto} Apple Mail, poate automat)`}
-                          </span>
-                        )}
                       </span>
                     ) : (
                       <ul className="space-y-1">
@@ -982,6 +965,7 @@ export default async function CereriPage({ searchParams }: Props) {
                         )}
                       </ul>
                     )}
+                    <SentFirms firms={activity?.sentFirms} open={cl.length === 0 && !closed} />
                   </td>
                   <td className="px-3 py-2.5 text-xs">
                     <SituatieCell r={sit} />

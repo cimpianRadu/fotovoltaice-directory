@@ -85,3 +85,29 @@ export function openClientLabel(ua: string | null): { label: string; maybeAuto: 
   if (/iPhone|iPad|Android|Mobile/i.test(s)) return { label: 'telefon', maybeAuto: false };
   return { label: s ? 'alt client' : 'necunoscut', maybeAuto: false };
 }
+
+/**
+ * Cât de sigur e că un om a deschis emailul (21 dec 2026):
+ * - `deschis`: imaginea s-a încărcat la peste un minut de la trimitere, sau din nou mai târziu;
+ * - `poate`: Apple Mail (încarcă singur) sau în primul minut, când o poate cere și serverul de email;
+ * - `nedeschis`: imaginea nu s-a cerut; unele programe o blochează, deci nu e o dovadă;
+ * - `fara-pixel`: trimis înainte ca emailurile să aibă imaginea.
+ */
+export type OpenState = 'deschis' | 'poate' | 'nedeschis' | 'fara-pixel';
+
+export const OPEN_STATE_RANK: Record<OpenState, number> = { deschis: 3, poate: 2, nedeschis: 1, 'fara-pixel': 0 };
+
+const AUTO_OPEN_MS = 60_000;
+
+export function openState(r: {
+  tracked: boolean;
+  sentAt: string;
+  openedAt: string | null;
+  lastOpenedAt: string | null;
+  openedUa: string | null;
+}): OpenState {
+  if (!r.tracked) return 'fara-pixel';
+  if (!r.openedAt) return 'nedeschis';
+  if (openClientLabel(r.openedUa).maybeAuto) return 'poate';
+  return Date.parse(r.lastOpenedAt ?? r.openedAt) - Date.parse(r.sentAt) > AUTO_OPEN_MS ? 'deschis' : 'poate';
+}

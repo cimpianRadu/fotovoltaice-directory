@@ -10,9 +10,9 @@ import 'server-only';
 import { db } from './db';
 import { getLeadClickStats, type LeadClickStats } from './lead-clicks';
 import { getLeadChanges, type LeadChange } from './lead-history';
-import { openClientLabel } from './lead-sends';
+import { OPEN_STATE_RANK, openState, type OpenState } from './lead-sends';
 import { normalizeEmail } from './portal-auth';
-import { getClaims, getFirmProfiles } from './sheets';
+import { getClaims, getFirmEmailLinksForAlerts, getFirmProfiles, resolveEmailGroup } from './sheets';
 
 /** De când se numără click-urile pe /cereri (lib/lead-clicks, deploy 23 oct seara). */
 export const CLICKS_SINCE = '2026-10-23T18:00:00.000Z';
@@ -27,6 +27,16 @@ export interface ClientAccountInfo {
   deletedAt: string | null;
 }
 
+/** O firmă care a primit cererea pe email; adresele legate ale aceleiași firme sunt una singură. */
+export interface SentFirm {
+  name: string;
+  emails: string[];
+  state: OpenState;
+  /** Prima deschidere, dacă există. */
+  openedAt: string | null;
+  opens: number;
+}
+
 export interface LeadActivity {
   account: ClientAccountInfo | null;
   /** Deschideri ale paginii cererii de către client, oricum ar fi intrat. */
@@ -39,14 +49,8 @@ export interface LeadActivity {
   clicks: LeadClickStats;
   /** Firmele logate care au apăsat pe cerere în /cereri (nume: firmNamesByEmail; null = doar emailul). */
   clickFirms: { email: string; name: string | null }[];
-  /** La câte firme a plecat cererea pe email (alertă, retrimitere, rezumat). */
-  sentTo: number;
-  /** Din ele, câte au primit un email cu pixel de deschidere (din 27 oct). */
-  sentTracked: number;
-  /** Câte firme au deschis cel puțin un email cu cererea. */
-  openedBy: number;
-  /** Din ele, câte doar prin Apple Mail, care încarcă imaginile singur. */
-  openedMaybeAuto: number;
+  /** Firmele la care a plecat cererea pe email (alertă, retrimitere, rezumat), cine a deschis-o întâi. */
+  sentFirms: SentFirm[];
   /** Ultima schimbare de stare din jurnal, a cererii sau a unei firme. */
   lastChange: string | null;
   /** Ultima schimbare a stării cererii (coloana V). */
@@ -96,6 +100,22 @@ export async function firmNamesByEmail(emails: string[]): Promise<Map<string, st
   return out;
 }
 
+/**
+ * Firma din spatele fiecărei adrese (21 dec 2026): adresele legate în portal au
+ * aceeași cheie și același nume. Fără nume, rămâne adresa.
+ */
+export async function firmsByEmail(emails: string[]): Promise<Map<string, { key: string; name: string }>> {
+  const links = await getFirmEmailLinksForAlerts();
+  const groups = new Map(emails.map((e) => [e, resolveEmailGroup(links, e)]));
+  const names = await firmNamesByEmail([...new Set([...groups.values()].flat())]);
+  return new Map(
+    [...groups].map(([email, group]) => {
+      const named = group.find((e) => names.has(e));
+      return [email, { key: group[0] ?? email, name: named ? (names.get(named) as string) : email }];
+    }),
+  );
+}
+
 async function accountsFor(emails: string[]): Promise<Map<string, ClientAccountInfo>> {
   const out = new Map<string, ClientAccountInfo>();
   if (!emails.length) return out;
@@ -121,33 +141,43 @@ export async function getLeadsActivity(
   const ids = leads.map((l) => l.timestamp);
   const emails = [...new Set(leads.map((l) => normalizeEmail(l.email || '')).filter(Boolean))];
   const q = db();
-  const [accounts, views, follows, clicks, sends, changes, opens] = await Promise.all([
+  const [accounts, views, follows, clicks, sends, changes] = await Promise.all([
     accountsFor(emails),
     q`SELECT lead_id, sum(views)::int AS views, count(DISTINCT day)::int AS days, max(last_at) AS last_at
       FROM client_lead_views WHERE lead_id = ANY(${ids}) GROUP BY lead_id`,
     q`SELECT DISTINCT lead_id FROM client_events WHERE event = 'cta_click' AND lead_id = ANY(${ids})`,
     getLeadClickStats(ids),
-    q`SELECT lead_id, count(DISTINCT firm_email)::int AS n,
-             count(DISTINCT firm_email) FILTER (WHERE open_token IS NOT NULL)::int AS tracked
-      FROM lead_sends WHERE lead_id = ANY(${ids}) GROUP BY lead_id`,
+    q`SELECT lead_id, firm_email, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
+      FROM lead_sends WHERE lead_id = ANY(${ids}) ORDER BY sent_at`,
     getLeadChanges(ids),
-    q`SELECT lead_id, firm_email, opened_ua FROM lead_sends WHERE lead_id = ANY(${ids}) AND opened_at IS NOT NULL`,
   ]);
 
   const clickEmails = [...new Set([...clicks.values()].flatMap((c) => c.firmEmails))];
-  const firmNames = await firmNamesByEmail(clickEmails);
+  const sendEmails = [...new Set(sends.map((r) => String(r.firm_email)))];
+  const [firmNames, firms] = await Promise.all([firmNamesByEmail(clickEmails), firmsByEmail(sendEmails)]);
 
   const viewsBy = new Map(views.map((r) => [String(r.lead_id), r]));
   const followed = new Set(follows.map((r) => String(r.lead_id)));
-  const sentBy = new Map(sends.map((r) => [String(r.lead_id), r]));
-  // Pe cerere: firma → a deschis-o cel puțin o dată altfel decât prin Apple Mail.
-  const openedBy = new Map<string, Map<string, boolean>>();
-  for (const r of opens) {
-    const byFirm = openedBy.get(String(r.lead_id)) ?? new Map<string, boolean>();
-    const firm = String(r.firm_email);
-    const real = !openClientLabel((r.opened_ua as string) ?? null).maybeAuto;
-    byFirm.set(firm, Boolean(byFirm.get(firm)) || real);
-    openedBy.set(String(r.lead_id), byFirm);
+  const sentBy = new Map<string, Map<string, SentFirm>>();
+  for (const r of sends) {
+    const email = String(r.firm_email);
+    const firm = firms.get(email) ?? { key: email, name: email };
+    const byFirm = sentBy.get(String(r.lead_id)) ?? new Map<string, SentFirm>();
+    sentBy.set(String(r.lead_id), byFirm);
+    const f = byFirm.get(firm.key) ?? { name: firm.name, emails: [], state: 'fara-pixel' as OpenState, openedAt: null, opens: 0 };
+    byFirm.set(firm.key, f);
+    if (!f.emails.includes(email)) f.emails.push(email);
+    const openedAt = iso(r.opened_at);
+    const state = openState({
+      tracked: Boolean(r.tracked),
+      sentAt: iso(r.sent_at) as string,
+      openedAt,
+      lastOpenedAt: iso(r.last_opened_at),
+      openedUa: (r.opened_ua as string) ?? null,
+    });
+    if (OPEN_STATE_RANK[state] > OPEN_STATE_RANK[f.state]) f.state = state;
+    if (openedAt && (!f.openedAt || openedAt < f.openedAt)) f.openedAt = openedAt;
+    f.opens += Number(r.opens ?? 0);
   }
 
   const out = new Map<string, LeadActivity>();
@@ -167,10 +197,9 @@ export async function getLeadsActivity(
         email,
         name: firmNames.get(email) ?? null,
       })),
-      sentTo: Number(sentBy.get(l.timestamp)?.n ?? 0),
-      sentTracked: Number(sentBy.get(l.timestamp)?.tracked ?? 0),
-      openedBy: openedBy.get(l.timestamp)?.size ?? 0,
-      openedMaybeAuto: [...(openedBy.get(l.timestamp)?.values() ?? [])].filter((real) => !real).length,
+      sentFirms: [...(sentBy.get(l.timestamp)?.values() ?? [])].sort(
+        (a, b) => OPEN_STATE_RANK[b.state] - OPEN_STATE_RANK[a.state] || a.name.localeCompare(b.name, 'ro'),
+      ),
       lastChange: mine.at(-1)?.at ?? null,
       lastStatusChange: mine.filter((c) => c.field === 'stare').at(-1)?.at ?? null,
       claimStatusChanges,
@@ -185,12 +214,15 @@ export interface LeadActivityDetail {
   events: { event: string; props: Record<string, unknown> | null; at: string }[];
   sends: {
     firmEmail: string;
+    /** Aceeași la toate adresele legate ale firmei. */
+    firmKey: string;
     firmName: string | null;
     kind: string;
     at: string;
     /** Emailul avea pixel de deschidere (din 27 oct 2026). */
     tracked: boolean;
     openedAt: string | null;
+    lastOpenedAt: string | null;
     opens: number;
     openedUa: string | null;
   }[];
@@ -235,7 +267,7 @@ export async function getLeadActivityDetail(lead: {
       accountsFor([normalizeEmail(lead.email || '')].filter(Boolean)),
       q`SELECT day::text AS day, via, views, first_at, last_at FROM client_lead_views WHERE lead_id = ${id} ORDER BY day`,
       q`SELECT event, props, at FROM client_events WHERE lead_id = ${id} ORDER BY at`,
-      q`SELECT firm_email, firm_name, kind, sent_at, open_token IS NOT NULL AS tracked, opened_at, opens, opened_ua
+      q`SELECT firm_email, firm_name, kind, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
         FROM lead_sends WHERE lead_id = ${id} ORDER BY sent_at`,
       q`SELECT at, firms_notified FROM lead_bumps WHERE lead_id = ${id} ORDER BY at`,
       q`SELECT claim_ts, firm_name, status, motiv, putere, comentariu, created_at FROM client_firm_reports
@@ -249,8 +281,11 @@ export async function getLeadActivityDetail(lead: {
       q`SELECT kind, day::text AS day, firm_email, first_at FROM lead_clicks WHERE lead_id = ${id} ORDER BY first_at`,
       getLeadChanges([id]),
     ]);
-  const clickFirmNames = await firmNamesByEmail([
-    ...new Set(clicks.map((r) => r.firm_email as string | null).filter((e): e is string => Boolean(e))),
+  const [clickFirmNames, sendFirms] = await Promise.all([
+    firmNamesByEmail([
+      ...new Set(clicks.map((r) => r.firm_email as string | null).filter((e): e is string => Boolean(e))),
+    ]),
+    firmsByEmail([...new Set(sends.map((r) => String(r.firm_email)))]),
   ]);
 
   return {
@@ -269,11 +304,13 @@ export async function getLeadActivityDetail(lead: {
     })),
     sends: sends.map((r) => ({
       firmEmail: String(r.firm_email),
-      firmName: (r.firm_name as string) ?? null,
+      firmKey: sendFirms.get(String(r.firm_email))?.key ?? String(r.firm_email),
+      firmName: sendFirms.get(String(r.firm_email))?.name ?? null,
       kind: String(r.kind),
       at: iso(r.sent_at) as string,
       tracked: Boolean(r.tracked),
       openedAt: iso(r.opened_at),
+      lastOpenedAt: iso(r.last_opened_at),
       opens: Number(r.opens ?? 0),
       openedUa: (r.opened_ua as string) ?? null,
     })),

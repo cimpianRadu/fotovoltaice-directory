@@ -30,6 +30,7 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
     // Pagina rămâne la adresa ei pentru linkurile din Azi, Necesit și Țintă.
     tabs: [
       { href: '/admin/portal', label: 'Conturi portal' },
+      { href: '/admin/emailuri-firme', label: 'Emailuri către firme' },
       { href: '/admin/necesit', label: 'De pe necesit' },
       { href: '/admin/tinta', label: 'Țintă' },
     ],
