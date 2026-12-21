@@ -87,7 +87,7 @@ function ViewsBadge({ n }: { n: number }) {
  * Unde a ajuns cererea, ca un drum, nu ca niște casete: nu e nimic de apăsat
  * aici (Radu, 23 oct: casetele arătau a butoane care nu fac nimic).
  */
-function ProgressSteps({ data }: { data: AccountLeadData }) {
+function ProgressSteps({ data, intrare }: { data: AccountLeadData; intrare?: string }) {
   const offers = data.firms.reduce((n, f) => n + f.offers.length, 0);
   const saidOffer = data.firms.some((f) => f.report === 'oferta' || f.report === 'refuzat' || f.report === 'semnat');
   const { sentTo, clickVisitors, claimed, withdrawn } = data.stats;
@@ -96,7 +96,11 @@ function ProgressSteps({ data }: { data: AccountLeadData }) {
     { label: 'Trimisă', detail: dayShort(data.createdAt), done: true },
     {
       label: 'Văzută de instalatori',
-      detail: sentTo ? `trimisă la ${sentTo} ${sentTo === 1 ? 'firmă' : 'firme'}` : '',
+      detail: sentTo
+        ? `trimisă la ${sentTo} ${sentTo === 1 ? 'firmă' : 'firme'}`
+        : intrare && !clickVisitors && !claimed
+          ? `pe ${intrare}`
+          : '',
       done: Boolean(sentTo || clickVisitors),
       extra: <ViewsBadge n={clickVisitors} />,
     },
@@ -147,6 +151,41 @@ function ProgressSteps({ data }: { data: AccountLeadData }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * Firma a sunat și nu a dat de el (Radu, 14 dec 2026; lib/firma-cautat): clientul află cine l-a
+ * căutat și când, și o poate suna el. Stă sus, ca să nu se piardă sub detalii.
+ */
+function TriedCard({ firms, demo }: { firms: AccountFirm[]; demo: boolean }) {
+  return (
+    <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+      <h2 className="text-base font-semibold text-amber-900">
+        {firms.length === 1 ? 'V-a căutat o firmă' : `V-au căutat ${firms.length} firme`}
+      </h2>
+      <ul className="mt-2 space-y-4">
+        {firms.map((f) => (
+          <li key={f.claimTs}>
+            <p className="text-sm text-amber-900">
+              <strong>{f.name}</strong> este interesată de proiectul dumneavoastră și a încercat să vă contacteze
+              {f.tried?.when}.{' '}
+              {f.phone
+                ? 'O puteți suna la numărul de mai jos.'
+                : 'Dacă aveți un apel pierdut de la un număr necunoscut, puteți suna înapoi.'}
+            </p>
+            {f.phone && (
+              <a
+                href={demo ? undefined : `tel:${f.phone.replace(/\s/g, '')}`}
+                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-white hover:bg-primary-dark sm:w-auto"
+              >
+                <span aria-hidden>📞</span> Sunați la {f.phone}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -311,7 +350,7 @@ function OfferNotes({
               rows={2}
               maxLength={NOTE_MAX}
               placeholder="De exemplu: aș vrea și baterie, sunați-mă după ora 17"
-              className="mt-1.5 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="mt-1.5 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm max-sm:text-base font-normal text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </label>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -555,7 +594,7 @@ function FirmCard({
                       inputMode="decimal"
                       value={putere}
                       onChange={(e) => setPutere(e.target.value)}
-                      className="w-24 rounded-lg border border-border px-2 py-1.5 text-sm"
+                      className="w-24 rounded-lg border border-border px-2 py-1.5 text-sm max-sm:text-base"
                       placeholder="ex. 10"
                     />
                     kW
@@ -640,7 +679,7 @@ function FirmCard({
                 rows={3}
                 maxLength={NOTE_MAX}
                 placeholder="De exemplu: am vorbit cu Andrei, mi-a zis că revine luni cu oferta"
-                className="mt-1.5 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="mt-1.5 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm max-sm:text-base font-normal text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -778,8 +817,8 @@ function CloseCard({ leadId, firms, demo }: { leadId: string; firms: AccountFirm
 
   return (
     <section className="rounded-xl border border-border bg-white p-5">
-      <h2 className="text-base font-semibold text-gray-900">Ați rezolvat?</h2>
-      <p className="mt-1 text-sm text-gray-600">Închidem cererea, iar firmele nu vă mai caută.</p>
+      <h2 className="text-base font-semibold text-gray-900">Ați ales o firmă sau renunțați?</h2>
+      <p className="mt-1 text-sm text-gray-600">Spuneți-ne și închidem cererea, iar firmele nu vă mai caută.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={chip(mode === 'aleasa')} onClick={() => setMode('aleasa')}>
           Am ales o firmă
@@ -806,7 +845,7 @@ function CloseCard({ leadId, firms, demo }: { leadId: string; firms: AccountFirm
               value={firma}
               onChange={(e) => setFirma(e.target.value)}
               placeholder="Numele firmei (opțional)"
-              className="w-full max-w-sm rounded-lg border border-border px-3 py-2 text-sm"
+              className="w-full max-w-sm rounded-lg border border-border px-3 py-2 text-sm max-sm:text-base"
             />
           )}
         </div>
@@ -832,7 +871,7 @@ function CloseCard({ leadId, firms, demo }: { leadId: string; firms: AccountFirm
             onChange={(e) => setAltceva(e.target.value)}
             rows={2}
             placeholder="Altceva (opțional)"
-            className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm"
+            className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm max-sm:text-base"
           />
         </div>
       )}
@@ -854,6 +893,8 @@ export default function AccountLeadView({
   demo = false,
   adminFiles = false,
   readyUrl,
+  programare,
+  details,
 }: {
   data: AccountLeadData;
   demo?: boolean;
@@ -861,10 +902,17 @@ export default function AccountLeadView({
   adminFiles?: boolean;
   /** La „mă informez”: linkul „Sunt gata pentru oferte” (lib/lead-client-token). */
   readyUrl?: string;
+  /** Cererea programată (16 dec 2026): luna, ziua intrării la firme și cele două linkuri. */
+  programare?: { luna: string; intrare: string; acumUrl: string; lunaUrl: string };
+  /** Checklistul cu poze și adresă, construit de pagină (are nevoie de token). */
+  details?: React.ReactNode;
 }) {
   // Firmele care au renunțat rămân pe pagină, dedesubt (Radu, 30 oct: „să își vadă tot journey-ul”).
   const active = data.firms.filter((f) => !f.withdrawnAt);
   const firms = [...active, ...data.firms.filter((f) => f.withdrawnAt)];
+  // Cu o ofertă primită, ea e primul lucru pe care îl caută clientul: checklistul cu poze coboară sub firme.
+  const hasOffer = active.some((f) => f.offers.length > 0);
+  const tried = data.open && !data.informez ? active.filter((f) => f.tried) : [];
   return (
     <div className="space-y-6">
       <div>
@@ -887,8 +935,10 @@ export default function AccountLeadView({
         </p>
       </div>
 
+      {tried.length > 0 && <TriedCard firms={tried} demo={demo} />}
+
       <div className="rounded-xl border border-border bg-white px-5 py-5">
-        <ProgressSteps data={data} />
+        <ProgressSteps data={data} intrare={programare?.intrare} />
       </div>
 
       {data.informez && data.open && (
@@ -904,6 +954,26 @@ export default function AccountLeadView({
           )}
         </section>
       )}
+
+      {programare && data.open && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="text-base font-semibold text-amber-900">Montajul din {programare.luna}</h2>
+          <p className="mt-1 text-sm text-amber-900/80">
+            {active.length > 0
+              ? `${active.length === 1 ? 'O firmă v-a' : `${active.length} firme v-au`} preluat deja cererea. Pe ${programare.intrare} ajunge și la celelalte firme de instalare din județul ${data.judet}, ca să puteți compara ofertele.`
+              : `Cererea e pregătită. Pe ${programare.intrare} ajunge la firmele de instalare din județul ${data.judet}, ca să aveți o lună să alegeți firma, iar cele care o preiau vă sună direct.`}{' '}
+            V-ați hotărât mai devreme sau s-a mutat montajul? Potriviți cererea dintr-un click.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button href={demo ? undefined : programare.acumUrl}>Vreau oferte de acum</Button>
+            <Button href={demo ? undefined : programare.lunaUrl} variant="outline">
+              Schimb luna
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {data.open && !hasOffer && details}
 
       <section>
         <h2 className="text-lg font-semibold text-gray-900">Firmele care v-au preluat cererea</h2>
@@ -921,8 +991,13 @@ export default function AccountLeadView({
         )}
       </section>
 
+      {data.open && hasOffer && details}
+
+      {/* La cererea programată fără firmă, „Trimiteți cererea din nou” ar trimite-o
+          la firme înainte de luna aleasă: acolo caseta de sus are „Vreau oferte de acum”. */}
       {data.open &&
         !data.informez &&
+        !(programare && active.length === 0) &&
         (active.length === 0 || active.every((f) => f.report === 'nesunat' || f.report === 'refuzat')) && (
         <HelpCard data={data} demo={demo} />
       )}

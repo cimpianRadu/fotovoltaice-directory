@@ -2,6 +2,7 @@ import Link from 'next/link';
 import guidesData from '@/data/guides.json';
 import { getCoveredCounties, slugifyCounty, getCompaniesByCounty, getCompanies } from '@/lib/utils';
 import FooterAccordion from './FooterAccordion';
+import ReportIssueButton from '@/components/report/ReportIssueButton';
 
 export default function Footer() {
   const latestGuides = guidesData.guides
@@ -21,13 +22,13 @@ export default function Footer() {
   const linkClass = 'text-sm text-gray-300 hover:text-white transition-colors';
 
   return (
-    <footer className="bg-secondary-dark text-white">
+    <footer data-footer-site className="bg-secondary-dark text-white">
       <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Brand — always visible */}
         <div className="mb-8">
           <h3 className="font-bold text-lg mb-2">Instalatori Fotovoltaice</h3>
           <p className="text-sm text-gray-300 leading-relaxed max-w-md">
-            Platforma #1 pentru firme de instalare panouri fotovoltaice comerciale și industriale din România.
+            Platforma prin care proprietarii de case și firmele primesc oferte de la instalatori de panouri fotovoltaice verificați din România.
           </p>
         </div>
 
@@ -110,6 +111,7 @@ export default function Footer() {
             <Link href="/termeni-conditii" className="hover:text-gray-200 transition-colors">Termeni</Link>
             <Link href="/politica-cookies" className="hover:text-gray-200 transition-colors">Cookies</Link>
             <Link href="/despre" className="hover:text-gray-200 transition-colors">Despre Noi</Link>
+            <ReportIssueButton source="footer" />
           </div>
           <div className="mt-3 sm:mt-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
             <a href="mailto:contact@instalatori-fotovoltaice.ro" className="hover:text-gray-200 transition-colors">
@@ -141,15 +143,9 @@ export default function Footer() {
             Informațiile de pe acest site sunt cu caracter informativ.
           </p>
           <p className="text-xs text-gray-400">
-            Platformă construită de{' '}
-            <a
-              href="https://digitalu.io"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-300 hover:text-amber-400 transition-colors"
-            >
-              digitalu.io
-            </a>
+            {/* Text, nu link: 340 de linkuri identice din subsol făceau, cu cele de pe
+                clinici-estetice.ro, aproape tot profilul digitalu.io. Linkul stă în /despre. */}
+            Platformă construită de Digital U
           </p>
         </div>
 

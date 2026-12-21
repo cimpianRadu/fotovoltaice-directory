@@ -12,17 +12,25 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
     label: 'Cereri',
     tabs: [
       { href: '/admin/cereri', label: 'Toate cererile' },
+      { href: '/admin/inchideri', label: 'De închis' },
       { href: '/admin/informez', label: 'Se informează' },
+      { href: '/admin/asistent', label: 'Watt AI' },
+      { href: '/admin/watt-firme', label: 'Watt firme' },
+      { href: '/admin/whatsapp', label: 'WhatsApp' },
       { href: '/admin/emailuri', label: 'Emailuri către clienți' },
+      { href: '/admin/rapoarte-prosumator', label: 'Rapoarte prosumator' },
       { href: '/admin/cont-client', label: 'Experiment cont client' },
       { href: '/admin/crm', label: 'CRM vechi' },
     ],
   },
   {
     label: 'Instalatori',
+    // „CRM firme" (/admin/firme) a ieșit din meniu pe 16 nov 2026: fișele nu
+    // mai erau folosite din aug, firmele se urmăresc din „Conturi portal".
+    // Pagina rămâne la adresa ei pentru linkurile din Azi, Necesit și Țintă.
     tabs: [
-      { href: '/admin/firme', label: 'CRM firme' },
       { href: '/admin/portal', label: 'Conturi portal' },
+      { href: '/admin/emailuri-firme', label: 'Emailuri către firme' },
       { href: '/admin/necesit', label: 'De pe necesit' },
       { href: '/admin/tinta', label: 'Țintă' },
     ],
@@ -38,7 +46,8 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
     label: 'Parteneri',
     tabs: [
       { href: '/admin/sponsori', label: 'Sponsori' },
-      { href: '/admin/analytics/sponsori', label: 'Rapoarte' },
+      { href: '/admin/campanie', label: 'Campanie furnizori' },
+      { href: '/admin/analytics/sponsori', label: 'Rapoarte sponsori' },
     ],
   },
   {
@@ -48,6 +57,16 @@ const GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
       { href: '/admin/analytics', label: 'Overview' },
       { href: '/admin/analytics/ghiduri', label: 'Ghiduri' },
       { href: '/admin/analytics/firme', label: 'Firme' },
+    ],
+  },
+  {
+    // 16 dec 2026: raportul lunar de vizibilitate și cele două istorice de prețuri,
+    // care până atunci nu se vedeau nicăieri.
+    label: 'Rapoarte',
+    tabs: [
+      { href: '/admin/rapoarte/vizibilitate', label: 'Google + ChatGPT' },
+      { href: '/admin/rapoarte/preturi-firme', label: 'Prețuri firme' },
+      { href: '/admin/rapoarte/preturi-curent', label: 'Prețul curentului' },
     ],
   },
   { label: 'Social', tabs: [{ href: '/admin/social', label: 'Social' }] },

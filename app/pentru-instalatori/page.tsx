@@ -36,7 +36,7 @@ const FAQ = [
   {
     question: 'Cât costă să primesc cereri?',
     answer:
-      'Ca să le primești, nimic. Listarea firmei, revendicarea cererilor, datele clientului și accesul în portal sunt gratuite, iar cererile nu se vând la bucată și nu există abonament obligatoriu. Plătești un comision doar dacă semnezi contractul cu un client venit de aici: o sumă fixă pe trepte de putere la proiectele obișnuite, un procent din valoarea contractului fără TVA la cele mari. Cifrele le stabilim în scris cu tine înainte de prima cerere revendicată, iar mecanismul întreg (când apare plata, cum confirmăm lucrarea, cum se facturează, ce se întâmplă dacă se anulează contractul) e scris în secțiunea 8 din termenii și condițiile site-ului. Dacă nu semnezi nimic, nu plătești nimic. Firmele care vor vizibilitate suplimentară pot alege separat un pachet de promovare.',
+      'Ca să le primești, nimic. Listarea firmei, revendicarea cererilor, datele clientului și accesul în portal sunt gratuite, iar cererile nu se vând la bucată și nu există abonament obligatoriu. Plătești un comision doar dacă semnezi contractul cu un client venit de aici: 500 lei + TVA sub 10 kW sau doar baterie, 1.000 lei + TVA între 10 și 100 kW, 1–2% + TVA din valoarea contractului fără TVA peste 100 kW. Grila o bifezi o dată în cont, înainte de prima cerere revendicată, iar mecanismul întreg (când apare plata, cum confirmăm lucrarea, cum se facturează, ce se întâmplă dacă se anulează contractul) e scris în secțiunea 8 din termenii și condițiile site-ului. Dacă nu semnezi nimic, nu plătești nimic. Firmele care vor vizibilitate suplimentară pot alege separat un pachet de promovare.',
   },
   {
     question: 'Ce primesc, concret, când revendic o cerere?',
@@ -46,11 +46,6 @@ const FAQ = [
   {
     question: 'La câte firme ajunge aceeași cerere?',
     answer: `Maximum ${MAX_CLAIMS_PER_LEAD}. E o limită de produs, nu o promisiune comercială: o cerere trimisă la zece firme nu mai valorează nimic pentru niciuna dintre ele. Când cele ${MAX_CLAIMS_PER_LEAD} locuri sunt ocupate, cererea apare ca plină în feed. Dacă o firmă renunță, locul se eliberează.`,
-  },
-  {
-    question: 'De ce mă sunați înainte să primesc contactul?',
-    answer:
-      'Ca să confirmăm că revendicarea vine de la o firmă de instalare reală. Până la apel vezi detaliile de proiect, dar nu și datele clientului. E singurul filtru pe care îl avem ca omul care a lăsat cererea să nu fie sunat de oricine, iar durează un telefon scurt.',
   },
   {
     question: 'Ce fel de cereri primiți, rezidențiale sau comerciale?',
@@ -265,7 +260,7 @@ export default async function PentruInstalatoriPage() {
                 <li>Aducem oamenii din căutări Google, cu ghiduri și calculatoare, nu cu reclame plătite.</li>
                 <li>Îi punem să completeze un formular în cinci pași, ca să știi din start ce vrea fiecare.</li>
                 <li>Publicăm cererea și trimitem alertă pe email firmelor care au bifat județul.</li>
-                <li>Îți deblocăm datele clientului în portal, după un telefon scurt la prima revendicare.</li>
+                <li>Îți punem datele clientului în portal în secunda în care revendici cererea.</li>
                 <li>Îți dăm o pagină publică de firmă, cu datele din registre și atestatul ANRE verificat live.</li>
               </ul>
             </div>
@@ -313,7 +308,7 @@ export default async function PentruInstalatoriPage() {
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900">Contactul clientului</td>
                   <td className="px-4 py-3 text-gray-600">Anonim până acceptă clientul oferta ta</td>
-                  <td className="px-4 py-3 text-gray-900 font-medium">Complet, imediat după apelul de confirmare</td>
+                  <td className="px-4 py-3 text-gray-900 font-medium">Complet, imediat după revendicare</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900">Unde îți administrezi cererile</td>
@@ -348,14 +343,16 @@ export default async function PentruInstalatoriPage() {
           </p>
           {/* „Comision doar din lucrarea concretizată" e o promisiune, deci
               trebuie să aibă unde duce: ce declanșează plata, cum se verifică
-              lucrarea, cum se facturează. Cifrele rămân la telefon (decizie
-              10 sept 2026), mecanismul e public. */}
+              lucrarea, cum se facturează. Din 20 nov 2026 și cifrele sunt
+              publice (până atunci rămâneau la telefon): firma vede grila
+              înainte de cont, iar bifa din portal doar o confirmă. */}
           <p className="text-sm text-gray-700 mt-4 rounded-xl border border-border bg-surface p-4">
             <strong className="text-gray-900">Cum funcționează comisionul, exact.</strong> Apare o
-            singură dată, la semnarea contractului cu un client venit de aici: sumă fixă pe trepte
-            de putere la proiectele obișnuite, procent din valoarea contractului fără TVA la cele
-            mari. Nivelul îl stabilim în scris cu tine înainte de prima cerere revendicată, deci nu
-            te poate lua prin surprindere. Condițiile complete sunt în{' '}
+            singură dată, la semnarea contractului cu un client venit de aici: 500 lei + TVA sub 10
+            kW sau doar baterie, 1.000 lei + TVA între 10 și 100 kW, 1–2% + TVA din valoarea
+            contractului fără TVA peste 100 kW. Factura se plătește în 30 de zile. Grila o bifezi o
+            dată în cont, înainte de prima cerere revendicată, deci nu te poate lua prin
+            surprindere. Condițiile complete sunt în{' '}
             <Link
               href="/termeni-conditii#comision"
               className="text-primary-dark underline hover:no-underline"
@@ -391,10 +388,10 @@ export default async function PentruInstalatoriPage() {
               </p>
             </div>
             <div className="rounded-xl border border-border bg-white p-4">
-              <p className="font-semibold text-gray-900 text-sm mb-1">Un telefon de confirmare</p>
+              <p className="font-semibold text-gray-900 text-sm mb-1">Cont și termeni acceptați</p>
               <p className="text-sm text-gray-600">
-                La prima revendicare te sunăm scurt. După aceea, datele clienților apar direct în
-                portal. Până la deblocare vezi proiectul, dar nu și contactul.
+                Îți faci cont cu emailul firmei și bifezi o dată termenii și grila de comision. De
+                atunci, datele clientului apar în portal imediat ce revendici o cerere.
               </p>
             </div>
           </div>

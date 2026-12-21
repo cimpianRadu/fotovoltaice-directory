@@ -1,4 +1,4 @@
-import { getMetrics, resolveRange, type MetricRow } from '@/lib/umami';
+import { getPageviewsByPath, resolveRange, type MetricRow } from '@/lib/umami';
 import RangePicker, { resolvePreset } from '../../RangePicker';
 import { ErrorBanner } from '../page';
 import guidesData from '@/data/guides.json';
@@ -31,7 +31,7 @@ export default async function GhiduriPage({ searchParams }: { searchParams: Sear
   let allPages: MetricRow[] = [];
   let error: string | null = null;
   try {
-    allPages = await getMetrics(startAt, endAt, 'path', 500);
+    allPages = await getPageviewsByPath(startAt, endAt, 1000);
   } catch (e) {
     error = e instanceof Error ? e.message : 'Unknown error';
   }

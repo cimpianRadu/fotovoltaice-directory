@@ -10,6 +10,7 @@ import { FIRM_REPORT_OPTIONS, REFUZ_REASON_OPTIONS } from '@/lib/client-account-
 import type { LeadActivityDetail } from '@/lib/admin-cereri';
 import type { LeadChangeBy } from '@/lib/lead-history';
 import { firmDisplayName } from '@/lib/client-account';
+import { openClientLabel, openState } from '@/lib/lead-sends';
 
 // Cronologia unei cereri, adunată din tot ce are o dată: coloanele din Leads,
 // revendicările, urmăririle și jurnalele din Neon. Nimic nu se scrie: se
@@ -59,7 +60,7 @@ const SEND_KIND_LABEL: Record<string, string> = {
   deblocare: 'după rezervarea abonatului',
 };
 
-const RESPONSE_LABEL: Record<string, string> = {
+export const RESPONSE_LABEL: Record<string, string> = {
   gata: 'e gata de ofertă',
   astept: 'încă așteaptă',
   renunt: 'nu mai vrea',
@@ -78,6 +79,17 @@ const CLIENT_EVENT_LABEL: Record<string, string> = {
   cod_intrat: 'A intrat în cont cu codul din email',
   inchisa: 'A închis cererea din cont',
   stergere: 'A cerut ștergerea contului',
+  whatsapp_deschis: 'Radu a deschis mesajul WhatsApp „Ați găsit o ofertă bună?”',
+  verificare_deschisa: 'Clientul a deschis linkul „Ați găsit o ofertă bună?” din WhatsApp',
+  whatsapp_firma_deschis: 'Radu a deschis mesajul WhatsApp „Cu ce firmă ați lucrat?”',
+  firma_aleasa_raspuns: 'Clientul a spus cu ce firmă a lucrat (după închiderea pe „altundeva”)',
+  whatsapp_status_deschis: 'Radu a deschis mesajul WhatsApp „Mai căutați?”',
+  whatsapp_cautat_deschis: 'Mesaj WhatsApp trimis: „V-a căutat o firmă”',
+  whatsapp_raspuns: 'Clientul a răspuns pe WhatsApp',
+  whatsapp_revenire: 'Radu a revenit pe WhatsApp (a doua încercare)',
+  whatsapp_ultimul: 'Radu a trimis ultimul mesaj pe WhatsApp (1 / 2 / 3)',
+  whatsapp_watt_trimis: 'Radu a trimis pe WhatsApp linkul spre Watt AI',
+  watt_link_deschis: 'Clientul a deschis linkul spre Watt AI din WhatsApp',
 };
 
 const CLICK_KIND_LABEL: Record<string, string> = {
@@ -213,11 +225,29 @@ export function buildTimeline(
     sendGroups.set(key, [...(sendGroups.get(key) ?? []), s]);
   }
   for (const group of sendGroups.values()) {
-    const names = group.map((s) => s.firmName || s.firmEmail);
+    // Două adrese ale aceleiași firme sunt o singură firmă.
+    const names = [...new Map(group.map((s) => [s.firmKey, s.firmName ? firmDisplayName(s.firmName) : s.firmEmail])).values()];
     push(group[0].at, {
       kind: 'email',
-      title: `Trimisă pe email la ${group.length} ${group.length === 1 ? 'firmă' : 'firme'}`,
+      title: `Trimisă pe email la ${names.length} ${names.length === 1 ? 'firmă' : 'firme'}`,
       detail: `${SEND_KIND_LABEL[group[0].kind] ?? group[0].kind}: ${names.join(', ')}`,
+    });
+  }
+  // Prima deschidere a fiecărui email (pixelul din lib/email.ts, din 27 oct).
+  for (const s of activity.sends) {
+    if (!s.openedAt) continue;
+    const client = openClientLabel(s.openedUa);
+    const maybe = openState({ ...s, sentAt: s.at }) === 'poate';
+    push(s.openedAt, {
+      kind: 'email',
+      title: `${s.firmName ? firmDisplayName(s.firmName) : s.firmEmail} a deschis emailul cu cererea`,
+      detail: [
+        SEND_KIND_LABEL[s.kind] ?? s.kind,
+        maybe ? `${client.label}, poate deschis automat` : client.label,
+        s.opens > 1 ? `deschis de ${s.opens} ori` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
     });
   }
 
@@ -226,6 +256,17 @@ export function buildTimeline(
   }
   for (const e of activity.events) {
     const label = CLIENT_EVENT_LABEL[e.event];
+    if (e.event === 'whatsapp_raspuns') {
+      // Textul gol = răspuns șters din /admin/whatsapp; nu e un moment al clientului.
+      const text = String(e.props?.text ?? '').trim();
+      if (text) push(String(e.props?.la || e.at), { kind: 'client', title: label, detail: text });
+      continue;
+    }
+    // Din 17 nov 2026 preview-urile WhatsApp nu se mai notează; cele de dinainte n-au `ua`.
+    if (e.event === 'verificare_deschisa' && !(e.props && 'ua' in e.props)) {
+      push(e.at, { kind: 'client', title: `${label} (sau preview-ul WhatsApp, înainte de 17 nov)` });
+      continue;
+    }
     if (label) push(e.at, { kind: 'client', title: label });
   }
   for (const v of activity.views) {
@@ -248,7 +289,10 @@ export function buildTimeline(
     push(r.at, {
       kind: 'client',
       title: `Clientul despre ${firmDisplayName(r.firm)}: „${label}”`,
-      detail: [motiv, r.putere ? `${r.putere} kW după contract` : ''].filter(Boolean).join(' · ') || undefined,
+      detail:
+        [motiv, r.putere ? `${r.putere} kW după contract` : '', r.comentariu ? `„${r.comentariu}”` : '']
+          .filter(Boolean)
+          .join(' · ') || undefined,
     });
   }
   for (const e of activity.emails) {
@@ -291,7 +335,9 @@ export function buildTimeline(
   for (const day of clickDays.values()) {
     const counts = new Map<string, number>();
     for (const c of day) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
-    const firms = [...new Set(day.map((c) => c.firmEmail).filter(Boolean))];
+    const firms = [...new Set(day.map((c) => c.firmEmail).filter((e): e is string => Boolean(e)))].map(
+      (e) => activity.clickFirmNames.get(e) ?? e,
+    );
     push(day[0].at, {
       kind: 'vizita',
       title: 'Apăsată pe /cereri',

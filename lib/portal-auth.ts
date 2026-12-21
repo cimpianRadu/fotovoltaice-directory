@@ -13,7 +13,16 @@ export const PORTAL_PENDING_COOKIE = 'portal_pending';
  * httpOnly de mai sus, verificat pe server. Îl pune și îl scoate middleware-ul.
  */
 export const PORTAL_HINT_COOKIE = 'portal_hint';
-export const PORTAL_SESSION_DAYS = 30;
+/** 90 din 14 dec 2026 (era 30). Se numără de la login, nu de la ultima vizită. */
+export const PORTAL_SESSION_DAYS = 90;
+
+// Contul clientului (lib/client-auth). Numele stau aici pentru că și
+// middleware-ul (Edge) le citește, iar client-auth e doar pentru server.
+export const CLIENT_SESSION_COOKIE = 'cont_session';
+export const CLIENT_LEAD_COOKIE = 'cont_cereri';
+/** Semnul pentru header („Cererea mea"), la fel ca PORTAL_HINT_COOKIE: nu dă acces la nimic. */
+export const CLIENT_HINT_COOKIE = 'cont_hint';
+export const CLIENT_HINT_DAYS = 180;
 /** Linkul și codul din email expiră împreună — destul cât să deschizi inboxul. */
 export const PORTAL_LOGIN_TTL_MINUTES = 15;
 
@@ -77,6 +86,12 @@ export interface PortalTokenPayload {
   codeHash?: string;
   /** Doar pe `client-lead`: cererile trimise din browserul ăsta, văzute fără email verificat. */
   leads?: string[];
+  /**
+   * Pe `login-link` și `pending`: telefonul dat la cererea codului (23 nov 2026).
+   * Se salvează abia după ce firma dovedește că are emailul, ca nimeni să nu
+   * poată lipi un număr pe adresa altcuiva.
+   */
+  telefon?: string;
 }
 
 export async function createToken(

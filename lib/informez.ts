@@ -20,6 +20,7 @@ import {
   getCountyAlertPrefs,
   getFirmEmailLinksForAlerts,
   getDeactivatedEmailsForAlerts,
+  getPausedAlertEmails,
   getLeadSubscriptions,
   getLeadsSince,
   getWatches,
@@ -42,7 +43,9 @@ import {
 } from './sheets';
 import { isValidEmail } from './portal-auth';
 import { escapeHtml, sendCountyLeadAlert, sendEmail, sendWatchActivatedEmail } from './email';
-import { logLeadSends } from './lead-sends';
+import { notifyFirmsClientClosed } from './lead-closed-firms';
+import { logLeadSends, sentFrom } from './lead-sends';
+import { recentLeadSendEmails } from './lead-recent-sends';
 import { RENUNT_REASON_OPTIONS, optionLabel, type ResponseDetails } from './client-response-details';
 import {
   sendInformezCheckinEmail,
@@ -162,6 +165,7 @@ export async function closeLeadByClient(lead: NewLead, details: ResponseDetails 
   await recordClientResponse(lead.timestamp, 'renunt');
   await updateLeadCrm(lead.timestamp, { status: 'renuntat', note, by: 'client', ...nowBucharest(now) });
   revalidatePath('/cereri');
+  await notifyFirmsClientClosed(lead, 'renuntat');
   // Fără motiv nu e nimic de citit. Cu motiv, mai ales „nu m-a sunat nicio
   // firmă", e o problemă a platformei care altfel s-ar închide ca renunțare.
   if (!motive.length && !details.altceva) return;
@@ -222,7 +226,9 @@ export async function reactivateLead(
       reservedUntil: until,
       reactivated: true,
     });
-    if (sent.ok) await logLeadSends(lead.timestamp, [sub.email], 'retrimitere', sub.firma);
+    if (sent.ok) {
+      await logLeadSends(lead.timestamp, [{ email: sub.email, openToken: sent.openToken }], 'retrimitere', sub.firma);
+    }
     reservedFor = sub.firma;
   } else {
     // Eșecul nu strică reactivarea: fără marcajul AU, cronul de dimineață reîncearcă.
@@ -305,14 +311,17 @@ export async function runInformezDaily(
   return result;
 }
 
-/** Preferințele de alertă, fără conturile dezactivate din /admin/portal. */
-async function loadAlertPrefs() {
+/** Preferințele de alertă, fără conturile dezactivate din /admin/portal și fără cele pe pauză. */
+export async function loadAlertPrefs() {
   const [allPrefs, links, deactivated] = await Promise.all([
     getCountyAlertPrefs(),
     getFirmEmailLinksForAlerts(),
     getDeactivatedEmailsForAlerts(),
   ]);
-  return { prefs: allPrefs.filter((p) => !deactivated.includes(p.email)), links };
+  // Și firmele inactive de 14 zile (lib/sheets ALERT_PAUSE_DAYS): rândul lor e
+  // scos, deci grupul rămâne fără listă, ca la dezactivare.
+  const off = new Set([...deactivated, ...(await getPausedAlertEmails(links))]);
+  return { prefs: allPrefs.filter((p) => !off.has(p.email)), links };
 }
 
 function reactivationRecipients(
@@ -333,6 +342,10 @@ function reactivationRecipients(
  * minus abonatul (a primit rezervarea). Marcajul AU se scrie și când nu e
  * nimeni de anunțat, ca rândul să nu fie reluat de cron. Întoarce numărul de
  * firme anunțate.
+ *
+ * Sare și firmele care au primit un email despre cererea asta în ultimele 24 de
+ * ore (alerta de creare sau o reactivare de acum un minut): termenul nou îl văd
+ * pe card, în /cereri și în portal. Vezi lib/lead-recent-sends.
  */
 async function sendReactivationAlerts(
   lead: NewLead,
@@ -342,16 +355,19 @@ async function sendReactivationAlerts(
   subs: Awaited<ReturnType<typeof getLeadSubscriptions>>,
   at: string,
 ): Promise<number> {
-  const recipients = reactivationRecipients(lead, watches, prefs, links, subs);
+  const alreadySent = await recentLeadSendEmails(lead.timestamp);
+  const recipients = reactivationRecipients(lead, watches, prefs, links, subs).filter(
+    (to) => !alreadySent.has(to.trim().toLowerCase()),
+  );
+  if (alreadySent.size) {
+    console.log(`[informez] reactivare ${lead.timestamp}: ${alreadySent.size} firme au primit-o în ultimele 24 h, sărite`);
+  }
   if (recipients.length) {
     const payload = countyAlertPayloadFromLead(lead);
     const results = await Promise.allSettled(
       recipients.map((to) => sendCountyLeadAlert({ to, ...payload, reactivated: true })),
     );
-    await logLeadSends(lead.timestamp, recipients.filter((_, i) => {
-      const r = results[i];
-      return r.status === 'fulfilled' && r.value.ok;
-    }), 'retrimitere');
+    await logLeadSends(lead.timestamp, sentFrom(recipients, results), 'retrimitere');
   }
   await markReactivationAlertsSent(lead.timestamp, at);
   return recipients.length;
@@ -376,10 +392,7 @@ export async function alertCountyLeadConfirmedActive(lead: NewLead): Promise<num
     const results = await Promise.allSettled(
       recipients.map((to) => sendCountyLeadAlert({ to, ...payload, confirmedActive: true })),
     );
-    await logLeadSends(lead.timestamp, recipients.filter((_, i) => {
-      const r = results[i];
-      return r.status === 'fulfilled' && r.value.ok;
-    }), 'retrimitere');
+    await logLeadSends(lead.timestamp, sentFrom(recipients, results), 'retrimitere');
   }
   console.log(`[informez] confirmată activă ${lead.judet} · ${lead.timestamp}: alertă la ${recipients.length} firme`);
   return recipients.length;

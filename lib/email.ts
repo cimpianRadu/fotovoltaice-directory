@@ -12,6 +12,7 @@ import {
   type FinancingTone,
 } from './utils-shared';
 import { CLAIM_REMINDER_MAX } from './sheets-shared';
+import { randomBytes } from 'node:crypto';
 import { unsubscribeHeaders, unsubscribePageUrl } from './firm-unsubscribe-token';
 import { isUnsubscribed } from './firm-unsubscribe';
 import type { Noutate } from './noutati';
@@ -34,12 +35,30 @@ export interface SendEmailOptions {
   replyTo?: string;
   /** Antete în plus, ex. List-Unsubscribe (lib/firm-unsubscribe-token). */
   headers?: Record<string, string>;
+  /** Codurile de acces: pleacă și în timpul pauzei de emailuri (vezi emailsPaused). */
+  essential?: boolean;
+}
+
+/**
+ * Pauză de emailuri (20 nov 2026, cota Resend gratuită de 100/zi depășită):
+ * cât timp acum < EMAIL_PAUSE_UNTIL (ISO, în Vercel), pleacă doar emailurile
+ * `essential` (codurile de acces în portal și în contul clientului). Restul
+ * întorc ok:false și NU se retrimit singure după. Fără variabilă = fără pauză.
+ */
+export function emailsPaused(now = Date.now()): boolean {
+  const until = Date.parse(process.env.EMAIL_PAUSE_UNTIL || '');
+  return Number.isFinite(until) && now < until;
 }
 
 export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; reason?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     return { ok: false, reason: 'RESEND_API_KEY not set' };
+  }
+
+  if (!opts.essential && emailsPaused()) {
+    console.warn('[email] pauză, netrimis:', opts.subject, '→', opts.to);
+    return { ok: false, reason: 'pauza-emailuri' };
   }
 
   const from = opts.from || process.env.RESEND_FROM || 'Instalatori Fotovoltaice <onboarding@resend.dev>';
@@ -69,6 +88,20 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; 
   } catch (err) {
     return { ok: false, reason: err instanceof Error ? err.message : 'unknown error' };
   }
+}
+
+/**
+ * Codul pixelului de deschidere (27 oct 2026), doar în emailurile cu cereri
+ * către firme: alerta pe județ și rezumatul de luni. Apelantul îl salvează în
+ * lead_sends (lib/lead-sends), iar app/api/e/[token] notează deschiderea.
+ * Emailurile către clienți nu-l au.
+ */
+export function newOpenToken(): string {
+  return randomBytes(16).toString('base64url');
+}
+
+function openPixel(token: string): string {
+  return `<img src="${PORTAL_BASE_URL}/api/e/${token}.gif" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`;
 }
 
 export function escapeHtml(s: string): string {
@@ -268,28 +301,20 @@ interface ClaimNotificationData {
   maxClaims: number;
   /** Are cont în portal, deci nu o mai sunăm: doar aprobăm (15 sept 2026). */
   firmHasPortalAccount?: boolean;
-  /**
-   * A mai trecut o dată prin apelul de confirmare, deci datele clientului i s-au
-   * deblocat automat la revendicare (18 sept 2026). Nu mai e nimic de apăsat.
-   */
-  firmConfirmed?: boolean;
 }
 
-// Notificare imediată (nu în digest) — o revendicare e time-sensitive: firma
-// așteaptă telefonul de confirmare cât interesul e cald.
+// Notificare imediată, doar la prima revendicare a unei firme noi (informativ:
+// din 16 dec 2026 datele se deblochează singure, fără apel). Revendicările firmelor
+// deja confirmate (92 din 108 în oct–nov 2026) nu cer nimic și intră în
+// rezumatul de seară (`sendClaimsDailyDigest`), ca să nu ardă cota Resend.
 export async function sendClaimNotification(data: ClaimNotificationData): Promise<void> {
   const to = process.env.LISTING_NOTIFICATION_EMAIL || 'radu.cimpian94@gmail.com';
-  const { claim, lead, claimCount, maxClaims, firmHasPortalAccount, firmConfirmed } = data;
+  const { claim, lead, claimCount, maxClaims, firmHasPortalAccount } = data;
   const full = claimCount >= maxClaims;
 
-  // Prima linie din email e ce ai de făcut cu revendicarea asta. Trei cazuri:
-  // firmă deja confirmată (nimic de făcut, datele au plecat), firmă nouă cu
-  // cont, firmă nouă fără cont. Apelul rămâne doar la prima revendicare.
-  const actionLine = firmConfirmed
-    ? '<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px;color:#065f46"><strong>Firmă deja confirmată — nimic de făcut.</strong> Datele clientului i s-au deblocat automat în portal.</div>'
-    : firmHasPortalAccount
-    ? '<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e"><strong>Prima revendicare a firmei (are cont) — sun-o o dată.</strong> După apel, aprobă din /admin/crm; de la a doua cerere se deblochează singură. Până suni, îți apare în emailul „de sunat azi".</div>'
-    : '<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e"><strong>Prima revendicare a firmei — sun-o pentru confirmare.</strong> După apel, aprobă din /admin/crm; de la a doua cerere se deblochează singură. Până suni, îți apare în emailul „de sunat azi".</div>';
+  // Prima linie din email: firmă nouă, datele s-au deblocat singure (din 16
+  // dec 2026 nu mai sunăm firmele noi).
+  const actionLine = `<div style="margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px;color:#065f46"><strong>Firmă nouă: prima ei revendicare${firmHasPortalAccount ? ' (are cont)' : ''}.</strong> A bifat termenii și grila, iar datele clientului s-au deblocat automat. Nu e nimic de aprobat.</div>`;
 
   const row = (label: string, value: string) =>
     `<tr><td style="padding:5px 12px 5px 0;color:#6b7280;font-size:13px;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:5px 0;font-size:14px;color:#111827">${value}</td></tr>`;
@@ -331,7 +356,7 @@ export async function sendClaimNotification(data: ClaimNotificationData): Promis
       </table>
     </div>
     <div style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">
-      ${firmConfirmed ? 'Deblocată automat, fără apel.' : 'Sună firma pentru confirmare, apoi aprobă.'} Salvat în tabul „Revendicări".${full ? ' Cererea e acum marcată Complet pe /cereri.' : ''}
+      Salvat în tabul „Revendicări".${full ? ' Cererea e acum marcată Complet pe /cereri.' : ''}
     </div>
   </div>
 </body>
@@ -466,51 +491,154 @@ export async function sendPortalLoginEmail(data: {
     to: data.to,
     subject: `Cod de acces Portal Instalatori: ${data.code}`,
     html,
+    essential: true,
   });
 }
 
 /**
- * Notificare către noi când o firmă renunță la o revendicare din portal —
- * clientul rămâne fără firmă pe locul eliberat, deci trebuie sunat.
+ * Rezumatul de seară către MINE (9 nov 2026): revendicările și renunțările din
+ * ultimele 24 de ore, într-un singur email. Înainte fiecare pleca separat, iar
+ * pe 9 nov ele singure au fost cam o șeptime din cota zilnică Resend (100/zi,
+ * comună cu clinici-estetice și dentist-online). Prima revendicare a unei firme
+ * neconfirmate pleacă în continuare și imediat (`sendClaimNotification`),
+ * pentru că cere un apel; aici apare doar ca să fie lista întreagă.
  */
-export async function sendClaimReleaseNotification(data: {
+export interface ClaimsDigestClaim {
+  at: string;
   numeFirma: string;
-  email: string;
-  motiv: string;
-  leadSummary: string;
   leadId: string;
-}): Promise<void> {
-  const to = process.env.LISTING_NOTIFICATION_EMAIL || 'radu.cimpian94@gmail.com';
+  leadSummary: string;
+  /** Datele clientului s-au deblocat (firmă confirmată sau aprobată după apel). */
+  approved: boolean;
+}
 
+export interface ClaimsDigestRelease {
+  at: string;
+  /** Când a revendicat, ca să se vadă cât a ținut-o. */
+  claimedAt: string;
+  numeFirma: string;
+  leadId: string;
+  leadSummary: string;
+  motiv: string;
+  /** Nicio altă firmă nu mai ține cererea: clientul a rămas fără firmă. */
+  leadWithoutFirm: boolean;
+}
+
+function fmtHour(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtHeld(fromIso: string, toIso: string): string {
+  const min = Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60000);
+  if (!Number.isFinite(min) || min < 0) return '';
+  if (min < 60) return min <= 1 ? 'după un minut' : `după ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return h === 1 ? 'după o oră' : `după ${h} ore`;
+  return `după ${Math.round(h / 24)} zile`;
+}
+
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? `o ${one}` : `${n} ${many}`;
+}
+
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+export function renderClaimsDailyDigest(data: {
+  claims: ClaimsDigestClaim[];
+  releases: ClaimsDigestRelease[];
+}): { subject: string; html: string } {
+  const { claims, releases } = data;
+  const adminLink = (leadId: string) => `${PORTAL_BASE_URL}/admin/cereri/${encodeURIComponent(leadId)}`;
+
+  // Pe firme, cu cele care renunță mult primele: tiparul „revendică și lasă
+  // după câteva minute” se vede de aici, nu din lista lungă.
+  const perFirm = new Map<string, { claims: number; releases: number }>();
+  for (const c of claims) {
+    const f = perFirm.get(c.numeFirma) ?? { claims: 0, releases: 0 };
+    f.claims++;
+    perFirm.set(c.numeFirma, f);
+  }
+  for (const r of releases) {
+    const f = perFirm.get(r.numeFirma) ?? { claims: 0, releases: 0 };
+    f.releases++;
+    perFirm.set(r.numeFirma, f);
+  }
+  const firmRows = [...perFirm.entries()]
+    .sort((a, b) => b[1].releases - a[1].releases || b[1].claims - a[1].claims)
+    .map(
+      ([firma, f]) => `<tr>
+        <td style="padding:4px 12px 4px 0;font-size:13px;color:#111827">${escapeHtml(firma)}</td>
+        <td style="padding:4px 12px 4px 0;font-size:13px;color:#374151;white-space:nowrap">${count(f.claims, 'revendicare', 'revendicări')}</td>
+        <td style="padding:4px 0;font-size:13px;white-space:nowrap;color:${f.releases >= 2 ? '#b91c1c' : '#374151'}">${count(f.releases, 'renunțare', 'renunțări')}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const claimCards = claims
+    .map(
+      (c) => `<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
+        <div style="font-size:14px;color:#111827"><span style="color:#6b7280">${fmtHour(c.at)}</span> · <strong>${escapeHtml(c.numeFirma)}</strong></div>
+        <div style="font-size:13px;margin-top:2px"><a href="${adminLink(c.leadId)}" style="color:#2563eb">${escapeHtml(c.leadSummary)}</a></div>
+        <div style="font-size:12px;margin-top:2px;color:${c.approved ? '#065f46' : '#92400e'}">${c.approved ? 'date deblocate' : 'date neaprobate'}</div>
+      </div>`,
+    )
+    .join('');
+
+  const releaseCards = releases
+    .map(
+      (r) => `<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
+        <div style="font-size:14px;color:#111827"><span style="color:#6b7280">${fmtHour(r.at)}</span> · <strong>${escapeHtml(r.numeFirma)}</strong> <span style="color:#6b7280;font-size:12px">${fmtHeld(r.claimedAt, r.at)}</span></div>
+        <div style="font-size:13px;margin-top:2px"><a href="${adminLink(r.leadId)}" style="color:#2563eb">${escapeHtml(r.leadSummary)}</a></div>
+        <div style="font-size:13px;margin-top:4px;color:#374151;white-space:pre-wrap"><strong>Motiv:</strong> ${escapeHtml(r.motiv)}</div>
+        ${r.leadWithoutFirm ? '<div style="font-size:12px;margin-top:3px;color:#b91c1c;font-weight:600">cererea a rămas fără nicio firmă</div>' : ''}
+      </div>`,
+    )
+    .join('');
+
+  const section = (title: string, body: string) =>
+    body
+      ? `<div style="font-size:12px;color:#6b7280;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;margin:20px 0 4px">${title}</div>${body}`
+      : '';
+
+  const headline = `${plural(claims.length, 'revendicare', 'revendicări')}, ${plural(releases.length, 'renunțare', 'renunțări')}`;
   const html = `<!DOCTYPE html>
 <html>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;margin:0;padding:24px">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden">
-    <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#fef2f2">
-      <div style="font-size:12px;color:#b91c1c;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Renunțare la revendicare</div>
-      <h1 style="margin:6px 0 0;font-size:19px;color:#111827">${escapeHtml(data.numeFirma)}</h1>
+    <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#fffbeb">
+      <div style="font-size:12px;color:#92400e;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Rezumatul zilei · ultimele 24 de ore</div>
+      <h1 style="margin:6px 0 0;font-size:19px;color:#111827">${headline}</h1>
     </div>
-    <div style="padding:20px 24px">
-      <p style="font-size:14px;color:#374151;margin:0 0 12px">${escapeHtml(data.leadSummary)}</p>
-      <div style="padding:12px;background:#f9fafb;border-radius:8px;font-size:13px;color:#374151;white-space:pre-wrap"><strong>Motiv:</strong> ${escapeHtml(data.motiv)}</div>
-      <p style="font-size:12px;color:#6b7280;margin:12px 0 0">Firma: ${escapeHtml(data.email)} · Lead: ${escapeHtml(data.leadId)}</p>
+    <div style="padding:8px 24px 20px">
+      ${perFirm.size ? `<table style="border-collapse:collapse;margin-top:12px">${firmRows}</table>` : ''}
+      ${section('Renunțări', releaseCards)}
+      ${section('Revendicări', claimCards)}
     </div>
     <div style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">
-      Locul s-a eliberat pe /cereri. Verifică dacă clientul trebuie sunat sau realocat.
+      Revendicările care cer un apel îți vin și imediat, separat. Tot restul e aici, o dată pe zi.
     </div>
   </div>
 </body>
 </html>`;
 
-  const result = await sendEmail({
-    to,
-    subject: `Renunțare: ${data.numeFirma} · ${data.leadSummary}`,
-    html,
-  });
+  return { subject: `Rezumatul zilei: ${headline}`, html };
+}
 
+export async function sendClaimsDailyDigest(data: {
+  claims: ClaimsDigestClaim[];
+  releases: ClaimsDigestRelease[];
+}): Promise<{ ok: boolean; reason?: string }> {
+  const to = process.env.LISTING_NOTIFICATION_EMAIL || 'radu.cimpian94@gmail.com';
+  const { subject, html } = renderClaimsDailyDigest(data);
+  const result = await sendEmail({ to, subject, html });
   if (!result.ok) {
-    console.warn('[email] Release notification not sent:', result.reason);
+    console.warn('[email] Claims daily digest not sent:', result.reason);
   }
+  return result;
 }
 
 /**
@@ -679,13 +807,13 @@ export async function sendClaimApprovedEmail(data: {
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;margin:0;padding:24px">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#ecfdf5">
-      <div style="font-size:12px;color:#047857;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Revendicare confirmată</div>
+      <div style="font-size:12px;color:#047857;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">Revendicare înregistrată</div>
       <h1 style="margin:6px 0 0;font-size:19px;color:#111827">Datele clientului sunt disponibile</h1>
     </div>
     <div style="padding:24px">
       <p style="font-size:14px;color:#374151;margin:0 0 16px">
-        Revendicarea pentru <strong>${escapeHtml(data.leadSummary)}</strong> a fost confirmată.
-        Găsești datele de contact ale clientului în portal.
+        Ai revendicat cererea <strong>${escapeHtml(data.leadSummary)}</strong>.
+        Datele de contact ale clientului sunt deja în portal.
       </p>
       <div style="text-align:center">
         <a href="${PORTAL_BASE_URL}/portal" style="display:inline-block;padding:12px 24px;background:#f59e0b;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none">Deschide portalul</a>
@@ -759,8 +887,14 @@ export async function sendCountyLeadAlert(data: {
   reactivated?: boolean;
   /** Clientul a răspuns „Da, încă vreau oferte" la emailul „mai căutați oferte?" (7 oct 2026). */
   confirmedActive?: boolean;
-}): Promise<{ ok: boolean; reason?: string }> {
+  /**
+   * Cererea programată (16 dec 2026, lib/programate) intră acum în feed, cu o lună
+   * înainte de luna de montaj aleasă de client („martie 2027”).
+   */
+  programata?: { luna: string };
+}): Promise<{ ok: boolean; reason?: string; openToken?: string }> {
   if (await isUnsubscribed(data.to)) return { ok: false, reason: 'dezabonat' };
+  const openToken = newOpenToken();
   const rezidential = data.segment === 'rezidential';
   const reserved = Boolean(data.reservedUntil);
   const informez = Boolean(data.informez);
@@ -774,7 +908,7 @@ export async function sendCountyLeadAlert(data: {
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;margin:0;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#fffbeb">
-      <div style="font-size:12px;color:#92400e;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">${reserved ? 'Rezervată pentru tine' : data.unlocked ? 'Cerere deblocată' : data.reactivated ? 'Cerere reactivată' : data.confirmedActive ? 'Confirmată activă' : informez ? 'Se informează' : 'Cerere nouă'} · ${escapeHtml(data.judet)}</div>
+      <div style="font-size:12px;color:#92400e;font-weight:600;letter-spacing:0.05em;text-transform:uppercase">${reserved ? 'Rezervată pentru tine' : data.unlocked ? 'Cerere deblocată' : data.programata ? `Montaj din ${escapeHtml(data.programata.luna)}` : data.reactivated ? 'Cerere reactivată' : data.confirmedActive ? 'Confirmată activă' : informez ? 'Se informează' : 'Cerere nouă'} · ${escapeHtml(data.judet)}</div>
       <h1 style="margin:6px 0 0;font-size:19px;color:#111827">${escapeHtml(data.tipProiectLabel)}</h1>
       <div style="margin-top:8px">${segmentBadge(rezidential ? 'rezidential' : 'comercial')}</div>
     </div>
@@ -802,6 +936,8 @@ export async function sendCountyLeadAlert(data: {
             ? `Cererea e numai a ta până pe <strong>${escapeHtml(fmtDate(data.reservedUntil || ''))}</strong>: nu apare pe /cereri și n-o primește nicio altă firmă. După, intră în feed ca oricare alta.`
             : data.unlocked
               ? 'Cererea a fost rezervată unei firme abonate, iar rezervarea a expirat fără ca ea s-o preia. Acum e liberă, primul venit.'
+              : data.programata
+                ? `Clientul a ales montajul din ${escapeHtml(data.programata.luna)}. Acum e momentul ofertei: are o lună să aleagă firma. Se ia de pe /cereri, primul venit.`
               : informez
                 ? 'La întrebarea despre termen, clientul a ales „Deocamdată mă informez”. Poți urmări cererea din feed și primești primul vestea când spune că e gata de oferte.'
                 : data.reactivated
@@ -818,6 +954,7 @@ export async function sendCountyLeadAlert(data: {
       schimbi sau le oprești, ori direct: <a href="${unsubscribePageUrl(data.to)}" style="color:#6b7280">nu mai vreau emailuri cu cereri</a>.
     </div>
   </div>
+  ${openPixel(openToken)}
 </body>
 </html>`;
 
@@ -836,6 +973,8 @@ export async function sendCountyLeadAlert(data: {
     ? `Rezervată pentru tine în ${data.judet}`
     : data.unlocked
       ? `Cerere deblocată în ${data.judet}`
+      : data.programata
+        ? `Montaj din ${data.programata.luna}, cerere nouă în ${data.judet}`
       : data.reactivated
         ? `Cerere reactivată în ${data.judet}`
         : data.confirmedActive
@@ -854,7 +993,7 @@ export async function sendCountyLeadAlert(data: {
   if (!result.ok) {
     console.warn('[email] County alert not sent:', result.reason);
   }
-  return result;
+  return { ...result, openToken };
 }
 
 /** Un rând din emailul cu cereri deschise. Fără date de contact, ca la alerta pe județ. */
@@ -891,14 +1030,17 @@ export async function sendOpenLeadsDigest(data: {
   maxFirms: number;
   /** Noutățile platformei din săptămâna dinainte; doar în rezumatul de luni. */
   noutati?: Noutate[];
-}): Promise<{ ok: boolean; reason?: string }> {
+  /** Codul pixelului de deschidere; previzualizarea din /admin nu-l are. */
+  openToken?: string;
+}): Promise<{ ok: boolean; reason?: string; openToken?: string }> {
   if (await isUnsubscribed(data.to)) return { ok: false, reason: 'dezabonat' };
-  const { subject, html } = renderOpenLeadsDigest(data);
+  const openToken = newOpenToken();
+  const { subject, html } = renderOpenLeadsDigest({ ...data, openToken });
   const result = await sendEmail({ to: data.to, subject, html, headers: unsubscribeHeaders(data.to) });
   if (!result.ok) {
     console.warn('[email] Digest cereri deschise not sent:', result.reason);
   }
-  return result;
+  return { ...result, openToken };
 }
 
 /** Câte cereri intră în email; restul le vede pe /cereri. 40 de rânduri nu le citește nimeni. */
@@ -1005,6 +1147,7 @@ export function renderOpenLeadsDigest(data: Parameters<typeof sendOpenLeadsDiges
       ${footer}
     </div>
   </div>
+  ${data.openToken ? openPixel(data.openToken) : ''}
 </body>
 </html>`;
 
@@ -1026,6 +1169,8 @@ export async function sendNewPortalAccountNotification(data: {
   email: string;
   /** Pe unde a intrat: linkul din email sau codul de 6 cifre. */
   method: 'link' | 'cod';
+  /** Telefonul dat la logare. */
+  telefon?: string;
   /** Numele firmei din director, dacă adresa se potrivește cu una listată. */
   firmName?: string;
   firmSlug?: string;
@@ -1063,6 +1208,7 @@ export async function sendNewPortalAccountNotification(data: {
     <div style="padding:20px 24px">
       <table style="border-collapse:collapse;width:100%">
         ${row('Email', `<a href="mailto:${escapeHtml(data.email)}" style="color:#2563eb">${escapeHtml(data.email)}</a>`)}
+        ${data.telefon ? row('Telefon', `<a href="tel:${escapeHtml(data.telefon)}" style="color:#2563eb">${escapeHtml(data.telefon)}</a>`) : ''}
         ${data.firmName ? row('Firmă', `${escapeHtml(data.firmName)}${data.judet ? ` · ${escapeHtml(data.judet)}` : ''}${data.firmSlug ? ` · <a href="${PORTAL_BASE_URL}/firme/${escapeHtml(data.firmSlug)}" style="color:#2563eb">profil</a>` : ''}`) : row('Firmă', '<span style="color:#6b7280">adresa nu se potrivește cu nicio firmă din director</span>')}
         ${row('A intrat cu', data.method === 'link' ? 'linkul din email' : 'codul de 6 cifre')}
         ${row('Coduri cerute', String(data.requests))}

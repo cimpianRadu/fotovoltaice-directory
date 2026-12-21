@@ -1,5 +1,5 @@
-// Health check pentru cele 3 calculatoare publice: widgetul de baterie (home),
-// widgetul rapid de sistem (home) și calculatorul complet (/calculator-panouri-fotovoltaice).
+// Health check pentru cele 3 calculatoare publice: widgetul de baterie
+// (/calculator-casa-verde-baterii), widgetul rapid de sistem (/firme) și calculatorul complet (/calculator-panouri-fotovoltaice).
 // Rulează paginile REALE în Chromium headless și verifică nu doar că se randează,
 // ci că CIFRELE sunt corecte:
 //  - bateria: dimensionarea pe consum + punctajul și finanțarea AFM, comparate cu
@@ -22,14 +22,15 @@ const TARGET = (process.env.TARGET_URL || 'https://instalatori-fotovoltaice.ro')
 // ---------- Oglinda formulelor din lib/battery-sizing.ts ----------
 // Ținute sincron manual, intenționat: dacă programul AFM se schimbă în cod dar nu
 // aici (sau invers), testul pică și forțează alinierea.
-// Forma consolidată a proiectului de ghid (MMAP, 09.09.2026).
+// Ordinul nr. 1.904/2026, cu punctajul din Ordinul nr. 2.314/2026 (art. 19 alin. 4).
 const PROGRAM = {
   minKwh: 10,
   costStandardPerKwh: 1500,
   maxShare: 0.75,
   maxGrant: 15000,
   minOwnShare: 0.25,
-  maxPoints: { contribution: 50, capacity: 50 },
+  maxPoints: { contribution: 35, capacity: 40, noPriorFunding: 25 },
+  minContributionPoints: 10,
 };
 const SIZING_TABLE = [
   { maxKwhPerMonth: 200, capacity: [5, 5] },
@@ -47,8 +48,13 @@ function grantFor(cap, cost) {
 }
 function scoreFor(cap, ownShare) {
   const ratio = ownShare >= 1 ? Infinity : ownShare / (1 - ownShare);
-  const contribution = Math.max(0, Math.min(PROGRAM.maxPoints.contribution, 30 * ratio));
-  return { total: contribution + Math.min(PROGRAM.maxPoints.capacity, cap * 2.5) };
+  const contribution = Math.max(
+    PROGRAM.minContributionPoints,
+    Math.min(PROGRAM.maxPoints.contribution, 37.5 * ratio - 2.5)
+  );
+  const capacity = Math.max(0, Math.min(PROGRAM.maxPoints.capacity, 4 * cap - 20));
+  // Bifa „am mai primit finanțare” pornește nebifată, deci cele 25 de puncte intră.
+  return { total: contribution + capacity + PROGRAM.maxPoints.noPriorFunding };
 }
 /** Ce afișează widgetul la pasul 3, pentru capacitate+cost auto (nemodificat de om). */
 function batteryExpectation(cap) {
@@ -110,11 +116,11 @@ async function newPage(ctx, path) {
   return page;
 }
 
-// ---------- Check 1: widgetul de baterie de pe home ----------
+// ---------- Check 1: widgetul de baterie (pagina proprie) ----------
 async function checkBattery(ctx) {
-  const r = { id: 'baterie', label: 'Calculator baterie (home)', pass: false, checks: {}, error: null };
+  const r = { id: 'baterie', label: 'Calculator baterie (/calculator-casa-verde-baterii)', pass: false, checks: {}, error: null };
   try {
-    const page = await newPage(ctx, '/');
+    const page = await newPage(ctx, '/calculator-casa-verde-baterii');
     await page.waitForSelector('#bw-consum', { state: 'attached', timeout: 20000 });
     await page.waitForTimeout(1200); // hidratare React
 
@@ -192,22 +198,17 @@ async function checkBattery(ctx) {
   return r;
 }
 
-// ---------- Check 2: widgetul rapid de sistem de pe home ----------
+// ---------- Check 2: widgetul rapid de sistem (pe /firme) ----------
 async function checkQuickEstimate(ctx) {
-  const r = { id: 'sistem-home', label: 'Calculator sistem rapid (home)', pass: false, checks: {}, error: null };
+  const r = { id: 'sistem-rapid', label: 'Calculator sistem rapid (/firme)', pass: false, checks: {}, error: null };
   try {
-    const page = await newPage(ctx, '/');
+    const page = await newPage(ctx, '/firme');
     await page.waitForSelector('#widget-factura', { state: 'attached', timeout: 20000 });
     await page.waitForTimeout(1200);
 
     const got = await page.evaluate(
       async ({ helpers }) => {
         const { sleep, parseNum, setNumberInput, byExactText, clickButton } = new Function(helpers + '; return { sleep, parseNum, setNumberInput, byExactText, clickButton };')();
-        // Tabul „Sistem fotovoltaic" (bateria e implicită) — testează și tabul.
-        const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('Sistem fotovoltaic'));
-        if (!tab) return { error: 'tabul „Sistem fotovoltaic" lipsește' };
-        tab.click();
-        await sleep(300);
 
         const read = () => {
           const metric = (label) => {

@@ -4,6 +4,7 @@
 // lib/utils re-exportă totul de aici, deci codul server poate importa oricare din ele.
 import specializationsData from '@/data/specializations.json';
 import countiesData from '@/data/counties.json';
+import firmePlatforma from '@/data/firme-platforma.json';
 import { hasActiveAnreCert } from '@/lib/anre-certs';
 
 // Model simplificat (iunie 2026): listare Free + Slot Popup (carousel, infra separată
@@ -83,6 +84,8 @@ export interface Company {
   createdAt: string;
   updatedAt: string;
   anreMatch: { societate: string; judet: string } | null;
+  // Pagina firmei cu documentele publice (atestat ANRE, certificate). Doar la cererea firmei.
+  documentsUrl?: string;
   // Market segment served. Defaults to 'comercial' when absent (legacy entries).
   segment?: Segment;
   // Recenzii de la clienți, publicate manual după acordul clientului. Absent pe
@@ -249,15 +252,23 @@ export function getPhaseLabel(slug: string): string {
 export const FINANCING_REZIDENTIAL = [
   { value: 'fonduri-proprii', label: 'Fonduri proprii' },
   { value: 'credit', label: 'Vreau finanțare sau credit' },
-  { value: 'casa-verde', label: 'Aștept Casa Verde (AFM)' },
-  { value: 'afm-baterii', label: 'Baterii prin AFM (am deja panouri)' },
+  // „Aștept Casa Verde (AFM)” (Casa Verde Fotovoltaice, panouri noi) scos pe
+  // 16 nov 2026, cerut de Radu: programul n-are sesiune anunțată, iar opțiunea
+  // doar trimitea oamenii să aștepte ceva ce nu vine. Cererile vechi își
+  // păstrează eticheta (LEGACY_FINANCING_LABELS mai jos).
+  // „Baterii prin AFM (am deja panouri)” scos pe 4 dec 2026, cerut de Radu:
+  // înscrierea la Casa Verde Baterii s-a închis pe 25 nov, după ea au mai venit
+  // 3 cereri și niciuna din 28 nov. Cine a depus deja așteaptă rezultatele; cine
+  // n-a depus nu mai are la ce să se înscrie. Revine ca „Am fost aprobat” când
+  // AFM publică listele.
   { value: 'nu-stiu', label: 'Nu știu încă, vreau să aflu' },
 ] as const;
 
 export const FINANCING_COMERCIAL = [
   { value: 'fonduri-proprii', label: 'Fonduri proprii' },
   { value: 'credit', label: 'Vreau finanțare sau credit' },
-  { value: 'electric-up', label: 'Electric Up' },
+  // „Electric Up” scos pe 4 dec 2026: nicio sesiune din mai 2024 și nicio
+  // cerere care să-l aleagă din 1 sept.
   { value: 'alt-program', label: 'Alt program (Fond Modernizare, SME Eco-Tech, AFIR)' },
   { value: 'nu-stiu', label: 'Nu știu încă, vreau să aflu' },
 ] as const;
@@ -304,9 +315,17 @@ export function getBudgetLabel(slug: string): string {
 
 // Ca la ROOF_*: valorile comune celor două liste au aceeași etichetă, altfel
 // afișajul ar depinde de ordinea de construire a mapei.
-const FINANCING_LABELS: Record<string, string> = Object.fromEntries(
-  [...FINANCING_REZIDENTIAL, ...FINANCING_COMERCIAL].map((o) => [o.value, o.label]),
-);
+// Valori care nu mai sunt în formular, dar există pe cereri vechi.
+const LEGACY_FINANCING_LABELS: Record<string, string> = {
+  'casa-verde': 'Aștept Casa Verde (AFM)',
+  'afm-baterii': 'Baterii prin AFM (am deja panouri)',
+  'electric-up': 'Electric Up',
+};
+
+const FINANCING_LABELS: Record<string, string> = {
+  ...LEGACY_FINANCING_LABELS,
+  ...Object.fromEntries([...FINANCING_REZIDENTIAL, ...FINANCING_COMERCIAL].map((o) => [o.value, o.label])),
+};
 
 // Etichete scurte pentru chip-uri (card /cereri, card CRM).
 const FINANCING_SHORT: Record<string, string> = {
@@ -351,7 +370,7 @@ export const STORAGE_OPTIONS = [
 ] as const;
 
 export const WALLBOX_OPTIONS = [
-  { value: 'da', label: 'Da' },
+  { value: 'da', label: 'Da, vreau și stație' },
   { value: 'nu', label: 'Nu' },
   { value: 'nu-stiu', label: 'Nu m-am hotărât' },
 ] as const;
@@ -525,6 +544,106 @@ export function getProgramName(finantare: string): string {
   }
 }
 
+// „Cât depinde proiectul de finanțare?” (16 nov 2026, varianta A aleasă de
+// Radu). Întrebată doar la finanțările prin program, unde firmele ocoleau
+// cererile: 0,26 preluări pe cerere față de 1,39 la banii proprii (13 nov).
+// „Îl fac oricum” înseamnă un client care cumpără și fără sesiune, deci o
+// cerere bună de sunat acum; pe card devine „Face și fără finanțare”.
+export const PROGRAM_FINANCING: readonly string[] = ['casa-verde', 'afm-baterii', 'electric-up', 'alt-program'];
+
+export function isProgramFinancing(finantare: string): boolean {
+  return PROGRAM_FINANCING.includes((finantare || '').trim());
+}
+
+export const DEPENDENTA_OPTIONS = [
+  { value: 'oricum', label: 'Îl fac oricum, finanțarea ar fi un bonus' },
+  { value: 'doar-cu', label: 'Îl fac doar dacă primesc finanțarea' },
+  { value: 'nehotarat', label: 'Încă nu m-am hotărât' },
+] as const;
+
+const DEPENDENTA_VALUES: readonly string[] = DEPENDENTA_OPTIONS.map((o) => o.value);
+
+/** Valoarea curată sau gol: doar cele trei sluguri, și doar la finanțare prin program. */
+export function cleanDependenta(value: string | undefined, finantare: string | undefined): string {
+  const v = (value || '').trim();
+  return isProgramFinancing(finantare || '') && DEPENDENTA_VALUES.includes(v) ? v : '';
+}
+
+/** Întrebarea din formular, cu numele programului ales. */
+export function dependentaQuestion(finantare: string): string {
+  const program =
+    finantare === 'afm-baterii' || finantare === 'casa-verde'
+      ? 'AFM'
+      : finantare === 'electric-up'
+        ? 'Electric Up'
+        : 'programului';
+  return `Cât depinde proiectul de finanțarea ${program}?`;
+}
+
+/** Pe cardul firmei: doar răspunsurile care spun ceva; „nehotărât” nu are etichetă. */
+export function getDependentaLabel(slug: string): string {
+  if (slug === 'oricum') return 'Face și fără finanțare';
+  if (slug === 'doar-cu') return 'Doar cu finanțare';
+  return '';
+}
+
+/**
+ * Invertorul pe care îl are deja clientul, la „doar baterie” și extindere
+ * (19 nov 2026, cerut de Greenseiro). Schimbă mult costul: pe un invertor care
+ * nu e hibrid bateria cere un invertor nou sau unul de baterie (AC-coupled), iar
+ * la Casa Verde Baterii invertorul hibrid nu e cheltuială eligibilă.
+ * Coloanele BE (tipul: hibrid / nu-hibrid / nu-stiu / fara), BF (marca și modelul) și BG (cine l-a spus: formular / watt).
+ */
+export const INVERTOR_OPTIONS = [
+  { value: 'hibrid', label: 'Hibrid (are intrare pentru baterie)' },
+  { value: 'nu-hibrid', label: 'Nu e hibrid (doar pentru panouri)' },
+  { value: 'nu-stiu', label: 'Nu știu' },
+  // Cine vrea o baterie fără panouri (backup la pană de curent) nu trebuie
+  // blocat de întrebare (Radu, 19 nov 2026).
+  { value: 'fara', label: 'Nu am invertor' },
+] as const;
+
+const INVERTOR_VALUES: readonly string[] = INVERTOR_OPTIONS.map((o) => o.value);
+
+/**
+ * Unde întrebăm de invertorul existent: la „doar baterie” și extindere, și la
+ * orice cerere cu finanțare „Baterii prin AFM” (Radu, 19 nov 2026): Casa Verde
+ * Baterii e pentru prosumatori, deci omul are de regulă deja un sistem, chiar
+ * dacă a ales „sistem nou” la lucrare.
+ */
+export function cereInvertor(tipLucrare: string | undefined, finantare: string | undefined): boolean {
+  return isRetrofit((tipLucrare || '').trim()) || (finantare || '').trim() === 'afm-baterii';
+}
+
+/** Tipul curat sau gol: doar slugurile din listă, și doar unde întrebăm (cereInvertor). */
+export function cleanInvertorTip(value: string | undefined, tipLucrare: string | undefined, finantare?: string): string {
+  const v = (value || '').trim();
+  return cereInvertor(tipLucrare, finantare) && INVERTOR_VALUES.includes(v) ? v : '';
+}
+
+/** Marca și modelul, text liber scurt, pe un rând. */
+export function cleanInvertorModel(value: string | undefined, tipLucrare: string | undefined, finantare?: string): string {
+  if (!cereInvertor(tipLucrare, finantare)) return '';
+  return (value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+/** Pe cardul firmei: „Hibrid”, „Nu e hibrid”, „Tip necunoscut”. */
+export function getInvertorShort(slug: string): string {
+  if (slug === 'hibrid') return 'Hibrid';
+  if (slug === 'nu-hibrid') return 'Nu e hibrid';
+  if (slug === 'nu-stiu') return 'Tip necunoscut';
+  if (slug === 'fara') return 'Nu are';
+  return '';
+}
+
+/** „Hibrid · Huawei SUN2000-6KTL”, sau doar una din ele; gol când nu știm nimic. */
+export function getInvertorLabel(tip: string, model: string): string {
+  const t = getInvertorShort(tip);
+  const m = (model || '').trim();
+  if (m && tip === 'nu-stiu') return m;
+  return [t, m].filter(Boolean).join(' · ');
+}
+
 /** Răspunsurile posibile ale clientului la check-in-ul de 30 de zile. */
 export const CLIENT_RESPONSES = ['gata', 'astept', 'renunt'] as const;
 export type ClientResponse = (typeof CLIENT_RESPONSES)[number];
@@ -533,6 +652,8 @@ export type ClientResponse = (typeof CLIENT_RESPONSES)[number];
 // proiect, e singura variabilă din formular care atinge direct problema
 // măsurată: din cei 7 clienți întrebați dacă i-a sunat vreo firmă, 5 au spus nu.
 // Un om sunat când poate răspunde e un om care răspunde.
+// Scos din formular pe 4 dec 2026 (cerut de Radu, pasul de contact cere doar ce
+// folosește firma). Lista rămâne pentru etichetele cererilor vechi.
 export const CALL_WINDOW_OPTIONS = [
   { value: 'dimineata', label: 'Dimineața (9-12)' },
   { value: 'dupa-amiaza', label: 'După-amiaza (12-17)' },
@@ -701,6 +822,7 @@ export function getTagLabel(tag: string): string {
     'casa-verde': 'Dosare Casa Verde',
     proiectare: 'Proiectare',
     'partener-huawei': 'Partener Huawei',
+    'partener-goodwe': 'Partener oficial GoodWe',
     'electric-up': 'Dosare Electric Up',
     'instalatii-electrice': 'Instalații electrice',
     'curenti-slabi': 'Curenți slabi',
@@ -764,6 +886,16 @@ export function filterCompanies(
   });
 }
 
+const PE_PLATFORMA = new Set<string>(firmePlatforma.slugs);
+
+/**
+ * Firma are cont activ în /portal și primește cereri prin platformă. Lista o
+ * scrie `scripts/generate-firme-platforma.mjs` (din Sheets), la cerere.
+ */
+export function isPePlatforma(slug: string): boolean {
+  return PE_PLATFORMA.has(slug);
+}
+
 export function sortCompanies(
   companies: Company[],
   sortBy: string
@@ -785,8 +917,12 @@ export function sortCompanies(
         (b.createdAt || '').localeCompare(a.createdAt || '')
       );
     default:
-      // Relevance: featured first, then by projects
+      // Relevanța: întâi firmele cu cont în portal, cu care lucrăm (19 nov 2026,
+      // cerut de Radu), apoi featured, verificate, după proiecte.
       return sorted.sort((a, b) => {
+        const pa = isPePlatforma(a.slug);
+        const pb = isPePlatforma(b.slug);
+        if (pa !== pb) return pa ? -1 : 1;
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
         if (a.verified !== b.verified) return a.verified ? -1 : 1;
         return b.capacity.projectsCompleted - a.capacity.projectsCompleted;
@@ -827,6 +963,34 @@ export const MAJOR_CITIES = [
   'București', 'Cluj-Napoca', 'Timișoara', 'Iași', 'Brașov', 'Craiova', 'Sibiu', 'Oradea',
 ] as const;
 
+/**
+ * Reședințele de județ care au pagină de oraș (16 dec 2026). ChatGPT citează la „firme de panouri
+ * în Pitești” pagina al cărei titlu sună ca întrebarea; aveam doar cele 8 orașe mari și pierdeam
+ * în rest. Ilfov n-are reședință cu căutări proprii, deci lipsește.
+ */
+export const CITY_PAGES: Record<string, string> = {
+  'Alba Iulia': 'Alba', Arad: 'Arad', Pitești: 'Argeș', Bacău: 'Bacău', Oradea: 'Bihor',
+  Bistrița: 'Bistrița-Năsăud', Botoșani: 'Botoșani', Brăila: 'Brăila', Brașov: 'Brașov',
+  București: 'București', Buzău: 'Buzău', Călărași: 'Călărași', Reșița: 'Caraș-Severin',
+  'Cluj-Napoca': 'Cluj', Constanța: 'Constanța', 'Sfântu Gheorghe': 'Covasna', Târgoviște: 'Dâmbovița',
+  Craiova: 'Dolj', Galați: 'Galați', Giurgiu: 'Giurgiu', 'Târgu Jiu': 'Gorj', 'Miercurea Ciuc': 'Harghita',
+  Deva: 'Hunedoara', Slobozia: 'Ialomița', Iași: 'Iași', 'Baia Mare': 'Maramureș',
+  'Drobeta-Turnu Severin': 'Mehedinți', 'Târgu Mureș': 'Mureș', 'Piatra Neamț': 'Neamț', Slatina: 'Olt',
+  Ploiești: 'Prahova', Zalău: 'Sălaj', 'Satu Mare': 'Satu Mare', Sibiu: 'Sibiu', Suceava: 'Suceava',
+  Alexandria: 'Teleorman', Timișoara: 'Timiș', Tulcea: 'Tulcea', Vaslui: 'Vaslui',
+  'Râmnicu Vâlcea': 'Vâlcea', Focșani: 'Vrancea',
+};
+
+/** Orașul cu pagină după slug („piatra-neamt” → „Piatra Neamț”). */
+export function getCityPageBySlug(slug: string): string | undefined {
+  return Object.keys(CITY_PAGES).find((c) => slugifyCity(c) === slug);
+}
+
+/** Reședința de județ cu pagină, dacă există („Argeș” → „Pitești”). */
+export function getCountySeat(county: string): string | undefined {
+  return Object.keys(CITY_PAGES).find((c) => CITY_PAGES[c] === county);
+}
+
 /** Taie un meta description la limita de afișare din SERP, pe graniță de cuvânt. */
 export function clampMeta(text: string, max = 155): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -838,4 +1002,4 @@ export function clampMeta(text: string, max = 155): string {
 export const SITE_NAME = 'Instalatori Fotovoltaice România';
 export const SITE_URL = 'https://instalatori-fotovoltaice.ro';
 export const SITE_DESCRIPTION =
-  'Platforma #1 pentru firme de instalare panouri fotovoltaice comerciale și industriale din România. Găsește instalatorul potrivit pentru proiectul tău.';
+  'Platforma prin care proprietarii de case și firmele primesc oferte de la instalatori de panouri fotovoltaice verificați din România.';

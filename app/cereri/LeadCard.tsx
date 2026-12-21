@@ -4,13 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import Input from '@/components/ui/Input';
 import PhoneInput, { phoneInputOk } from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
+import RezumatFirma from '@/components/asistent/RezumatFirma';
 import { trackEvent } from '@/lib/analytics';
 import { PORTAL_EMAIL_KEY } from '@/lib/portal-email-handoff';
 import { MAX_ACTIVE_CLAIMS_PER_FIRM } from '@/lib/sheets-shared';
 import { getAttribution } from '@/lib/attribution';
 import { trackLeadClick } from '@/lib/lead-clicks-client';
 import { FIRM_SOURCE_OPTIONS, isDoarMontaj } from '@/lib/utils-shared';
+import { bifaFormular } from '@/lib/acorduri-shared';
 import type { FinancingTone } from '@/lib/utils-shared';
+import type { CvbEstimate } from '@/lib/cvb-score';
+import { CvbScoreLine } from '@/components/cvb/CvbScore';
+import MesajClient from './MesajClient';
+import { dataIntrareLabel, lunaLabel } from '@/lib/programare-shared';
 
 export interface LeadCardData {
   id: string;
@@ -34,6 +40,8 @@ export interface LeadCardData {
   bateriaLabel: string;
   /** Capacitatea bateriei vine din tabelul nostru, nu de la client. Ca `putereEstimata`. */
   bateriaEstimata: boolean;
+  /** Punctajul orientativ Casa Verde Baterii; null fără AFM sau fără capacitate declarată. */
+  cvb: CvbEstimate | null;
   tipLucrare: string;
   tipLucrareLabel: string;
   suprafata: string;
@@ -41,8 +49,17 @@ export interface LeadCardData {
   postedLabel: string;
   ageDays: number;
   mesaj: string;
+  /** Mesajul întreg, curățat; gol când `mesaj` nu e trunchiat. */
+  mesajComplet?: string;
   acoperisLabel: string;
   fazareLabel: string;
+  /**
+   * Invertorul pe care îl are deja, la „doar baterie” și extindere (19 nov
+   * 2026): „Hibrid · Huawei SUN2000-6KTL”. Gol pe celelalte lucrări.
+   */
+  invertorLabel?: string;
+  /** Invertorul l-a confirmat clientul în conversația cu Watt AI, nu doar în formular. */
+  invertorWatt?: boolean;
   bransamentLabel: string;
   consumLunar: string;
   /** Slugul din FINANCING_*; filtrul „Finanțare" din feed. */
@@ -70,6 +87,17 @@ export interface LeadCardData {
    * noastre („așteaptă Casa Verde Baterii"), gol dacă n-a răspuns.
    */
   seInformeaza: boolean;
+  /** Stă în lista „Programate” (16 dec 2026, lib/programare-shared): montajul e peste câteva luni. */
+  programata: boolean;
+  /** „AAAA-LL” la cererile programate, și după ce au intrat în feed. Gol altfel. */
+  lunaMontaj: string;
+  /**
+   * Bani proprii sau credit și montajul în cel mult 3 luni, după răspunsurile
+   * clientului (lib/lead-readiness, 16 nov 2026). Doar pentru filtrul rapid:
+   * eticheta de pe card a scos-o Radu pe 16 nov (lângă „Caută finanțare” se
+   * citea ca o contradicție).
+   */
+  gataDeOferta: boolean;
   informezMotiv: string;
   /** Se informa și a apăsat „sunt gata": cererea e datată de la reactivare. */
   reactivata: boolean;
@@ -166,6 +194,44 @@ const TIMELINE_STYLE: Record<string, { text: string; icon: React.ReactNode }> = 
     ),
   },
 };
+
+// Invertorul existent (19 nov 2026, cerut de Greenseiro): pe un rând propriu,
+// lângă finanțare și termen, fiindcă schimbă cel mai mult prețul unei baterii.
+// Iconița e cutia invertorului cu sinusoida; venit din Watt AI, primește și
+// fulgerul asistentului, ca firma să știe că omul l-a confirmat în conversație.
+function InvertorLine({ label, watt }: { label: string; watt: boolean }) {
+  return (
+    <p className="mt-1.5 flex items-start gap-1.5 text-xs text-gray-700">
+      <svg
+        className="mt-px h-3.5 w-3.5 shrink-0 text-gray-500"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+        <path d="M7 12c1.2-3 2.8-3 4 0s2.8 3 4 0 1.5-1.5 2-1" />
+      </svg>
+      <span className="min-w-0">
+        Invertor: <span className="font-semibold text-gray-900">{label}</span>
+        {watt && (
+          <span
+            className="ml-1.5 inline-flex translate-y-[-1px] items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px align-middle text-[10px] font-medium text-amber-900"
+            title="Clientul l-a confirmat în conversația cu Watt AI, asistentul nostru, după ce a trimis cererea."
+          >
+            <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" aria-hidden fill="currentColor">
+              <path d="M13.5 2 4.8 13.4c-.3.4 0 .9.5.9H11l-1.3 7.2c-.1.6.6.9 1 .4l8.7-11.4c.3-.4 0-.9-.5-.9H13l1.4-7.2c.1-.6-.6-.9-.9-.4Z" />
+            </svg>
+            Watt AI
+          </span>
+        )}
+      </span>
+    </p>
+  );
+}
 
 function TimelineLine({ slug, label }: { slug: string; label: string }) {
   const style = TIMELINE_STYLE[slug] ?? TIMELINE_STYLE['peste-3-luni'];
@@ -310,6 +376,16 @@ function PhotoTeaser({
 // Cheia franceză: manoperă. Nu un panou și nu o casă, ca să nu se confunde cu
 // „i" în cerc: iconița de informație pe care o știe toată lumea. Ochiul de
 // dinainte sugera supraveghere, nu „clientul se documentează".
+// Calendar: cererea programată (16 dec 2026), cu luna montajului.
+const ICON_PROGRAMATA = (
+  <BadgeIcon>
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 10h17" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </BadgeIcon>
+);
+
 const ICON_INFORMEAZA = (
   <BadgeIcon>
     <circle cx="12" cy="12" r="9" />
@@ -571,7 +647,7 @@ function ActionsInfo({ maxClaims }: { maxClaims: number }) {
           <p>
             <strong className="text-gray-900">Urmărește cererea</strong> — primești un singur
             email, în momentul în care clientul spune că e gata de oferte, înaintea alertelor pe
-            județ. Nu ocupă loc, nu te sunăm și nu primești datele clientului.
+            județ. Nu ocupă loc și nu primești datele clientului.
           </p>
           <p className="mt-2">
             <strong className="text-gray-900">Vreau să contactez persoana</strong> — revendici
@@ -624,6 +700,8 @@ export default function LeadCard({
   // 59% dintre firme între deschidere și trimitere (Umami, 30 zile la 7 sept),
   // un câmp în plus trebuie să coste un singur tap sau nimic.
   const [cumAflat, setCumAflat] = useState('');
+  // Numele scris în formular apare în bifa acordurilor („în numele firmei X”).
+  const [firmaScrisa, setFirmaScrisa] = useState('');
   // Emailul cu care a plecat revendicarea/urmărirea: cu el se precompletează
   // linkul spre /portal/login pe ecranul de confirmare, ca firma să nu-l mai
   // tasteze o dată (și să nu greșească alt email decât cel din revendicare).
@@ -632,10 +710,9 @@ export default function LeadCard({
   // drumul spre portal, nu spre login. Adevărul îl știe doar serverul, nu
   // sesiunea din pagină: o firmă cu cont poate revendica delogată, din feed.
   const [hasAccount, setHasAccount] = useState(false);
-  // Apelul de confirmare e o singură dată, la prima revendicare a firmei (18
-  // sept 2026). Firma care a mai trecut o dată prin el primește datele pe loc,
-  // deci ecranul de confirmare nu mai promite nici apel, nici așteptare. Vine
-  // de la server (`unlocked`), singurul care știe istoricul firmei.
+  // Din 16 dec 2026 serverul deblochează datele la orice revendicare (fără
+  // apel de confirmare), deci `unlocked` vine mereu true. Ramura cealaltă
+  // rămâne doar pentru un răspuns vechi din cache.
   const [unlocked, setUnlocked] = useState(false);
 
   const full = claims >= maxClaims;
@@ -915,6 +992,7 @@ export default function LeadCard({
             coloană de grilă: se rup pe rânduri întregi, nu pe cuvinte. */}
         <div className="flex flex-wrap items-center gap-1.5">
           <SegmentBadge segment={lead.segment} />
+
           {/* Pozele în sine nu sunt publice — badge-ul semnalează doar că firma
               care revendică le primește, ceea ce face cererea mai valoroasă. */}
           {lead.arePoze && (
@@ -948,6 +1026,16 @@ export default function LeadCard({
           {/* Albastru de informație: griul se citea ca „card dezactivat", deși
               cererea e la fel de reală ca celelalte. Albastrul e liber (verdele
               e la segment, amberul la verificare, portocaliul la reactivare). */}
+          {/* Cererea programată: în „Programate” până cu o lună înainte de montaj. */}
+          {lead.programata && lead.lunaMontaj && (
+            <Badge
+              icon={ICON_PROGRAMATA}
+              tone="bg-sky-100 text-sky-800"
+              title={`Clientul vrea montajul din ${lunaLabel(lead.lunaMontaj)}. Cererea intră în feed și la alerte pe ${dataIntrareLabel(lead.lunaMontaj)}; o puteți lua și de acum.`}
+            >
+              Montaj {lunaLabel(lead.lunaMontaj)}
+            </Badge>
+          )}
           {lead.seInformeaza && (
             <Badge
               icon={ICON_INFORMEAZA}
@@ -978,10 +1066,21 @@ export default function LeadCard({
             </Badge>
           )}
         </div>
-        <span className="shrink-0 text-xs text-gray-400">{lead.postedLabel}</span>
+        {/* Fără shrink-0: într-o coloană îngustă „confirmată acum 16 zile” ieșea din
+            card. Se rupe pe două rânduri, aliniat la dreapta, dar cifra rămâne lângă
+            unitatea ei („20 noi”, „16 zile”), nu pe rânduri diferite. */}
+        <span className="max-w-[45%] text-right text-xs text-gray-400">
+          {lead.postedLabel.replace(/(\d) /g, '$1\u00a0')}
+        </span>
       </div>
 
-      <h3 className="mt-3 font-semibold text-gray-900">{lead.tipLabel}</h3>
+      {/* Precalificarea Watt AI (pilot 12 nov 2026), pe marginea din dreapta a cardului:
+          doar pentru firmele logate și doar pe cererile cu sesiune. Conținutul
+          îl vede doar firma care a preluat cererea. */}
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <h3 className="min-w-0 font-semibold text-gray-900">{lead.tipLabel}</h3>
+        {me && <RezumatFirma leadId={lead.id} sursa="cereri" className="max-w-[65%]" />}
+      </div>
       <p className="mt-1 text-sm text-gray-600">{details.join(' · ')}</p>
       {estimates.length > 0 && (
         <p
@@ -999,7 +1098,11 @@ export default function LeadCard({
       {lead.finantareLabel && (
         <FinancingLine label={lead.finantareLabel} tone={lead.finantareTone} />
       )}
+      {/* Punctajul estimativ la Casa Verde Baterii (16 nov 2026), sub finanțare:
+          eticheta AFM, cifra și steluța explicată în rând, nu în tooltip. */}
+      {lead.cvb && <CvbScoreLine estimate={lead.cvb} className="mt-1.5" />}
       {lead.termenLabel && <TimelineLine slug={lead.termen} label={lead.termenLabel} />}
+      {lead.invertorLabel && <InvertorLine label={lead.invertorLabel} watt={Boolean(lead.invertorWatt)} />}
       {/* Ce a răspuns clientul, nu ce deducem noi din asta: dacă vrea sau nu o
           ofertă acum n-a spus nimeni, firma decide singură dacă sună. Fără
           motiv nu scriem rândul: badge-ul și rândul de termen spun deja tot. */}
@@ -1018,9 +1121,7 @@ export default function LeadCard({
           ))}
         </ul>
       )}
-      {lead.mesaj && (
-        <p className="mt-2 text-sm text-gray-500 italic leading-relaxed">„{lead.mesaj}”</p>
-      )}
+      {lead.mesaj && <MesajClient scurt={lead.mesaj} complet={lead.mesajComplet || ''} />}
       {lead.nrPoze > 0 && (
         <PhotoTeaser
           leadId={lead.id}
@@ -1213,7 +1314,7 @@ export default function LeadCard({
                   {watchStatus === 'submitting' ? 'Se salvează...' : 'Urmărește cererea'}
                 </Button>
                 <p className="text-[11px] text-gray-500 leading-relaxed">
-                  Urmărirea nu e revendicare: nu ocupă un loc din cele {maxClaims}, nu te sunăm și nu
+                  Urmărirea nu e revendicare: nu ocupă un loc din cele {maxClaims} și nu
                   primești datele clientului. Primești un singur email, când cererea devine activă.
                 </p>
               </form>
@@ -1263,10 +1364,8 @@ export default function LeadCard({
                     </>
                   ) : (
                     <>
-                      Revendicare înregistrată. E prima ta cerere de la noi, așa că te sunăm o
-                      dată pentru confirmare, apoi îți deblocăm datele clientului
-                      {lead.arePoze ? ' și pozele cererii' : ''}. De la a doua cerere le primești
-                      pe loc.
+                      Revendicare înregistrată. Datele clientului
+                      {lead.arePoze ? ' și pozele cererii' : ''} apar în portalul tău.
                     </>
                   )}
                 </div>
@@ -1284,7 +1383,13 @@ export default function LeadCard({
                   <AccountBox me={me!} verb="Revendici" onManual={() => setManual(true)} />
                 ) : (
                   <>
-                    <Input label="Nume firmă" name="numeFirma" required placeholder="SC Firma SRL" />
+                    <Input
+                      label="Nume firmă"
+                      name="numeFirma"
+                      required
+                      placeholder="SC Firma SRL"
+                      onChange={(e) => setFirmaScrisa(e.target.value)}
+                    />
                     <Input label="Persoană contact" name="numeContact" required placeholder="Ion Popescu" />
                     <PhoneInput label="Telefon" name="telefon" required placeholder="0740 123 456" />
                     <Input
@@ -1329,6 +1434,25 @@ export default function LeadCard({
                   </div>
                 </fieldset>
                 )}
+                {/* Acordurile (20 nov 2026): firma fără cont bifează aici ce
+                    bifează firma cu cont în modal. Serverul refuză fără ea. */}
+                {!fromAccount && (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      name="acorduri"
+                      value="da"
+                      required
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-amber-500"
+                    />
+                    <span className="text-xs leading-relaxed text-gray-700">
+                      {bifaFormular(firmaScrisa)}{' '}
+                      <a href="/termeni-conditii#comision" target="_blank" rel="noopener" className="underline hover:no-underline">
+                        Citește termenii
+                      </a>
+                    </span>
+                  </label>
+                )}
                 {error && <p className="text-xs text-red-600">{error}</p>}
                 <Button type="submit" variant="primary" disabled={status === 'submitting'} className="w-full">
                   {status === 'submitting' ? 'Se trimite...' : 'Trimite revendicarea'}
@@ -1336,8 +1460,8 @@ export default function LeadCard({
                 <p className="text-[11px] text-gray-500 leading-relaxed">
                   Revendicarea este rezervată firmelor de instalare fotovoltaice. Primești datele
                   complete ale clientului în{' '}
-                  <a href="/portal" className="underline hover:no-underline">Portalul Instalatorilor</a>;
-                  la prima revendicare te sunăm o dată pentru confirmare, apoi le primești pe loc.
+                  <a href="/portal" className="underline hover:no-underline">Portalul Instalatorilor</a>,
+                  imediat după revendicare.
                   Datele firmei tale sunt folosite doar pentru alocarea acestei cereri. Poți ține{' '}
                   {MAX_ACTIVE_CLAIMS_PER_FIRM} cereri nemișcate odată: locul se eliberează imediat
                   ce muți statusul cererii în portal.

@@ -18,20 +18,24 @@ import {
   getProjectTypeLabel,
   getRoofTypeLabel,
   getPhaseLabel,
+  getInvertorLabel,
   getConnectionShort,
   getFinancingShort,
+  getDependentaLabel,
   getFinancingTone,
   getYesNoLabel,
   getBudgetLabel,
   getScopLabel,
   getCallWindowLabel,
-  getTimelineLabel,
   getWorkTypeShort,
   isRetrofit,
   formatShortDate,
 } from '@/lib/utils-shared';
 import { mountingForRoof, parseConsumLunar, sizeKwp } from '@/lib/pv-estimate';
 import { PROGRAM, bracketFor } from '@/lib/battery-sizing';
+import { cvbEstimate } from '@/lib/cvb-score';
+import { hasReadyAnswers } from '@/lib/lead-readiness';
+import { termenCuLuna } from '@/lib/lead-alerts';
 import { type LeadCardData } from './LeadCard';
 import LeadFeed from './LeadFeed';
 import InstallerBanner from './InstallerBanner';
@@ -42,7 +46,7 @@ import SponsorBanner from '@/components/sponsor/SponsorBanner';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Cereri de Ofertă Active - Lead-uri pentru Instalatori Fotovoltaice',
+  title: 'Lead-uri pentru Instalatori Fotovoltaici: Cereri Active de la Clienți',
   description:
     'Cereri reale de instalare panouri fotovoltaice, primite prin formularul Cere Ofertă. Firmele de instalare pot revendica maxim 3 sloturi per cerere.',
   alternates: { canonical: '/cereri' },
@@ -93,9 +97,18 @@ export default async function CereriPage() {
     // la reactivare: pentru firmă e o cerere de azi, nu una de acum două luni.
     // La fel cererea confirmată de client pe email („încă vreau oferte", 21 sept
     // 2026): urcă în feed de la confirmare. Contează ultimul semn de viață.
-    const reactivata = Boolean(l.reactivataLa);
-    const freshSince = [l.id, l.reactivataLa, l.confirmataLa].filter(Boolean).sort().at(-1) || l.id;
-    const confirmata = Boolean(l.confirmataLa) && freshSince === l.confirmataLa;
+    // Și cererea programată, de la intrarea ei în feed (16 dec 2026): pentru firmă
+    // e o cerere nouă, cu montajul peste o lună.
+    const freshSince =
+      [l.id, l.reactivataLa, l.confirmataLa, l.programataInFeedLa].filter(Boolean).sort().at(-1) || l.id;
+    const dinProgramate = Boolean(l.programataInFeedLa) && freshSince === l.programataInFeedLa;
+    // „Reactivată” nu are sens pe o cerere programată (clientul a ales o lună) și
+    // nici după intrarea ei în feed, unde contează luna montajului.
+    const reactivata = Boolean(l.reactivataLa) && !l.programata && !dinProgramate;
+    // Pe cardul din „Programate” contează luna montajului, nu confirmarea de pe
+    // email: „confirmată acum 2 zile” lângă „Montaj februarie” se citea ciudat
+    // (Radu, 16 dec 2026). Acolo cardul spune doar când a venit cererea.
+    const confirmata = !l.programata && Boolean(l.confirmataLa) && freshSince === l.confirmataLa;
     const ageDays = calendarAgeDays(freshSince);
     // 57% dintre cererile de după 18 aug 2026 vin fără putere: omul bifează „nu
     // știu, aștept recomandarea instalatorului", ceea ce e un răspuns corect,
@@ -148,20 +161,34 @@ export default async function CereriPage() {
       tipLucrareLabel: l.tipLucrare ? getWorkTypeShort(l.tipLucrare) : '',
       suprafata: l.suprafata,
       segment: l.segment,
-      postedLabel: confirmata
+      postedLabel: l.programata
+        ? `trimisă pe ${formatShortDate(l.id).replace(` ${new Date().getFullYear()}`, '')}`
+        : confirmata
         ? `confirmată ${cerereAgeLabel(ageDays)}`
         : reactivata
           ? `reactivată ${cerereAgeLabel(ageDays)}`
           : cerereAgeLabel(ageDays),
       ageDays,
+      // Punctajul estimativ Casa Verde Baterii, doar când clientul a spus ce
+      // capacitate vrea (lib/cvb-score).
+      cvb: cvbEstimate(l),
       seInformeaza: l.seInformeaza,
+      // Programata intrată în feed are montajul peste o lună: se judecă ca „în 1-3 luni”.
+      gataDeOferta: hasReadyAnswers({ ...l, termen: dinProgramate ? '1-3-luni' : l.termen }) && !l.seInformeaza,
+      programata: l.programata,
+      lunaMontaj: l.programata || dinProgramate ? l.lunaMontaj : '',
       informezMotiv: l.seInformeaza ? informezMotiv({ blocaj: l.blocaj, finantare: l.finantare }) : '',
       reactivata,
       confirmata,
       confirmataLabel: confirmata ? formatShortDate(l.confirmataLa) : '',
       mesaj: l.mesaj,
+      mesajComplet: l.mesajComplet,
       acoperisLabel: l.tipAcoperis ? getRoofTypeLabel(l.tipAcoperis) : '',
       fazareLabel: l.fazare ? getPhaseLabel(l.fazare) : '',
+      // Invertorul existent (19 nov 2026), la retrofit și la „Baterii prin AFM”:
+      // din formular sau confirmat cu Watt AI. Coloanele se scriu doar acolo.
+      invertorLabel: getInvertorLabel(l.invertorTip, l.invertorModel),
+      invertorWatt: l.invertorSursa === 'watt',
       bransamentLabel: l.bransament ? getConnectionShort(l.bransament) : '',
       // Firma gândește în kWh, clientul în factură: pe rezidențial arătăm și
       // cealaltă unitate. Pe comercial nu, tariful-ipoteză e cel casnic.
@@ -171,12 +198,16 @@ export default async function CereriPage() {
           ? `${consum.label} (${consum.echivalent})`
           : consum.label,
       finantare: l.finantare || '',
-      finantareLabel: l.finantare ? getFinancingShort(l.finantare) : '',
+      // „Baterii prin AFM · Face și fără finanțare” (16 nov 2026): răspunsul la
+      // „Cât depinde proiectul de finanțare?”, lângă program.
+      finantareLabel: l.finantare
+        ? [getFinancingShort(l.finantare), getDependentaLabel(l.dependentaFinantare)].filter(Boolean).join(' · ')
+        : '',
       finantareTone: getFinancingTone(l.finantare),
       stocareLabel: l.stocare ? getYesNoLabel(l.stocare) : '',
       wallboxLabel: l.wallbox ? getYesNoLabel(l.wallbox) : '',
       termen: l.termen || '',
-      termenLabel: l.termen ? getTimelineLabel(l.termen) : '',
+      termenLabel: termenCuLuna(l),
       intervalApelLabel: l.intervalApel ? getCallWindowLabel(l.intervalApel) : '',
       bugetLabel: getBudgetLabel(l.buget),
       // Fără textul de la „Altceva”: pe feedul public rămâne doar eticheta.
@@ -196,12 +227,17 @@ export default async function CereriPage() {
         ])}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
+      {/* Partenerii stau pe computer într-o coloană lipită în dreapta, ca pe ghiduri
+          (Radu, 15 dec 2026): rămân pe ecran cât firma derulează cererile. Pe telefon
+          și tabletă nu e loc de coloană, deci apar între cereri. Exemplarul ascuns nu
+          numără impresii: un element cu `display: none` nu intersectează ecranul. */}
+      <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className="min-w-0">
         <Breadcrumbs items={[{ label: 'Cereri Clienți' }]} />
 
         <div className="mt-6 mb-6 sm:mb-8 max-w-3xl">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Cereri de Ofertă Active
+            Cereri active de la clienți
           </h1>
           {/* Scurt intenționat: pașii, plafonul de firme și condiția de acces
               sunt în caseta de mai jos, iar pe telefon intro-ul e singurul text
@@ -213,16 +249,17 @@ export default async function CereriPage() {
             </Link>
             . Revendici una și primești contactul clientului în portal.
           </p>
+          {/* Google trimite aici și clienți care caută „cerere ofertă panouri
+              fotovoltaice” (16 dec 2026): un rând care îi duce la formular. */}
+          <p className="text-sm text-gray-500 mt-2">
+            Căutați un instalator?{' '}
+            <Link href="/cere-oferta?sursa=cereri" className="text-primary-dark font-medium underline hover:no-underline">
+              Cerere ofertă panouri fotovoltaice, gratuit
+            </Link>
+          </p>
         </div>
 
         <InstallerBanner />
-
-        {/* Singura pagină cu audiență de instalatori, deci partenerii apar aici
-            cu mesajul lor B2B. Sus, imediat după explicație: jos, sub feed, nu
-            ajungea nimeni la el. */}
-        <div className="mb-6 sm:mb-8">
-          <SponsorBanner position="cereri" title="Parteneri pentru instalatori" />
-        </div>
 
         {cards.length === 0 ? (
           <div className="bg-surface rounded-xl border border-border p-10 text-center">
@@ -243,9 +280,19 @@ export default async function CereriPage() {
             cards={cards}
             claimCounts={claimCounts}
             watchCounts={watchCounts}
+            // Singura pagină cu audiență de instalatori, deci partenerii apar aici
+            // cu mesajul lor B2B: între cereri pe telefon, în coloana din dreapta pe computer.
+            sponsor={<SponsorBanner position="cereri" title="Parteneri pentru instalatori" />}
+            sidebar
           />
         )}
 
+      </div>
+        {/* `max-h`: cardul cu poze și pachete poate trece de înălțimea unui laptop, iar
+            fără limită butoanele de jos n-ar apărea niciodată pe un element lipit. */}
+        <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none]">
+          <SponsorBanner position="cereri" title="Parteneri pentru instalatori" />
+        </aside>
       </div>
     </>
   );

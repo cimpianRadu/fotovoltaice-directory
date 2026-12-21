@@ -38,6 +38,30 @@ export interface OfferFile {
 }
 
 export function fileSizeLabel(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace('.0', '').replace('.', ',')} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+/**
+ * Valoarea scrisă de firmă, în lei. Pe românește „31.500” înseamnă treizeci și una
+ * de mii: citit cu Number(), clientul vedea „32 lei” (prins la test, 21 dec 2026).
+ * Null dacă nu e o sumă de ofertă, ca să întrebăm, nu să ghicim.
+ */
+export function parseLei(raw: string): number | null {
+  const s = raw.replace(/\s|lei|ron/gi, '');
+  let n = NaN;
+  const mii = /^(\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/.exec(s);
+  if (mii) n = Number(`${mii[1].replace(/[.,]/g, '')}.${mii[2] ?? 0}`);
+  else if (/^\d+(?:[.,]\d{1,2})?$/.test(s)) n = Number(s.replace(',', '.'));
+  return n >= 100 && n <= 100_000_000 ? n : null;
+}
+
+/** Puterea în kW: „10”, „10,5” sau „10.5 kWp”. */
+export function parseKw(raw: string): number | null {
+  const s = raw.replace(/\s|kwp?/gi, '');
+  const n = /^\d+(?:[.,]\d{1,3})?$/.test(s) ? Number(s.replace(',', '.')) : NaN;
+  return n > 0 && n <= 100_000 ? n : null;
+}
+
+export const VALOARE_ERROR = 'Scrie valoarea în lei, de exemplu 31.500.';
+export const PUTERE_ERROR = 'Scrie puterea în kW, de exemplu 10 sau 10,5.';

@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FollowRequestCTA from '@/components/cont/FollowRequestCTA';
 import Input from '@/components/ui/Input';
 import PhoneInput, { checkPhoneInput } from '@/components/ui/PhoneInput';
 import Select from '@/components/ui/Select';
 import Button from '@/components/ui/Button';
 import Toast from '@/components/ui/Toast';
+import FieldError from '@/components/ui/FieldError';
 import {
   getCounties,
   ROOF_TYPES_REZIDENTIAL,
@@ -22,18 +23,32 @@ import {
   TIMELINE_OPTIONS,
   WORK_TYPES,
   isRetrofit,
-  CALL_WINDOW_OPTIONS,
   BLOCAJ_OPTIONS,
   isSeInformeaza,
   SCOP_OPTIONS,
   SCOP_INDEPENDENTA_HINT,
+  DEPENDENTA_OPTIONS,
+  dependentaQuestion,
+  isProgramFinancing,
+  INVERTOR_OPTIONS,
+  cereInvertor,
 } from '@/lib/utils-shared';
 import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
 import { DEFAULT_TARIFF_RON_PER_KWH } from '@/lib/pv-constants';
 import { useSegment } from '@/components/segment/SegmentProvider';
 import SponsorBanner from '@/components/sponsor/SponsorBanner';
-import LeadPhotoUpload, { PHOTO_CARD_CLASS, PhotoPitch } from './LeadPhotoUpload';
+import LeadPhotoUpload, { uploadLeadPhoto } from './LeadPhotoUpload';
+import { cvbEstimate } from '@/lib/cvb-score';
+import { CvbScoreBox } from '@/components/cvb/CvbScore';
+import LeadPhotoPicker, { type PickedPhoto, releasePhotos } from './LeadPhotoPicker';
+import LocalitateInput from './LocalitateInput';
+import ChoiceField from './ChoiceField';
+import { useEmailTypo } from '@/lib/useEmailTypo';
+import AsistentCerere from '@/components/asistent/AsistentCerere';
+import LeadDetailsChecklist from '@/components/cont/LeadDetailsChecklist';
+import { ASISTENT_TIPURI } from '@/lib/asistent-shared';
 import { trackEvent } from '@/lib/analytics';
+import { dataIntrareLabel, lunaOptions } from '@/lib/programare-shared';
 import { getAttribution } from '@/lib/attribution';
 import {
   COMMERCIAL_PROJECT_TYPES,
@@ -78,55 +93,155 @@ function resolveSource(fallback: string): string {
   return clean || fallback;
 }
 
-// Cinci pași, iar cererea pleacă la al patrulea. Ordinea nu e cea clasică
+// Șapte pași scurți, iar cererea pleacă la al șaptelea. Ordinea nu e cea clasică
 // („contactul la final"): datele de contact stau al treilea, înaintea detaliilor
 // tehnice, ca omul să fi trecut deja de partea grea când ajunge la ele.
 //
-// Pasul 4 conține exact ce cer instalatorii la primul telefon; fiecare întrebare
-// are ieșire onestă („nu știu"), deci nimic tehnic nu blochează trimiterea.
+// Zona cere județul și localitatea, atât. Adresa exactă a fost obligatorie aici
+// între 12 nov și 12 dec 2026 și a ieșit: trecerea pasului căzuse de la 84% la
+// 66%, iar firmele deschideau harta foarte rar. Se poate adăuga din contul cererii.
 //
-// Pasul 5 vine DUPĂ ce cererea a plecat: consum și mesaj, ambele opționale.
-// Din Umami (17-24 aug 2026): 27 de completări ale pasului de contact au dat 14
-// trimiteri, aproape jumătate abandonau cu telefonul deja scris, la fel pe mobil
-// și pe desktop. Ce era opțional pe ecranul de detalii s-a mutat după trimitere,
-// ca un abandon la pasul 5 să nu mai coste cererea.
+// Din 12 dec 2026 vechiul pas „Detalii" (nouă liste una sub alta și acordul GDPR
+// la capăt, ascuns sub butonul sticky) e împărțit în trei ecrane: lucrarea, când
+// și cu ce bani, curentul electric. Fiecare întrebare are ieșire onestă („nu știu").
+//
+// Ultimul pas: pozele (opționale), acordul și trimiterea. Până pe 12 dec 2026
+// pasul pozelor nu s-a văzut niciodată: „Continuă" și „Trimite" erau același
+// <button> pentru React, care devenea type="submit" în timpul click-ului, deci
+// cererea pleca singură (0 din 152 de cereri cu poze). De aceea butoanele au
+// `key` diferite și handleSubmit ignoră o trimitere venită imediat după schimbarea
+// pasului. Nu le scoate.
+//
+// Ecranul `extra` vine DUPĂ ce cererea a plecat: ce vrea să rezolve, apoi,
+// opțional, consumul, suprafața și un mesaj. Nu se numără în bara de progres.
 const STEPS = [
-  { id: 'proiect', label: 'Proiect' },
-  { id: 'zona', label: 'Zonă' },
-  { id: 'contact', label: 'Contact' },
-  { id: 'detalii', label: 'Detalii' },
+  { id: 'proiect', label: 'Proiectul' },
+  { id: 'zona', label: 'Zona' },
+  { id: 'contact', label: 'Datele de contact' },
+  { id: 'lucrare', label: 'Lucrarea' },
+  { id: 'plan', label: 'Termen și buget' },
+  { id: 'detalii', label: 'Curentul electric' },
+  { id: 'poze', label: 'Poze și trimitere' },
   { id: 'extra', label: 'Obiectiv' },
 ] as const;
 
-// Cererea se trimite la „detalii"; „extra" e ecran post-trimitere, nu pas de
-// formular — navigarea (goNext) nu poate ajunge la el.
-const SUBMIT_STEP = STEPS.findIndex((s) => s.id === 'detalii');
+// Cererea se trimite la „poze"; „extra" e ecran post-trimitere, nu pas de
+// formular — navigarea (goNext) nu poate ajunge la el. Atenție la Umami: până
+// pe 11 nov 2026 `detalii` era pasul de trimitere; de atunci trimiterea e
+// `poze`, iar `lead_form_submitted` rămâne măsura comparabilă în timp.
+const SUBMIT_STEP = STEPS.findIndex((s) => s.id === 'poze');
+/** Câți pași vede omul până la trimitere. */
+const FORM_STEPS = SUBMIT_STEP + 1;
+
+/** Pe ce pas stă fiecare câmp: serverul poate refuza unul de pe un pas trecut. */
+const FIELD_STEP: Record<string, (typeof STEPS)[number]['id']> = {
+  tipProiect: 'proiect',
+  judet: 'zona',
+  localitate: 'zona',
+  numeCompanie: 'contact',
+  numeContact: 'contact',
+  telefon: 'contact',
+  email: 'contact',
+  tipLucrare: 'lucrare',
+  tipAcoperis: 'lucrare',
+  putere: 'lucrare',
+  invertorTip: 'lucrare',
+  termen: 'plan',
+  lunaMontaj: 'plan',
+  finantare: 'plan',
+  dependentaFinantare: 'plan',
+  buget: 'plan',
+  bransament: 'detalii',
+  fazare: 'detalii',
+  gdpr: 'poze',
+};
+
+// Ce scrie sub câmpul gol. Bula browserului nu apare pe Chrome de pe iPhone, deci
+// omul vedea doar că butonul nu face nimic.
+const MISSING: Record<string, string> = {
+  judet: 'Alegeți județul în care se face montajul.',
+  localitate: 'Scrieți localitatea în care se face montajul.',
+  numeCompanie: 'Scrieți numele firmei.',
+  numeContact: 'Scrieți numele, ca instalatorul să știe pe cine sună.',
+  telefon: 'Scrieți numărul de telefon la care vă sună instalatorii.',
+  email: 'Scrieți adresa de email.',
+  tipLucrare: 'Alegeți ce lucrare vă trebuie.',
+  tipAcoperis: 'Alegeți tipul de acoperiș.',
+  putere: 'Scrieți puterea în kW sau bifați că nu o știți.',
+  invertorTip: 'Alegeți ce invertor aveți. „Nu știu” e un răspuns bun.',
+  termen: 'Alegeți cât de repede vreți instalarea.',
+  lunaMontaj: 'Alegeți luna montajului. O puteți schimba oricând din email.',
+  finantare: 'Alegeți cum plătiți investiția.',
+  dependentaFinantare: 'Alegeți un răspuns.',
+  buget: 'Alegeți un buget. „Nu știu încă” e un răspuns bun.',
+  bransament: 'Alegeți dacă există branșament. „Nu știu” e un răspuns bun.',
+  fazare: 'Alegeți tipul de alimentare. „Nu știu” e un răspuns bun.',
+  gdpr: 'Bifați acordul, altfel nu putem trimite cererea instalatorilor.',
+};
+
+/** Mesajul pentru un câmp care n-a trecut validarea. */
+function errorText(el: HTMLInputElement): string {
+  // Telefonul își pune singur greșeala (checkPhoneInput).
+  if (el.validity.customError) return el.validationMessage;
+  if (el.validity.valueMissing) return MISSING[el.name] ?? 'Completați acest câmp.';
+  if (el.name === 'email') return 'Adresa de email nu e completă. Exemplu: nume@gmail.com';
+  if (el.type === 'number') return 'Scrieți doar cifre, de exemplu 5.';
+  return el.validationMessage || 'Verificați acest câmp.';
+}
+
+// Câmpurile care deschid tastatura pe telefon.
+const opensKeyboard = (el: EventTarget | null) =>
+  el instanceof HTMLTextAreaElement ||
+  (el instanceof HTMLInputElement &&
+    el.tabIndex !== -1 &&
+    ['text', 'email', 'tel', 'number', 'search', 'url'].includes(el.type));
+
+/**
+ * Ce urmează după câmpul în care scrie omul: următorul câmp de scris sau prima
+ * alegere obligatorie rămasă fără răspuns (listă, butoane). `null` la capăt.
+ */
+function nextField(root: HTMLElement, from: Element): HTMLElement | null {
+  const fields = [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[name], textarea[name]')];
+  const after = fields.slice(fields.findIndex((f) => f === from) + 1);
+  return after.find((f) => !f.disabled && (opensKeyboard(f) || !f.checkValidity())) ?? null;
+}
+
+// Câte un eveniment cu nume propriu pe pas (4 dec 2026). `lead_step_poze` pleacă
+// doar după ce serverul a salvat cererea, deci e egal cu `lead_form_submitted`;
+// `lead_step_extra` doar când obiectivul de după trimitere s-a salvat.
+const STEP_EVENTS = {
+  proiect: 'lead_step_proiect',
+  zona: 'lead_step_zona',
+  contact: 'lead_step_contact',
+  lucrare: 'lead_step_lucrare',
+  plan: 'lead_step_plan',
+  detalii: 'lead_step_detalii',
+  poze: 'lead_step_poze',
+  extra: 'lead_step_extra',
+} as const;
 const EXTRA_STEP = STEPS.findIndex((s) => s.id === 'extra');
 
-// iOS Safari focusează primul câmp invalid la submit, dar nu scrollează fiabil
-// până la el: pe telefon, apăsarea butonului părea că nu face nimic. Scrollăm
-// noi câmpul în mijlocul ecranului (deasupra barei sticky cu butonul), apoi
-// cerem bula nativă de validare; la dropdown-uri focusul deschide și lista.
-// scrollTo cu poziție calculată și behavior instant, nu scrollIntoView cu
-// smooth: scrollIntoView are propriile capricii pe iOS (fix ce reparăm aici),
-// iar globals.css setează scroll-behavior: smooth, care ar anima scroll-ul și
-// ar lăsa reportValidity să-l întrerupă cu scroll-ul lui propriu, la mijloc.
-function focusField(el: unknown) {
+// Înălțimea antetului sticky al site-ului (h-16) și a barei de progres de sub el.
+const HEADER_H = 64;
+const STICKY_TOP = HEADER_H + 72;
+
+// Duce câmpul greșit în partea de sus a ecranului, sub bara de progres, cu
+// eticheta și mesajul la vedere. `scrollTo` cu poziție calculată și `instant`, nu
+// scrollIntoView: acela are propriile capricii pe iOS, iar globals.css setează
+// scroll-behavior: smooth. Focusul merge doar pe câmpurile de scris; la liste și
+// la alegeri ar deschide ceva peste mesajul pe care omul trebuie să-l citească.
+function showField(el: unknown) {
   if (!(el instanceof HTMLElement)) return;
-  const rect = el.getBoundingClientRect();
+  const box = el.closest('[data-camp]') ?? el;
   window.scrollTo({
-    top: window.scrollY + rect.top - (window.innerHeight - rect.height) / 2,
+    top: Math.max(window.scrollY + box.getBoundingClientRect().top - STICKY_TOP - 12, 0),
     behavior: 'instant',
   });
-  const input = el as HTMLInputElement;
-  input.focus({ preventScroll: true });
-  if (typeof input.reportValidity === 'function' && !input.checkValidity()) {
-    input.reportValidity();
-  }
+  if (opensKeyboard(el)) el.focus({ preventScroll: true });
 }
 
 // Detaliile din state-ul `details`, trimise în corpul cererii. `consumLunar` se
-// completează însă abia la pasul 5, după trimitere: la POST pleacă gol și
+// completează însă abia la pasul 6, după trimitere: la POST pleacă gol și
 // ajunge în Sheet prin /api/leads/enrich, ca restul detaliilor târzii.
 const STEP4_KEYS = [
   'tipLucrare',
@@ -135,14 +250,23 @@ const STEP4_KEYS = [
   'putere',
   'consumLunar',
   'termen',
+  // Doar la „Peste 3 luni” (16 dec 2026): luna montajului, „AAAA-LL”.
+  'lunaMontaj',
   'finantare',
+  // Doar la finanțarea prin program (16 nov 2026), imediat sub ea.
+  'dependentaFinantare',
   'buget',
   'bransament',
+  'fazare',
+  // Doar la „doar baterie” și extindere (19 nov 2026): invertorul existent.
+  'invertorTip',
+  'invertorModel',
 ] as const;
 
-// Detaliile secundare, strânse pe ecranul de confirmare lângă trimiterea pozelor.
-// Astea chiar merg prin /api/leads/enrich, pentru că vin după salvare.
-const PANEL_KEYS = ['suprafata', 'fazare', 'stocare', 'wallbox'] as const;
+// Detaliile secundare, opționale, pe pasul pozelor. Din 11 nov 2026 pleacă în
+// corpul cererii (saveLeadToSheet are coloanele lor), nu prin /api/leads/enrich.
+// Alimentarea electrică a stat aici până pe 13 nov 2026, apoi a urcat la pasul 4.
+const PANEL_KEYS = ['suprafata', 'stocare', 'wallbox'] as const;
 
 type Step4Key = (typeof STEP4_KEYS)[number];
 type PanelKey = (typeof PANEL_KEYS)[number];
@@ -157,90 +281,47 @@ const EMPTY_STEP4 = Object.fromEntries(STEP4_KEYS.map((k) => [k, ''])) as Record
 const EMPTY_PANEL = Object.fromEntries(PANEL_KEYS.map((k) => [k, ''])) as Record<PanelKey, string>;
 
 type Option = { value: string; label: string };
-type FieldSpec = { name: string; label: string; options: Option[]; hint?: string; required?: boolean };
 
 const opts = (list: readonly { value: string; label: string }[]): Option[] =>
   list.map((o) => ({ value: o.value, label: o.label }));
 
-/** Bara de pași, deasupra formularului. */
-function StepBar({ step, onBack }: { step: number; onBack?: () => void }) {
+/**
+ * Bara de pași. Pe telefon rămâne lipită sub antet (`top-16` = înălțimea lui), ca
+ * omul să vadă mereu unde e și cum se întoarce. Marginile negative o întind până
+ * la rama cardului (p-5 pe /despre, p-6 pe /cere-oferta).
+ */
+function StepBar({ step, onBack, title }: { step: number; onBack?: () => void; title?: string }) {
   return (
-    <div>
-      <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
-        <span className="font-medium text-gray-700">
-          Pasul {step + 1} din {STEPS.length}: {STEPS[step].label}
-        </span>
+    <div className="mb-5 max-md:sticky max-md:top-16 max-md:z-20 max-md:-mx-5 max-md:mb-4 max-md:border-b max-md:border-gray-100 max-md:bg-white max-md:px-5 max-md:pb-3 max-md:pt-2 max-md:first:-mt-5 max-md:first:rounded-t-xl">
+      <div className="mb-2 flex min-h-[32px] items-center gap-2 text-sm">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="text-gray-500 hover:text-gray-900 transition-colors"
+            aria-label="Înapoi la pasul anterior"
+            className="-ml-2 flex h-8 items-center gap-1 rounded-lg px-2 font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
           >
-            &larr; Înapoi
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m12 4-6 6 6 6" />
+            </svg>
+            Înapoi
           </button>
         )}
+        <span className="min-w-0 flex-1 truncate font-semibold text-gray-900">{title ?? STEPS[step].label}</span>
+        {!title && (
+          <span className="shrink-0 text-xs tabular-nums text-gray-500">
+            Pasul {step + 1} din {FORM_STEPS}
+          </span>
+        )}
       </div>
-      <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-300"
-          style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-        />
+      <div className="flex gap-1" aria-hidden="true">
+        {Array.from({ length: FORM_STEPS }, (_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-primary' : 'bg-gray-200'}`}
+          />
+        ))}
       </div>
-    </div>
-  );
-}
-
-function Meter({ answered, total }: { answered: number; total: number }) {
-  return (
-    <div className="mt-4 mb-6">
-      <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
-        <span>Cerere completată</span>
-        <span className="font-semibold text-gray-700">
-          {answered} din {total}
-        </span>
-      </div>
-      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-300"
-          style={{ width: `${(answered / total) * 100}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Semnalul că răspunsurile pleacă singure. Fără el, lipsa unui buton derutează. */
-function SaveHint({ status }: { status: 'idle' | 'saving' | 'saved' | 'error' }) {
-  if (status === 'idle') return null;
-  const map = {
-    saving: { text: 'Se salvează...', cls: 'text-gray-500' },
-    saved: { text: 'Salvat ✓', cls: 'text-emerald-600' },
-    error: { text: 'Salvăm mai târziu', cls: 'text-gray-400' },
-  } as const;
-  const s = map[status];
-  return <span className={`shrink-0 text-xs font-medium ${s.cls}`}>{s.text}</span>;
-}
-
-function SelectField({
-  field,
-  value,
-  onChange,
-}: {
-  field: FieldSpec;
-  value: string;
-  onChange: (key: string, value: string) => void;
-}) {
-  return (
-    <div>
-      <Select
-        label={field.label}
-        name={field.name}
-        options={field.options}
-        required={field.required}
-        value={value}
-        onValueChange={(v) => onChange(field.name, v)}
-      />
-      {field.hint && <p className="mt-1 text-[11px] text-gray-400">{field.hint}</p>}
     </div>
   );
 }
@@ -256,6 +337,7 @@ function NumberWithUnknown({
   onToggle,
   unknownLabel,
   required = false,
+  error,
 }: {
   name: UnknownKey;
   label: string;
@@ -267,10 +349,12 @@ function NumberWithUnknown({
   unknownLabel: string;
   /** Cere o cifră SAU bifa. Bifa dezactivează inputul, deci iese din validare. */
   required?: boolean;
+  error?: string;
 }) {
   return (
     <div>
       <Input
+        error={error}
         label={label}
         name={name}
         type="number"
@@ -281,12 +365,12 @@ function NumberWithUnknown({
         required={required && !unknown}
         onChange={(e) => onChange(name, e.target.value)}
       />
-      <label className="mt-1.5 flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+      <label className="mt-1 flex min-h-[40px] items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
         <input
           type="checkbox"
           checked={unknown}
           onChange={() => onToggle(name)}
-          className="w-3.5 h-3.5 rounded border-gray-300 text-primary focus:ring-primary"
+          className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
         />
         {unknownLabel}
       </label>
@@ -375,7 +459,7 @@ function ConsumField({
           value={valoare}
           disabled={unknown}
           onChange={(e) => onValoare(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
         />
         <div className="flex shrink-0 rounded-lg border border-gray-300 overflow-hidden">
           {units.map((u) => (
@@ -396,18 +480,18 @@ function ConsumField({
           ))}
         </div>
       </div>
-      <p className="mt-1 text-[11px] text-gray-400">{active.hint}</p>
+      <p className="mt-1 text-xs text-gray-500">{active.hint}</p>
       {avertisment && (
         <p role="alert" className="mt-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
           {avertisment}
         </p>
       )}
-      <label className="mt-1.5 flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+      <label className="mt-1 flex min-h-[40px] items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
         <input
           type="checkbox"
           checked={unknown}
           onChange={onToggle}
-          className="w-3.5 h-3.5 rounded border-gray-300 text-primary focus:ring-primary"
+          className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
         />
         Nu știu, nu am factura la îndemână
       </label>
@@ -530,6 +614,8 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
   // Doar cu emailurile pornite promitem că linkul vine și pe email.
   const [contEmail, setContEmail] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  /** Ecranele de după trimitere: acolo nu mai există formular. */
+  const doneRef = useRef<HTMLDivElement>(null);
   // Un pas care se demontează și-ar pierde valorile din FormData, deci câmpurile
   // sunt controlate și corpul cererii se construiește din state, nu din formular.
   const [values, setValues] = useState({
@@ -541,14 +627,29 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     telefon: '',
     email: '',
     mesaj: '',
-    intervalApel: '',
   });
   const [details, setDetails] = useState<Record<Step4Key, string>>(EMPTY_STEP4);
+  // Lunile de montaj la „Peste 3 luni”, de la +3 luni (lib/programare-shared).
+  const lunaChoices = useMemo(() => lunaOptions(), []);
   // Slug-urile firmelor cerute cu numele; serverul le traduce în nume din director.
   const [firme, setFirme] = useState<string[]>(() =>
     preselectedSlug && firms.some((f) => f.slug === preselectedSlug) ? [preselectedSlug] : [],
   );
   const [gdpr, setGdpr] = useState(false);
+  // Mesajele de sub câmpuri, pe nume de câmp. Se pun la „Continuă" și dispar pe
+  // rând, când omul completează câmpul.
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Câmpul de arătat după ce pasul lui apare pe ecran (refuz de la server).
+  const pendingFieldRef = useRef('');
+  // Cât omul scrie, butonul nu mai stă lipit jos: peste tastatură rămâneau doar
+  // câteva rânduri de ecran, iar butonul le acoperea.
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const stepChangedAt = useRef(0);
+  // Pozele alese la pasul 5; urcă după ce cererea e salvată.
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [uploadNote, setUploadNote] = useState('');
+  const [photoFailures, setPhotoFailures] = useState(0);
   const [extra, setExtra] = useState<Record<PanelKey, string>>(EMPTY_PANEL);
   const [unknown, setUnknown] = useState<Record<UnknownKey, boolean>>({
     putere: false,
@@ -559,16 +660,17 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
   // ea la salvare, ca în coloana U să intre „250 lei" sau „190 kWh", nu un număr
   // gol pe care nimeni nu-l poate interpreta.
   const [consumUnit, setConsumUnit] = useState<ConsumUnit>('kWh');
-  const [enrichStatus, setEnrichStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  // Pasul 5 e post-trimitere: cererea există deja în Sheet, ecranul doar mai
-  // strânge consumul și mesajul. `extraDone` desparte pasul 5 de confirmare.
+  // Pasul 6 e post-trimitere: cererea există deja în Sheet, ecranul doar mai
+  // strânge consumul și mesajul. `extraDone` desparte pasul 6 de confirmare.
   const [extraDone, setExtraDone] = useState(false);
+  // Două ecrane scurte: întâi obiectivul, apoi detaliile opționale.
+  const [extraPage, setExtraPage] = useState<'obiectiv' | 'optionale'>('obiectiv');
   const [extraStatus, setExtraStatus] = useState<'idle' | 'saving'>('idle');
   // „Ce vă lipsește ca să mergeți mai departe?", doar la „mă informez" (14 sept
   // 2026). Decide emailul de întâmpinare al platformei și ce vede firma pe card.
   const [blocaj, setBlocaj] = useState('');
   const [blocajDetalii, setBlocajDetalii] = useState('');
-  // „Ce vreți să rezolvați?" (17 sept 2026), obligatoriu pe pasul 5: firma vede
+  // „Ce vreți să rezolvați?" (17 sept 2026), obligatoriu pe pasul 6: firma vede
   // din start ce așteaptă omul. `scopError` apare doar după un „Salvează" gol.
   const [scop, setScop] = useState<string[]>([]);
   const [scopDetalii, setScopDetalii] = useState('');
@@ -579,25 +681,68 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
   // întrebarea se pune din nou.
   const [consumIntrebat, setConsumIntrebat] = useState('');
   const startedRef = useRef(false);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reportedFields = useRef(0);
+  // `lead_contact_started` pleacă o singură dată pe formular (4 dec 2026).
+  const contactStartedRef = useRef(false);
 
   const counties = getCounties();
   const { segment, setSegment } = useSegment();
   const isRezidential = segment === 'rezidential';
   const roofTypes = isRezidential ? ROOF_TYPES_REZIDENTIAL : ROOF_TYPES_COMERCIAL;
   const retrofit = isRetrofit(details.tipLucrare);
+  // Invertorul existent: la retrofit și la „Baterii prin AFM” (cereInvertor).
+  const intrebInvertor = cereInvertor(details.tipLucrare, details.finantare);
   const financingTypes = isRezidential ? FINANCING_REZIDENTIAL : FINANCING_COMERCIAL;
   const budgetBands = isRezidential ? BUDGET_REZIDENTIAL : BUDGET_COMERCIAL;
 
+  const emailTypo = useEmailTypo(values.email, 'cerere');
+
   function set<K extends keyof typeof values>(key: K, value: string) {
     markStarted();
+    clearError(key);
     setValues((v) => ({ ...v, [key]: value }));
+  }
+
+  function clearError(key: string) {
+    setErrors((e) => {
+      if (!(key in e)) return e;
+      const next = { ...e };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function onFormFocus(e: React.FocusEvent) {
+    if (!opensKeyboard(e.target)) return;
+    clearTimeout(typingTimer.current);
+    setTyping(true);
+  }
+
+  // Cu întârziere: o atingere pe „Continuă" scoate întâi focusul din câmp, iar
+  // butonul ar sări de sub deget înainte de click.
+  function onFormBlur() {
+    clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => {
+      if (!opensKeyboard(document.activeElement)) setTyping(false);
+    }, 350);
   }
 
   function setDetail(key: string, value: string) {
     markStarted();
-    setDetails((d) => ({ ...d, [key]: value }));
+    clearError(key);
+    setDetails((d) => ({
+      ...d,
+      [key]: value,
+      // Luna montajului există doar la „Peste 3 luni”.
+      ...(key === 'termen' && value !== 'peste-3-luni' ? { lunaMontaj: '' } : {}),
+      // Răspunsul la „Cât depinde proiectul de finanțare?” ține de programul
+      // ales: dacă finanțarea se schimbă pe altceva, nu mai are sens.
+      ...(key === 'finantare' && !isProgramFinancing(value) ? { dependentaFinantare: '' } : {}),
+      // Invertorul existent: doar la retrofit și la „Baterii prin AFM”.
+      ...((key === 'tipLucrare' && !cereInvertor(value, d.finantare)) ||
+      (key === 'finantare' && !cereInvertor(d.tipLucrare, value))
+        ? { invertorTip: '', invertorModel: '' }
+        : {}),
+    }));
   }
 
   function toggleFirm(slug: string) {
@@ -610,6 +755,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
 
   function toggleUnknown(key: UnknownKey) {
     setUnknown((u) => ({ ...u, [key]: !u[key] }));
+    clearError(key);
     // Bifa golește câmpul: „nu știu" înseamnă celulă goală, nu text în Sheet.
     if (!unknown[key]) setDetail(key, '');
   }
@@ -628,38 +774,119 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
       segment,
       source_page: src(),
     });
+    // Din 4 dec 2026, și un eveniment cu numele pasului: pâlnia Umami deosebește
+    // pașii doar prin numele evenimentului, nu prin parametrul `name`, iar un
+    // același eveniment pus de mai multe ori în pâlnie dă aceeași cifră peste
+    // tot. `lead_step_completed` rămâne, pentru comparația cu istoricul.
+    // Vezi docs/PALNIE_FORMULARE.md.
+    const stepEvent = STEP_EVENTS[STEPS[index].id as keyof typeof STEP_EVENTS];
+    if (stepEvent) trackEvent(stepEvent, { segment });
   }
 
-  // Pasul nou începe de sus. `offsetTop` ar fi greșit aici, e relativ la
-  // offsetParent, nu la document; rect + scrollY dă poziția reală, iar marja
-  // lasă loc antetului sticky.
+  // Prima atingere a unui câmp de la pasul de contact: desparte „a văzut pasul
+  // și a plecat” de „a început să scrie și s-a oprit”.
+  function contactFocused(e: React.FocusEvent<HTMLDivElement>) {
+    if (contactStartedRef.current) return;
+    const field = (e.target as HTMLInputElement).name || (e.target as HTMLElement).id || 'altul';
+    contactStartedRef.current = true;
+    trackEvent('lead_contact_started', { field, segment });
+  }
+
+  // Validare eșuată, pe câmp: zero erori + abandon mare înseamnă că oamenii nu
+  // se împotmolesc într-un câmp, ci pleacă la vederea pasului.
+  function trackInvalid(el: Element | null | undefined, sursa: 'browser' | 'server' = 'browser') {
+    const field =
+      (el as HTMLInputElement | null)?.name || (el as HTMLElement | null)?.id || 'necunoscut';
+    trackEvent('lead_step_error', { step: STEPS[step].id, field, sursa, segment });
+  }
+
+  // Enter (tasta din colț a tastaturii) duce la câmpul următor, iar din ultimul
+  // apasă „Continuă” (Radu, 12 dec 2026). În mesajele lungi rămâne rând nou.
+  function onEnter(e: React.KeyboardEvent<HTMLElement>, last: () => void) {
+    const el = e.target;
+    if (e.key !== 'Enter' || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    // Fără `name`: căutarea din liste, care are treaba ei.
+    if (!(el instanceof HTMLInputElement) || !el.name || !opensKeyboard(el)) return;
+    e.preventDefault();
+    const next = nextField(e.currentTarget, el);
+    if (!next) {
+      last();
+      return;
+    }
+    if (!opensKeyboard(next)) el.blur();
+    showField(next);
+  }
+
+  // Și tasta spune ce face: „Următorul” sau „Continuă”, în limba telefonului. Se
+  // reface la fiecare randare, pentru că răspunsurile schimbă ce urmează.
+  useEffect(() => {
+    const root = formRef.current ?? doneRef.current;
+    root?.querySelectorAll<HTMLInputElement>('input[name]').forEach((f) => {
+      if (!opensKeyboard(f)) return;
+      const hint = nextField(root, f) ? 'next' : 'go';
+      if (f.enterKeyHint !== hint) f.enterKeyHint = hint;
+    });
+  });
+
+  // Pasul nou începe de sus, cu primul câmp imediat sub bara de progres. După
+  // randare: la primul pas titlul paginii dispare și tot ce e sub el urcă.
+  const scrollPending = useRef(false);
+  useLayoutEffect(() => {
+    if (!scrollPending.current) return;
+    scrollPending.current = false;
+    scrollToForm();
+  }, [step]);
+
   function scrollToForm() {
     const el = formRef.current;
     if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 96;
+    const bar = window.matchMedia('(max-width: 767px)').matches ? STICKY_TOP + 16 : STICKY_TOP;
+    const top = el.getBoundingClientRect().top + window.scrollY - bar;
     window.scrollTo({ top: Math.max(top, 0), behavior: 'instant' });
   }
 
+  function goToStep(next: number) {
+    stepChangedAt.current = Date.now();
+    setErrors({});
+    scrollPending.current = true;
+    setStep(next);
+  }
+
+  /** Pune mesajele pe toate câmpurile greșite de pe ecran și îl arată pe primul. */
+  async function validateStep(form: HTMLFormElement): Promise<boolean> {
+    // Telefonul are o verificare proprie (PhoneInput), pusă pe câmp ca validare
+    // nativă, deci trece prin același checkValidity.
+    await checkPhoneInput(form.elements.namedItem('telefon'));
+    const invalid = [...form.querySelectorAll<HTMLInputElement>('input:invalid, textarea:invalid')];
+    if (!invalid.length) return true;
+    setErrors(Object.fromEntries(invalid.map((el) => [el.name, errorText(el)])));
+    trackInvalid(invalid[0]);
+    showField(invalid[0]);
+    return false;
+  }
+
+  // Un refuz de la server poate fi pe un câmp de pe alt pas: mergem acolo, apoi
+  // îl arătăm, după ce pasul lui e pe ecran.
+  useEffect(() => {
+    const name = pendingFieldRef.current;
+    if (!name) return;
+    pendingFieldRef.current = '';
+    showField(formRef.current?.elements.namedItem(name));
+  }, [step, errors]);
+
   async function goNext() {
     const form = formRef.current;
-    // Telefonul are o verificare proprie (PhoneInput), pusă pe câmp ca validare
-    // nativă: trece prin același checkValidity și apare în aceeași bulă.
-    if (form) await checkPhoneInput(form.elements.namedItem('telefon'));
-    // noValidate ține bula nativă sub controlul nostru, dar regulile rămân cele
-    // de pe câmpuri. Doar pasul curent e montat, deci se validează doar el.
-    if (form && !form.checkValidity()) {
-      focusField(form.querySelector(':invalid'));
-      return;
-    }
+    // noValidate oprește bula nativă; regulile rămân cele de pe câmpuri. Doar
+    // pasul curent e montat, deci se validează doar el.
+    if (form && !(await validateStep(form))) return;
+    if (STEPS[step].id === 'contact' && !(await emailTypo.ok())) return;
     completeStep(step);
-    setStep((s) => Math.min(s + 1, SUBMIT_STEP));
-    scrollToForm();
+    goToStep(Math.min(step + 1, SUBMIT_STEP));
   }
 
   function goBack() {
     trackEvent('lead_step_back', { step: step + 1, name: STEPS[step].id, segment });
-    setStep((s) => Math.max(s - 1, 0));
-    scrollToForm();
+    goToStep(Math.max(step - 1, 0));
   }
 
   function chooseProjectType(value: string) {
@@ -670,8 +897,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     if (tipSegment && tipSegment !== segment) setSegment(tipSegment);
     setValues((v) => ({ ...v, tipProiect: value }));
     completeStep(0);
-    setStep(1);
-    scrollToForm();
+    goToStep(1);
   }
 
   // Preselecția din heroul homepage-ului: `/cere-oferta?tip=casa-individuala`.
@@ -712,13 +938,14 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
       return;
     }
 
-    const form = e.currentTarget;
-    if (!form.checkValidity()) {
-      focusField(form.querySelector(':invalid'));
-      return;
-    }
+    // A doua atingere a unui dublu-tap pe „Continuă" ar cădea pe „Trimite", care
+    // apare în același loc: omul n-ar mai vedea pasul cu poze.
+    if (Date.now() - stepChangedAt.current < 700) return;
+
+    if (!(await validateStep(e.currentTarget))) return;
 
     setStatus('submitting');
+    setUploadNote('');
 
     try {
       const res = await fetch('/api/leads', {
@@ -727,12 +954,14 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
         body: JSON.stringify({
           ...values,
           ...details,
+          // Detaliile opționale de la pasul 5 (suprafață, baterie, stație);
+          // goale dacă omul a sărit peste.
+          ...extra,
           // Bifa nu ajunge în Sheet (acolo „nu știu" = celulă goală), dar
           // serverul are nevoie de ea ca să deosebească „n-a răspuns" de
           // „a răspuns că nu știe". Vezi validarea din /api/leads.
           putereNecunoscuta: unknown.putere ? 'on' : '',
           gdpr: gdpr ? 'on' : '',
-          intervalApel: values.intervalApel,
           sourcePage: src(),
           // Canalul reținut la intrarea în sesiune, nu ce e în URL acum: la pasul
           // 4 al formularului parametrii de campanie au dispărut demult.
@@ -749,7 +978,18 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         if (typeof err.field === 'string') {
-          focusField(form.elements.namedItem(err.field));
+          trackEvent('lead_step_error', {
+            step: STEPS[step].id,
+            field: err.field,
+            sursa: 'server',
+            segment,
+          });
+          const at = STEPS.findIndex((s) => s.id === FIELD_STEP[err.field]);
+          if (at >= 0) {
+            pendingFieldRef.current = err.field;
+            setErrors({ [err.field]: typeof err.error === 'string' ? err.error : 'Verificați acest câmp.' });
+            setStep(at);
+          }
         }
         throw new Error(typeof err.error === 'string' ? err.error : 'Eroare la trimitere');
       }
@@ -764,12 +1004,45 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
         details_filled: STEP4_KEYS.filter((k) => details[k].trim()).length,
         firms_requested: firme.length,
       });
+      trackEvent('lead_poze_pas', {
+        actiune: photos.length ? 'cu_poze' : 'fara_poze',
+        poze: photos.length,
+        detalii: PANEL_KEYS.filter((k) => extra[k].trim()).length,
+        segment,
+      });
 
-      setLeadRef(typeof json.id === 'string' ? json.id : null);
-      setPhotoToken(typeof json.photoToken === 'string' ? json.photoToken : '');
+      const id = typeof json.id === 'string' ? json.id : null;
+      const token = typeof json.photoToken === 'string' ? json.photoToken : '';
+      setLeadRef(id);
+      setPhotoToken(token);
       setContUrl(typeof json.contUrl === 'string' ? json.contUrl : null);
       setContEmail(json.contEmail === true);
-      // Pasul 5 începe de sus, ca orice pas; scrollăm cât formularul mai există.
+
+      // De aici cererea e salvată: ce urmează (pozele) nu o mai poate
+      // pierde. Un eșec lasă doar un card de reîncercare pe ecranul următor.
+      if (id && token) {
+        let failed = 0;
+        for (let i = 0; i < photos.length; i++) {
+          setUploadNote(
+            `Cererea e înregistrată. Se încarcă pozele (${i + 1} din ${photos.length}), nu închideți pagina...`,
+          );
+          try {
+            await uploadLeadPhoto(id, token, photos[i].file);
+          } catch (err) {
+            console.error('[lead] poza:', err);
+            failed++;
+          }
+        }
+        setPhotoFailures(failed);
+        releasePhotos(photos);
+      } else {
+        // Fără token (răspuns vechi din cache, PORTAL_SECRET lipsă) nu avem cu
+        // ce salva pozele; ecranul următor dă varianta pe email.
+        setPhotoFailures(photos.length);
+      }
+
+      setUploadNote('');
+      // Pasul 6 începe de sus, ca orice pas; scrollăm cât formularul mai există.
       scrollToForm();
       setStatus('success');
     } catch (err) {
@@ -784,333 +1057,225 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     }
   }
 
-  const panelAnswered = PANEL_KEYS.filter((k) => extra[k].trim()).length;
-
-  /**
-   * Salvare automată pentru panoul de după trimitere, fără buton. Fiecare
-   * răspuns repornește un temporizator scurt și trimite starea curentă;
-   * serverul ignoră valorile goale, deci o cursă între două salvări nu poate
-   * șterge un câmp completat înainte.
-   */
-  function scheduleSave(next: Record<PanelKey, string>) {
-    if (!leadRef) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void pushEnrich(next), 800);
-  }
-
-  async function pushEnrich(next: Record<PanelKey, string>) {
-    const filled = PANEL_KEYS.filter((k) => next[k].trim()).length;
-    if (!leadRef || !filled) return;
-    setEnrichStatus('saving');
-    try {
-      const res = await fetch('/api/leads/enrich', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: leadRef, ...next }),
-      });
-      if (!res.ok) throw new Error('enrich failed');
-      // Un eveniment per câmp nou completat, nu per salvare: altfel tastatul
-      // într-un câmp liber ar umple Umami cu zgomot.
-      if (filled > reportedFields.current) {
-        reportedFields.current = filled;
-        trackEvent('lead_enrich_submitted', { fields: filled, segment, source_page: src() });
-      }
-      setEnrichStatus('saved');
-    } catch {
-      // Cererea e deja salvată, deci un eșec aici nu pierde nimic esențial.
-      // Fără toast: omul n-a apăsat nimic, un mesaj de eroare l-ar speria degeaba.
-      setEnrichStatus('error');
-    }
-  }
-
   function setExtraField(key: string, value: string) {
-    setExtra((x) => {
-      const next = { ...x, [key]: value } as Record<PanelKey, string>;
-      scheduleSave(next);
-      return next;
-    });
+    markStarted();
+    setExtra((x) => ({ ...x, [key]: value }) as Record<PanelKey, string>);
   }
 
-  // Salvarea pasului 5, pe aceeași rută ca panoul de confirmare: cererea e deja
-  // în Sheet, aici doar completăm consumul (col. U) și mesajul (col. J). Un eșec
-  // nu blochează nimic — omul merge mai departe, cererea lui există.
-  async function saveExtraStep() {
-    const consumValoare = unknown.consumLunar ? '' : details.consumLunar.trim();
-    const consumLunar = consumValoare ? `${consumValoare} ${consumUnit}` : '';
-    const mesaj = values.mesaj.trim();
-    if (!scop.length) {
-      setScopError(true);
-      focusField(scopRef.current);
-      return;
-    }
-    if (consumLunar && consumLunar !== consumIntrebat && consumDubios(consumValoare, consumUnit, isRezidential)) {
-      setConsumIntrebat(consumLunar);
-      focusField(document.getElementById('consumLunar'));
-      return;
-    }
-    if (!leadRef) {
-      setExtraDone(true);
-      return;
-    }
+  // Ce vine după trimitere se salvează pe cererea din Sheet. Un eșec nu blochează
+  // nimic: omul merge mai departe, cererea lui există, iar un mesaj roșu aici l-ar
+  // face să creadă că s-a pierdut tot.
+  async function enrich(fields: Record<string, string>): Promise<boolean> {
+    if (!leadRef) return false;
     setExtraStatus('saving');
     try {
       const res = await fetch('/api/leads/enrich', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: leadRef,
-          consumLunar,
-          mesaj,
-          blocaj,
-          blocajDetalii: blocaj === 'altceva' ? blocajDetalii.trim() : '',
-          scop: scop.join('; '),
-          scopDetalii: scop.includes('altceva') ? scopDetalii.trim() : '',
-        }),
+        body: JSON.stringify({ id: leadRef, ...fields }),
       });
-      if (!res.ok) throw new Error('enrich failed');
-      trackEvent('lead_scop', { scop: scop.join(','), segment });
-      // Doar la salvare reușită, nu la „sar peste": raportul dintre `extra` și
-      // `detalii` din Umami spune câți acceptă pasul opțional.
-      completeStep(EXTRA_STEP);
+      return res.ok;
     } catch {
-      // Fără toast de eroare: cererea e trimisă, iar un mesaj roșu aici l-ar
-      // face pe om să creadă că s-a pierdut tot.
+      return false;
+    } finally {
+      setExtraStatus('idle');
     }
-    setExtraStatus('idle');
-    setExtraDone(true);
   }
 
-  // Pasul 5, după trimitere: cererea a plecat la pasul 4, deci cine închide
-  // pagina aici nu mai pierde nimic. Din 17 sept 2026 „ce vreți să rezolvați"
-  // e obligatoriu (fără „sar peste"); consumul și mesajul rămân opționale.
+  // Obiectivul se salvează imediat, nu la capătul ecranului al doilea: cine
+  // închide pagina acolo nu-l mai pierde.
+  async function saveGoal() {
+    if (!scop.length) {
+      setScopError(true);
+      showField(scopRef.current);
+      return;
+    }
+    const ok = await enrich({
+      blocaj,
+      blocajDetalii: blocaj === 'altceva' ? blocajDetalii.trim() : '',
+      scop: scop.join('; '),
+      scopDetalii: scop.includes('altceva') ? scopDetalii.trim() : '',
+    });
+    if (ok) {
+      trackEvent('lead_scop', { scop: scop.join(','), segment });
+      completeStep(EXTRA_STEP);
+    }
+    setExtraPage('optionale');
+    scrollToDone();
+  }
+
+  async function saveOptional() {
+    const consumValoare = unknown.consumLunar ? '' : details.consumLunar.trim();
+    const consumLunar = consumValoare ? `${consumValoare} ${consumUnit}` : '';
+    if (consumLunar && consumLunar !== consumIntrebat && consumDubios(consumValoare, consumUnit, isRezidential)) {
+      setConsumIntrebat(consumLunar);
+      showField(document.getElementById('consumLunar'));
+      return;
+    }
+    const fields = { consumLunar, suprafata: extra.suprafata.trim(), mesaj: values.mesaj.trim() };
+    const filled = Object.values(fields).filter(Boolean).length;
+    if (filled && (await enrich(fields))) trackEvent('lead_enrich_submitted', { fields: filled, segment });
+    finishExtra();
+  }
+
+  function finishExtra() {
+    setExtraDone(true);
+    scrollToDone();
+  }
+
+  // Ecranul următor începe sub antet, nu la titlul paginii „Cere oferte".
+  function scrollToDone() {
+    const el = doneRef.current;
+    if (!el) return;
+    window.scrollTo({
+      top: Math.max(window.scrollY + el.getBoundingClientRect().top - HEADER_H - 16, 0),
+      behavior: 'instant',
+    });
+  }
+
+  // După trimitere: cererea a plecat, cine închide pagina aici nu mai pierde
+  // nimic. „Ce vreți să rezolvați" e obligatoriu din 17 sept 2026; al doilea
+  // ecran e opțional și se poate sări.
   if (status === 'success' && !extraDone) {
+    const goal = extraPage === 'obiectiv';
+    const chip = (on: boolean) =>
+      `flex min-h-[46px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm leading-snug transition-colors ${
+        on
+          ? 'border-primary bg-primary/10 font-semibold text-gray-900 ring-1 ring-primary'
+          : 'border-gray-300 bg-white text-gray-800 hover:border-primary/50 hover:bg-primary/5'
+      }`;
     return (
-      <div className="space-y-5">
-        <StepBar step={EXTRA_STEP} />
+      <div
+        ref={doneRef}
+        data-cerere-inceputa
+        onKeyDown={goal ? undefined : (e) => onEnter(e, () => void saveOptional())}
+      >
+        <StepBar step={SUBMIT_STEP} title="Cererea a fost trimisă ✓" />
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 leading-relaxed">
-          <span className="font-semibold text-emerald-900">Cererea a fost trimisă ✓</span> Mai
-          aveți un pas: spuneți-ne ce vreți să rezolvați, ca firmele să vă facă o ofertă potrivită.
-        </div>
-
-        <div className="rounded-xl border border-border bg-white p-5 sm:p-6 space-y-4">
-          <fieldset ref={scopRef} tabIndex={-1} className="outline-none">
-            <legend className="block text-sm font-medium text-gray-700 mb-1">
-              Ce vreți să rezolvați? <span className="text-red-500">*</span>
-            </legend>
-            <p className="mb-2 text-[11px] text-gray-400">Puteți bifa mai multe.</p>
-            <div className="flex flex-wrap gap-1.5">
-              {SCOP_OPTIONS.map((o) => {
-                const on = scop.includes(o.value);
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      setScopError(false);
-                      setScop((cur) => (on ? cur.filter((v) => v !== o.value) : [...cur, o.value]));
-                    }}
-                    className={`rounded-full border px-3 py-1.5 text-xs text-left transition-colors ${
-                      on
-                        ? 'border-amber-500 bg-amber-50 text-amber-900 font-medium'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-            {scop.includes('independenta') && (
-              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 leading-relaxed">
-                {SCOP_INDEPENDENTA_HINT}
-              </p>
-            )}
-            {scop.includes('altceva') && (
-              <div className="mt-3">
-                <Input
-                  label="Spuneți-ne pe scurt"
-                  name="scopDetalii"
-                  type="textarea"
-                  placeholder="Ce ați vrea să obțineți de la sistem?"
-                  value={scopDetalii}
-                  onChange={(e) => setScopDetalii(e.target.value)}
-                />
-              </div>
-            )}
-            {scopError && (
-              <p className="mt-2 text-xs text-red-600">Alegeți cel puțin o variantă.</p>
-            )}
-          </fieldset>
-
-          {/* Doar cine a bifat „mă informez". Chips, nu dropdown: un singur tap,
-              iar răspunsul e ce primește omul de la noi prin email, nu un câmp
-              de formular oarecare. */}
-          {isSeInformeaza(details.termen) && (
-            <fieldset>
-              <legend className="block text-sm font-medium text-gray-700 mb-1">
-                Ce vă lipsește ca să mergeți mai departe?
+        {goal ? (
+          <div className="space-y-6">
+            <p className="text-sm leading-relaxed text-gray-600">
+              Mai aveți o întrebare, ca firmele să vă facă o ofertă potrivită.
+            </p>
+            <fieldset ref={scopRef} data-camp="scop" tabIndex={-1} className="outline-none">
+              <legend className="mb-1 block text-base font-semibold text-gray-900">
+                Ce vreți să rezolvați? <span className="text-red-500">*</span>
               </legend>
-              <p className="mb-2 text-[11px] text-gray-400">
-                Ați bifat că deocamdată vă informați. Vă trimitem pe email exact ce vă lipsește, iar
-                firmele știu să nu vă sune insistent.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {BLOCAJ_OPTIONS.map((o) => {
-                  const on = blocaj === o.value;
+              <p className="mb-2 text-xs text-gray-500">Puteți alege mai multe.</p>
+              <div className="grid gap-2">
+                {SCOP_OPTIONS.map((o) => {
+                  const on = scop.includes(o.value);
                   return (
                     <button
                       key={o.value}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => setBlocaj(on ? '' : o.value)}
-                      className={`rounded-full border px-3 py-1.5 text-xs text-left transition-colors ${
-                        on
-                          ? 'border-amber-500 bg-amber-50 text-amber-900 font-medium'
-                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-                      }`}
+                      onClick={() => {
+                        setScopError(false);
+                        setScop((cur) => (on ? cur.filter((v) => v !== o.value) : [...cur, o.value]));
+                      }}
+                      className={chip(on)}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-2 text-[11px] font-bold leading-none text-white ${
+                          on ? 'border-primary bg-primary' : 'border-gray-300 bg-white'
+                        }`}
+                      >
+                        {on && '✓'}
+                      </span>
                       {o.label}
                     </button>
                   );
                 })}
               </div>
-              {blocaj === 'altceva' && (
+              {scop.includes('independenta') && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 leading-relaxed">
+                  {SCOP_INDEPENDENTA_HINT}
+                </p>
+              )}
+              {scop.includes('altceva') && (
                 <div className="mt-3">
                   <Input
                     label="Spuneți-ne pe scurt"
-                    name="blocajDetalii"
+                    name="scopDetalii"
                     type="textarea"
-                    placeholder="Ce v-ar ajuta să decideți?"
-                    value={blocajDetalii}
-                    onChange={(e) => setBlocajDetalii(e.target.value)}
+                    placeholder="Ce ați vrea să obțineți de la sistem?"
+                    value={scopDetalii}
+                    onChange={(e) => setScopDetalii(e.target.value)}
                   />
                 </div>
               )}
+              {scopError && <FieldError>Alegeți cel puțin un răspuns.</FieldError>}
             </fieldset>
-          )}
 
-          <ConsumField
-            valoare={details.consumLunar}
-            unit={consumUnit}
-            unknown={unknown.consumLunar}
-            onValoare={(v) => setDetail('consumLunar', v)}
-            onUnit={setConsumUnit}
-            onToggle={() => toggleUnknown('consumLunar')}
-            avertisment={
-              !unknown.consumLunar && consumIntrebat === `${details.consumLunar.trim()} ${consumUnit}`
-                ? consumDubios(details.consumLunar.trim(), consumUnit, isRezidential)
-                : null
-            }
-          />
-
-          <div>
-            <Input
-              label="Mesaj pentru instalatori"
-              name="mesaj"
-              type="textarea"
-              placeholder={
-                isRezidential
-                  ? 'Alte detalii utile (ex: acoperiș în două ape, umbrire parțială după-amiaza)...'
-                  : 'Descrieți pe scurt proiectul...'
-              }
-              value={values.mesaj}
-              onChange={(e) => set('mesaj', e.target.value)}
-            />
-            <p className="mt-1 text-[11px] text-gray-400">
-              Nu includeți date de contact în mesaj, le avem deja din pasul anterior.
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            disabled={extraStatus === 'saving'}
-            onClick={() => void saveExtraStep()}
-            className="w-full"
-          >
-            {extraStatus === 'saving' ? 'Se salvează...' : 'Salvează și încheie'}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  // Uploadul de poze vine DUPĂ trimitere, intenționat: pe mobil un câmp de fișier
-  // înainte de submit pierde cereri, iar o cerere fără poze e tot o cerere.
-  if (status === 'success') {
-    const subject = `Poze pentru cererea mea${leadRef ? ` (ref. ${leadRef})` : ''}`;
-    const mailto = `mailto:${PHOTO_INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-      'Atașez pozele cu acoperișul și cu tabloul electric.\n\n(Nu ștergeți referința din subiect, după ea legăm pozele de cererea dumneavoastră.)',
-    )}`;
-
-    const chosenFirms = firms.filter((f) => firme.includes(f.slug)).map((f) => f.name);
-
-    const panelSelects: FieldSpec[] = [
-      {
-        name: 'fazare',
-        label: 'Alimentare electrică',
-        options: opts(PHASE_TYPES),
-        hint: 'Scrie pe contor sau pe siguranța generală.',
-      },
-      { name: 'stocare', label: 'Baterie de stocare', options: opts(STORAGE_OPTIONS) },
-      { name: 'wallbox', label: 'Stație de încărcare auto', options: opts(WALLBOX_OPTIONS) },
-    ];
-
-    return (
-      <div className="space-y-6">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
-          <h3 className="font-bold text-emerald-900">Cererea a fost trimisă ✓</h3>
-          <p className="mt-1 text-sm text-emerald-800">
-            {chosenFirms.length > 0 && (
-              <>
-                Am notat că doriți oferte de la {chosenFirms.join(', ')}.{' '}
-              </>
+            {/* Doar cine a bifat „mă informez". Răspunsul e ce primește omul de la
+                noi prin email, nu un câmp de formular oarecare. */}
+            {isSeInformeaza(details.termen) && (
+              <div>
+                <ChoiceField
+                  name="blocaj"
+                  label="Ce vă lipsește ca să mergeți mai departe?"
+                  options={BLOCAJ_OPTIONS}
+                  value={blocaj}
+                  onChange={(_, v) => setBlocaj(v)}
+                  stacked
+                  hint="Vă trimitem pe email exact ce vă lipsește, iar firmele știu să nu vă sune insistent."
+                />
+                {blocaj === 'altceva' && (
+                  <div className="mt-3">
+                    <Input
+                      label="Spuneți-ne pe scurt"
+                      name="blocajDetalii"
+                      type="textarea"
+                      placeholder="Ce v-ar ajuta să decideți?"
+                      value={blocajDetalii}
+                      onChange={(e) => setBlocajDetalii(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
             )}
-            Am trimis-o firmelor de instalare din zona dumneavoastră. Cele care o preiau vă
-            sună direct. Mai jos puteți completa câteva detalii, dar nu e obligatoriu.
-          </p>
-        </div>
 
-        {/* Pozele, primele după confirmare (28 oct 2026): sunt singurul detaliu
-            care schimbă câte firme preiau cererea, vezi PhotoPitch. Încărcarea
-            are nevoie de cererea salvată și de tokenul ei; fără ele (răspuns
-            vechi din cache, PORTAL_SECRET lipsă) rămâne varianta pe email. */}
-        {leadRef && photoToken ? (
-          <LeadPhotoUpload leadId={leadRef} token={photoToken} mailtoFallback={mailto} />
-        ) : (
-          <div className={PHOTO_CARD_CLASS}>
-            <PhotoPitch />
-            <a
-              href={mailto}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
+            <Button
+              key="obiectiv"
+              type="button"
+              variant="primary"
+              size="lg"
+              disabled={extraStatus === 'saving'}
+              onClick={() => void saveGoal()}
+              className="w-full"
             >
-              Trimite pozele pe email
-            </a>
+              {extraStatus === 'saving' ? 'Se salvează...' : 'Continuă'}
+            </Button>
           </div>
-        )}
-
-        {contUrl && <FollowRequestCTA contUrl={contUrl} contEmail={contEmail} leadId={leadRef} />}
-
-        {/* Restul detaliilor. Fără buton de salvare: fiecare răspuns pleacă
-            singur spre cerere, vezi scheduleSave. */}
-        <div className="rounded-xl border border-border bg-white p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
+        ) : (
+          <div className="space-y-5">
             <div>
-              <p className="font-semibold text-gray-900">Mai puteți adăuga</p>
-              <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                Firmele văd cererea într-o listă și aleg pe care o preiau. Fiecare detaliu în plus
-                scade numărul de întrebări la primul telefon.
+              <p className="text-base font-semibold text-gray-900">
+                Câteva detalii în plus <span className="font-normal text-gray-500">(opțional)</span>
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-gray-600">
+                Cu ele, firma vă pune mai puține întrebări la telefon.
               </p>
             </div>
-            <SaveHint status={enrichStatus} />
-          </div>
 
-          <Meter answered={panelAnswered} total={PANEL_KEYS.length} />
+            <div data-camp="consumLunar">
+              <ConsumField
+                valoare={details.consumLunar}
+                unit={consumUnit}
+                unknown={unknown.consumLunar}
+                onValoare={(v) => setDetail('consumLunar', v)}
+                onUnit={setConsumUnit}
+                onToggle={() => toggleUnknown('consumLunar')}
+                avertisment={
+                  !unknown.consumLunar && consumIntrebat === `${details.consumLunar.trim()} ${consumUnit}`
+                    ? consumDubios(details.consumLunar.trim(), consumUnit, isRezidential)
+                    : null
+                }
+              />
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label={isRezidential ? 'Suprafață acoperiș (mp)' : 'Suprafață estimată (mp)'}
               name="suprafata"
@@ -1120,17 +1285,123 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               value={extra.suprafata}
               onChange={(e) => setExtraField('suprafata', e.target.value)}
             />
-            {panelSelects.map((f) => (
-              <SelectField
-                key={f.name}
-                field={f}
-                value={extra[f.name as PanelKey]}
-                onChange={setExtraField}
-              />
-            ))}
-          </div>
 
+            <Input
+              label="Mesaj pentru instalatori"
+              name="mesaj"
+              type="textarea"
+              placeholder={
+                isRezidential
+                  ? 'ex: acoperiș în două ape, umbră după-amiaza'
+                  : 'Descrieți pe scurt proiectul'
+              }
+              value={values.mesaj}
+              onChange={(e) => set('mesaj', e.target.value)}
+              hint="Fără telefon sau email în mesaj, le avem deja."
+            />
+
+            <div className="space-y-2">
+              <Button
+                key="optionale"
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={extraStatus === 'saving'}
+                onClick={() => void saveOptional()}
+                className="w-full"
+              >
+                {extraStatus === 'saving' ? 'Se salvează...' : 'Salvează și încheie'}
+              </Button>
+              <button
+                type="button"
+                onClick={finishExtra}
+                className="min-h-[44px] w-full text-sm font-medium text-gray-600 hover:text-gray-900"
+              >
+                Sar peste
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Confirmarea. Pozele se cer înainte de trimitere; aici apar doar dacă lipsesc
+  // sau dacă n-au urcat, ca reîncercare.
+  if (status === 'success') {
+    const subject = `Poze pentru cererea mea${leadRef ? ` (ref. ${leadRef})` : ''}`;
+    const mailto = `mailto:${PHOTO_INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+      'Atașez pozele cu acoperișul și cu tabloul electric.\n\n(Nu ștergeți referința din subiect, după ea legăm pozele de cererea dumneavoastră.)',
+    )}`;
+
+    const chosenFirms = firms.filter((f) => firme.includes(f.slug)).map((f) => f.name);
+    // Punctajul estimativ Casa Verde Baterii (16 nov 2026), doar la cererile pe
+    // AFM baterii cu capacitatea completată.
+    const cvb = cvbEstimate(details);
+    // Lista „Ca să primiți oferte potrivite”, din contul clientului, direct aici
+    // (16 nov 2026). Doar când n-a pus poze și nu e deja pe ecran cardul de
+    // reîncercare (poze care n-au urcat), ca să nu se dubleze.
+    const showChecklist = Boolean(leadRef && photoToken) && photos.length === 0;
+
+    return (
+      <div ref={doneRef} data-cerere-inceputa className="space-y-6">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+          <h3 className="font-bold text-emerald-900">Cererea a fost trimisă ✓</h3>
+          <p className="mt-1 text-sm text-emerald-800">
+            {chosenFirms.length > 0 && (
+              <>
+                Am notat că doriți oferte de la {chosenFirms.join(', ')}.{' '}
+              </>
+            )}
+            Am trimis-o firmelor de instalare din zona dumneavoastră. Cele care o preiau vă
+            sună direct.
+          </p>
         </div>
+
+        {showChecklist && leadRef && (
+          <LeadDetailsChecklist
+            leadId={leadRef}
+            token={photoToken}
+            photoCount={photos.length}
+            adresa=""
+            coordonate=""
+          />
+        )}
+
+        {/* Pozele care n-au urcat la trimitere (internet slab, fișier refuzat).
+            Fără token (răspuns vechi din cache) rămâne varianta pe email. */}
+        {photoFailures > 0 &&
+          (leadRef && photoToken ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-amber-800">
+                {photoFailures === 1
+                  ? 'O poză n-a ajuns la noi. Încercați din nou:'
+                  : `${photoFailures} poze n-au ajuns la noi. Încercați din nou:`}
+              </p>
+              <LeadPhotoUpload leadId={leadRef} token={photoToken} mailtoFallback={mailto} />
+            </div>
+          ) : (
+            <p className="text-sm text-amber-800">
+              Pozele n-au putut fi încărcate.{' '}
+              <a href={mailto} className="underline">
+                Trimiteți-le pe email
+              </a>
+              , le legăm noi de cerere.
+            </p>
+          ))}
+
+        {/* Asistentul (pilot 12 nov 2026; din 18 nov pe toate lucrările). Cererea
+            e deja trimisă; conversația doar o completează, deci nu poate pierde
+            cereri. Ruta răspunde „neeligibil” dacă pilotul e oprit. */}
+        {leadRef && photoToken && (ASISTENT_TIPURI as readonly string[]).includes(details.tipLucrare) && (
+          <AsistentCerere leadId={leadRef} token={photoToken} sursa="confirmare" />
+        )}
+
+        {contUrl && <FollowRequestCTA contUrl={contUrl} contEmail={contEmail} leadId={leadRef} />}
+
+        {/* Punctajul Casa Verde Baterii, compact și după ce mai are omul de
+            făcut (poze, asistentul, contul): e un bonus, nu tema paginii. */}
+        {cvb && <CvbScoreBox estimate={cvb} />}
 
         {/* Nimic promoțional nu stă lângă formular: pagina are o singură treabă,
             să producă cererea, iar un click pe altceva e o cerere pierdută. După
@@ -1144,53 +1415,25 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
     );
   }
 
-  const step4Selects: FieldSpec[] = [
-    // Prima întrebare a pasului: schimbă înțelesul câmpului de putere de sub ea
-    // și, pe /cereri, tot ce ofertează firma. Vezi WORK_TYPES.
-    {
-      name: 'tipLucrare',
-      label: 'Ce lucrare vă trebuie',
-      options: opts(WORK_TYPES),
-      required: true,
-    },
-    { name: 'tipAcoperis', label: 'Tip acoperiș', options: opts(roofTypes), required: true },
-    // Obligatorii din 18 aug 2026. Sunt primele două întrebări pe care le pune
-    // firma care ofertează, iar o cerere fără ele ajunge pe /cereri ca un card
-    // gol: județ, tip de casă și nimic din ce decide prețul. Ambele au ieșire
-    // onestă în listă („Deocamdată mă informez", „Nu știu încă"), deci nu forțăm
-    // pe nimeni să inventeze un răspuns.
-    { name: 'termen', label: 'Cât de repede vreți instalarea', options: opts(TIMELINE_OPTIONS), required: true },
-    { name: 'finantare', label: 'Cum finanțați investiția', options: opts(financingTypes), required: true },
-    // Bugetul orientativ (16 sept 2026): toți instalatorii îl cer la primul
-    // telefon. Nu ca să ofereze la maximum, ci ca să aleagă componentele care
-    // încap, de exemplu panouri și invertor acum, bateria într-o etapă viitoare.
-    {
-      name: 'buget',
-      label: 'Buget orientativ',
-      options: opts(budgetBands),
-      required: true,
-      hint: 'Ajută firma să aleagă componentele care se încadrează în buget, de exemplu panourile și invertorul acum, bateria mai târziu.',
-    },
-    // Cerut de instalatori pe 18 aug 2026: fără branșament nu se racordează
-    // nimic, iar ei aflau abia la fața locului.
-    {
-      name: 'bransament',
-      label: 'Branșament electric la locul instalării',
-      options: opts(CONNECTION_OPTIONS),
-      required: true,
-      hint: 'Adică există deja contor și contract de energie pe adresa aceea.',
-    },
-  ];
+  const errorCount = Object.keys(errors).length;
 
   return (
     <>
-      {/* Progres. Pe un formular scurt bara nu e decor: spune din start că sunt
-          cinci pași scurți, nu cincisprezece câmpuri. */}
-      <div className="mb-5">
-        <StepBar step={step} onBack={step > 0 ? goBack : undefined} />
-      </div>
+      {/* `key`: Safari pe iPhone nu redesenează bara lipită când i se schimbă doar
+          textul; rămânea scris pasul dinainte. */}
+      <StepBar key={step} step={step} onBack={step > 0 ? goBack : undefined} />
 
-      <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => onEnter(e, () => void goNext())}
+        data-cerere-inceputa={step > 0 || undefined}
+        data-se-scrie={typing || undefined}
+        onFocus={onFormFocus}
+        onBlur={onFormBlur}
+        noValidate
+        className="space-y-4"
+      >
         {step === 0 && (
           <div className="space-y-5">
             {/* Ambele segmente pe același ecran, din 10 septembrie 2026. Înainte
@@ -1254,20 +1497,15 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               required
               value={values.judet}
               onValueChange={(v) => set('judet', v)}
+              error={errors.judet}
             />
-            <div>
-              <Input
-                label="Localitate"
-                name="localitate"
-                required
-                placeholder={isRezidential ? 'ex: Comuna Berceni' : 'ex: Ploiești'}
-                value={values.localitate}
-                onChange={(e) => set('localitate', e.target.value)}
-              />
-              <p className="mt-1 text-[11px] text-gray-400">
-                Orașul sau comuna. Firmele estimează deplasarea înainte să vă sune.
-              </p>
-            </div>
+            <LocalitateInput
+              judet={values.judet}
+              value={values.localitate}
+              onChange={(v) => set('localitate', v)}
+              placeholder={isRezidential ? 'ex: Berceni' : 'ex: Ploiești'}
+              error={errors.localitate}
+            />
             {/* Aici, nu pe pasul de contact: lista depinde de județ, iar omul
                 tocmai l-a ales. Lipsește cu totul când pagina nu dă lista
                 (formularul de pe /despre). */}
@@ -1278,11 +1516,12 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
         )}
 
         {step === 2 && (
-          <div className="space-y-4">
+          <div className="space-y-4" onFocus={contactFocused}>
             {isRezidential ? (
               <Input
                 label="Nume și prenume"
                 name="numeContact"
+                error={errors.numeContact}
                 required
                 autoComplete="name"
                 placeholder="Ion Popescu"
@@ -1294,6 +1533,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
                 <Input
                   label="Nume companie"
                   name="numeCompanie"
+                error={errors.numeCompanie}
                   required
                   autoComplete="organization"
                   placeholder="SC Firma SRL"
@@ -1303,6 +1543,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
                 <Input
                   label="Nume contact"
                   name="numeContact"
+                error={errors.numeContact}
                   required
                   autoComplete="name"
                   placeholder="Ion Popescu"
@@ -1316,6 +1557,7 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               <PhoneInput
                 label="Telefon"
                 name="telefon"
+                error={errors.telefon}
                 required
                 placeholder="0740 123 456"
                 value={values.telefon}
@@ -1324,129 +1566,278 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               <Input
                 label="Email"
                 name="email"
+                error={errors.email || emailTypo.message}
                 type="email"
                 required
                 inputMode="email"
                 autoComplete="email"
                 placeholder={isRezidential ? 'nume@email.ro' : 'contact@firma.ro'}
                 value={values.email}
-                onChange={(e) => set('email', e.target.value)}
+                onChange={(e) => {
+                  set('email', e.target.value);
+                  emailTypo.clear();
+                }}
+                onBlur={emailTypo.onBlur}
               />
             </div>
-
-            {/* Opțional deliberat: un câmp obligatoriu în plus pe pasul de contact
-                costă mai mult decât aduce. Cine îl completează primește un apel
-                când poate răspunde, cine nu, e sunat ca până acum. */}
-            <fieldset>
-              <legend className="block text-sm font-medium text-gray-700">
-                Când vă putem suna? <span className="text-gray-400">(opțional)</span>
-              </legend>
-              <p className="mt-1 text-xs text-gray-500">
-                Instalatorul vede intervalul înainte să vă sune.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {CALL_WINDOW_OPTIONS.map((o) => {
-                  const on = values.intervalApel === o.value;
-                  return (
-                    <button
-                      key={o.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => set('intervalApel', on ? '' : o.value)}
-                      className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
-                        on
-                          ? 'border-primary bg-primary/10 font-semibold text-secondary-dark'
-                          : 'border-border bg-white text-gray-600 hover:border-primary/40'
-                      }`}
-                    >
-                      {o.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
           </div>
         )}
 
-        {step === 3 && (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-600 leading-relaxed">
-              Instalatorii întreabă oricum astea la primul telefon, iar un răspuns aici
-              vă aduce o ofertă mai apropiată de prețul final. Unde nu știți, alegeți
-              &bdquo;nu știu&rdquo; sau bifați căsuța: e un răspuns bun, spune firmei de unde
-              să pornească discuția.
-            </p>
+        {STEPS[step].id === 'lucrare' && (
+          <div className="space-y-5" data-pas="lucrare">
+            {/* Prima întrebare: schimbă înțelesul câmpului de putere de sub ea și,
+                pe /cereri, tot ce ofertează firma. Vezi WORK_TYPES. */}
+            <ChoiceField
+              name="tipLucrare"
+              label="Ce lucrare vă trebuie"
+              options={WORK_TYPES}
+              value={details.tipLucrare}
+              onChange={setDetail}
+              required
+              stacked
+              error={errors.tipLucrare}
+            />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {step4Selects.map((f) => (
-                <SelectField
-                  key={f.name}
-                  field={f}
-                  value={details[f.name as Step4Key]}
+            <Select
+              label="Tip acoperiș"
+              name="tipAcoperis"
+              options={opts(roofTypes)}
+              required
+              value={details.tipAcoperis}
+              onValueChange={(v) => setDetail('tipAcoperis', v)}
+              error={errors.tipAcoperis}
+            />
+
+            {/* La retrofit, întrebarea își schimbă înțelesul: nu mai e „ce
+                putere vrei", ci „ce ai deja". Un prosumator care voia doar o
+                baterie n-avea ce răspunde la prima și scria o cifră inventată. */}
+            <NumberWithUnknown
+              name="putere"
+              label={retrofit ? 'Puterea sistemului pe care îl aveți (kW)' : 'Putere dorită (kW)'}
+              placeholder={retrofit ? 'ex: 6' : isRezidential ? 'ex: 5' : 'ex: 200'}
+              value={details.putere}
+              unknown={unknown.putere}
+              onChange={setDetail}
+              onToggle={toggleUnknown}
+              unknownLabel={
+                retrofit ? 'Nu știu ce putere are' : 'Nu știu, aștept recomandarea instalatorului'
+              }
+              required
+              error={errors.putere}
+            />
+
+            {/* Invertorul pe care îl are deja (19 nov 2026, cerut de
+                Greenseiro): pe unul care nu e hibrid bateria cere alt
+                invertor, deci schimbă mult prețul. Obligatoriu, cu „Nu știu”
+                în listă, ca alimentarea. Marca și modelul rămân opționale. */}
+            {intrebInvertor && (
+              <>
+                <ChoiceField
+                  name="invertorTip"
+                  label="Invertorul pe care îl aveți"
+                  options={INVERTOR_OPTIONS}
+                  value={details.invertorTip}
                   onChange={setDetail}
+                  required
+                  stacked
+                  hint="Hibrid înseamnă că are intrare pentru baterie. Schimbă mult prețul ofertei."
+                  error={errors.invertorTip}
                 />
-              ))}
+                <Input
+                  label="Marca și modelul invertorului (opțional)"
+                  name="invertorModel"
+                  placeholder="ex: Huawei SUN2000-6KTL-L1"
+                  value={details.invertorModel}
+                  onChange={(e) => setDetail('invertorModel', e.target.value)}
+                  hint="Scrie pe eticheta de pe lateralul invertorului sau în aplicația de monitorizare."
+                />
+              </>
+            )}
 
-              {/* La retrofit, întrebarea își schimbă înțelesul: nu mai e „ce
-                  putere vrei", ci „ce ai deja". Un prosumator care voia doar o
-                  baterie n-avea ce răspunde la prima și scria o cifră inventată. */}
+            {/* Numai la „doar baterie". Are propriul câmp fiindcă e al doilea
+                număr al cererii, iar până acum clientul îl scria în „Putere",
+                singurul loc liber: un prosumator din București a trecut acolo
+                15, adică bateria pe care o vrea, nu puterea panourilor. */}
+            {details.tipLucrare === 'doar-baterie' && (
               <NumberWithUnknown
-                name="putere"
-                label={retrofit ? 'Puterea sistemului pe care îl aveți (kW)' : 'Putere dorită (kW)'}
-                placeholder={retrofit ? 'ex: 6' : isRezidential ? 'ex: 5' : 'ex: 200'}
-                value={details.putere}
-                unknown={unknown.putere}
+                name="capacitateBaterie"
+                label="Ce capacitate de baterie vreți (kWh)"
+                placeholder="ex: 15"
+                value={details.capacitateBaterie}
+                unknown={unknown.capacitateBaterie}
                 onChange={setDetail}
                 onToggle={toggleUnknown}
-                unknownLabel={
-                  retrofit ? 'Nu știu ce putere are' : 'Nu știu, aștept recomandarea instalatorului'
+                unknownLabel="Nu știu, aștept recomandarea instalatorului"
+              />
+            )}
+          </div>
+        )}
+
+        {/* Termenul și finanțarea sunt obligatorii din 18 aug 2026, bugetul din 16
+            sept: sunt primele întrebări ale firmei la telefon și decid prețul.
+            Toate au ieșire onestă, deci nu forțăm pe nimeni să inventeze. */}
+        {STEPS[step].id === 'plan' && (
+          <div className="space-y-6" data-pas="plan">
+            <ChoiceField
+              name="termen"
+              label="Cât de repede vreți instalarea"
+              options={TIMELINE_OPTIONS}
+              value={details.termen}
+              onChange={setDetail}
+              required
+              error={errors.termen}
+            />
+            {/* Luna montajului (16 dec 2026): cererile „peste 3 luni” stau în lista
+                „Programate” și intră la firme cu o lună înainte, ca una nouă
+                (lib/programare-shared). Firmele le ocoleau când stăteau în feed. */}
+            {details.termen === 'peste-3-luni' && (
+              <ChoiceField
+                name="lunaMontaj"
+                label="Din ce lună vreți montajul"
+                options={lunaChoices}
+                value={details.lunaMontaj}
+                onChange={setDetail}
+                required
+                hint={
+                  details.lunaMontaj
+                    ? `Pe ${dataIntrareLabel(details.lunaMontaj)}, cererea intră la firmele din județ, ca să aveți o lună să alegeți firma. Luna se poate schimba oricând din email.`
+                    : 'Cererea intră la firmele din județ cu o lună înainte, ca să aveți timp să alegeți firma. Luna se poate schimba oricând din email.'
                 }
-                required
+                error={errors.lunaMontaj}
               />
+            )}
+            <ChoiceField
+              name="finantare"
+              label="Cum finanțați investiția"
+              options={financingTypes}
+              value={details.finantare}
+              onChange={setDetail}
+              required
+              stacked
+              error={errors.finantare}
+            />
+            {/* „Cât depinde proiectul de finanțarea AFM?” (16 nov 2026, varianta A
+                a lui Radu): firmele ocolesc cererile care așteaptă un program, dar
+                o parte din oameni fac lucrarea oricum. */}
+            {isProgramFinancing(details.finantare) && (
+              <ChoiceField
+                name="dependentaFinantare"
+                label={dependentaQuestion(details.finantare)}
+                options={DEPENDENTA_OPTIONS}
+                value={details.dependentaFinantare}
+                onChange={setDetail}
+                required
+                stacked
+                error={errors.dependentaFinantare}
+              />
+            )}
+            <ChoiceField
+              name="buget"
+              label="Buget orientativ"
+              options={budgetBands}
+              value={details.buget}
+              onChange={setDetail}
+              required
+              hint="Firma alege componentele care intră în buget, de exemplu panourile și invertorul acum, bateria mai târziu."
+              error={errors.buget}
+            />
+          </div>
+        )}
 
-              {/* Numai la „doar baterie". Are propriul câmp fiindcă e al doilea
-                  număr al cererii, iar până acum clientul îl scria în „Putere",
-                  singurul loc liber: un prosumator din București a trecut acolo
-                  15, adică bateria pe care o vrea, nu puterea panourilor. */}
-              {details.tipLucrare === 'doar-baterie' && (
-                <NumberWithUnknown
-                  name="capacitateBaterie"
-                  label="Ce capacitate de baterie vreți (kWh)"
-                  placeholder="ex: 15"
-                  value={details.capacitateBaterie}
-                  unknown={unknown.capacitateBaterie}
-                  onChange={setDetail}
-                  onToggle={toggleUnknown}
-                  unknownLabel="Nu știu, aștept recomandarea instalatorului"
+        {STEPS[step].id === 'detalii' && (
+          <div className="space-y-6" data-pas="detalii">
+            {/* Cerut de instalatori pe 18 aug 2026: fără branșament nu se
+                racordează nimic, iar ei aflau abia la fața locului. */}
+            <ChoiceField
+              name="bransament"
+              label="Branșament electric la locul instalării"
+              options={CONNECTION_OPTIONS}
+              value={details.bransament}
+              onChange={setDetail}
+              required
+              hint="Adică există deja contor și contract de energie pe adresa aceea."
+              error={errors.bransament}
+            />
+            {/* Obligatorie din 13 nov 2026, cu „Nu știu” în listă: decide
+                invertorul, deci e în prima ofertă. */}
+            <ChoiceField
+              name="fazare"
+              label="Alimentare electrică"
+              options={PHASE_TYPES}
+              value={details.fazare}
+              onChange={setDetail}
+              required
+              hint="Scrie pe contor sau pe siguranța generală."
+              error={errors.fazare}
+            />
+            {/* La „doar baterie” răspunsul e deja în tipul lucrării. */}
+            {details.tipLucrare !== 'doar-baterie' && (
+              <ChoiceField
+                name="stocare"
+                label="Baterie de stocare (opțional)"
+                options={STORAGE_OPTIONS}
+                value={extra.stocare}
+                onChange={setExtraField}
+              />
+            )}
+
+            {/* Cu trei răspunsuri din 14 dec 2026, ca la baterie. Cât a fost bifă
+                (3–14 dec), golul putea însemna și „nu”, și „n-am citit”, deci nu
+                se putea număra câți vor stație. */}
+            <ChoiceField
+              name="wallbox"
+              label="Stație de încărcare auto (opțional)"
+              options={WALLBOX_OPTIONS}
+              value={extra.wallbox}
+              onChange={setExtraField}
+              hint="Pentru mașină electrică sau hibrid plug-in."
+            />
+          </div>
+        )}
+
+        {/* Ultimul pas: pozele, opționale, și acordul, lângă butonul care trimite.
+            Cât a stat la capătul pasului de detalii, sub butonul sticky, acordul
+            nebifat a fost cea mai deasă greșeală de pe telefon. */}
+        {step === SUBMIT_STEP && (
+          <div className="space-y-5" data-pas="poze">
+            <LeadPhotoPicker photos={photos} onChange={setPhotos} />
+
+            <div data-camp="gdpr">
+              <label
+                htmlFor="gdpr"
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 ${
+                  errors.gdpr ? 'border-red-500 bg-red-50/50' : gdpr ? 'border-primary bg-primary/5' : 'border-gray-300'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  id="gdpr"
+                  name="gdpr"
+                  required
+                  checked={gdpr}
+                  onChange={(e) => {
+                    clearError('gdpr');
+                    setGdpr(e.target.checked);
+                  }}
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
                 />
-              )}
-            </div>
-
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                id="gdpr"
-                name="gdpr"
-                required
-                checked={gdpr}
-                onChange={(e) => setGdpr(e.target.checked)}
-                className="mt-1 w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-              />
-              <label htmlFor="gdpr" className="text-xs text-gray-600 leading-relaxed">
-                Sunt de acord cu prelucrarea datelor personale conform{' '}
-                <a
-                  href="/politica-confidentialitate"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-gray-900"
-                >
-                  Politicii de Confidențialitate
-                </a>
-                . Datele vor fi transmise firmelor de instalare care acoperă zona mea și, dacă am
-                indicat că doresc finanțare, credit sau un program de sprijin ori că nu am decis
-                încă, unui partener de finanțare, pentru a mă contacta cu oferte. Dacă am indicat
-                fonduri proprii, cererea nu se transmite unui partener de finanțare. *
+                <span className="text-xs text-gray-600 leading-relaxed">
+                  Sunt de acord cu prelucrarea datelor personale conform{' '}
+                  <a
+                    href="/politica-confidentialitate"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-gray-900"
+                  >
+                    Politicii de Confidențialitate
+                  </a>
+                  . Datele vor fi transmise firmelor de instalare care acoperă zona mea și, dacă am
+                  indicat că doresc finanțare, credit sau un program de sprijin ori că nu am decis
+                  încă, unui partener de finanțare, pentru a mă contacta cu oferte. Dacă am indicat
+                  fonduri proprii, cererea nu se transmite unui partener de finanțare. *
+                </span>
               </label>
+              {errors.gdpr && <FieldError>{errors.gdpr}</FieldError>}
             </div>
           </div>
         )}
@@ -1457,9 +1848,13 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
             /despre, p-6 aici).
             Pasul 0 n-are buton: cardurile avansează singure. */}
         {step > 0 && (
-          <div className="max-md:sticky max-md:bottom-0 max-md:z-30 max-md:-mx-5 max-md:-mb-5 max-md:px-5 max-md:pt-3 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:bg-linear-to-t from-white via-white/95 to-transparent">
+          <div
+            className={`${typing ? '' : 'max-md:sticky max-md:bottom-0'} max-md:z-10 max-md:-mx-5 max-md:-mb-5 max-md:rounded-b-xl max-md:px-5 max-md:pt-3 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:bg-linear-to-t from-white via-white/95 to-transparent`}
+          >
             {step < SUBMIT_STEP ? (
+              // `key` diferit de butonul de trimitere, vezi comentariul de la STEPS.
               <Button
+                key="continua"
                 type="button"
                 variant="primary"
                 size="lg"
@@ -1470,18 +1865,33 @@ export default function LeadForm({ firms = [], preselectedSlug, sourcePage = 'ce
               </Button>
             ) : (
               <Button
+                key="trimite"
                 type="submit"
-                variant="primary"
+                variant={photos.length ? 'primary' : 'outline'}
                 size="lg"
                 disabled={status === 'submitting'}
-                className="w-full max-md:shadow-lg max-md:shadow-gray-900/15"
+                className={`w-full max-md:shadow-lg max-md:shadow-gray-900/15 ${photos.length ? '' : 'bg-white'}`}
               >
-                {status === 'submitting' ? 'Se trimite...' : 'Trimite Cererea'}
+                {status === 'submitting'
+                  ? 'Se trimite...'
+                  : photos.length
+                    ? `Trimite cererea cu ${photos.length === 1 ? 'poza' : `cele ${photos.length} poze`}`
+                    : 'Trimite cererea fără poze'}
               </Button>
             )}
-            <p className="mt-2 text-center text-[11px] text-gray-400">
-              Gratuit, fără obligații.
-            </p>
+            {uploadNote ? (
+              <p className="mt-2 text-center text-xs font-medium text-gray-700" role="status">
+                {uploadNote}
+              </p>
+            ) : (
+              <p className={`mt-2 text-center text-xs ${errorCount ? 'font-medium text-red-600' : 'text-gray-500'}`}>
+                {errorCount === 0
+                  ? 'Gratuit, fără obligații.'
+                  : errorCount === 1
+                    ? 'Mai e un câmp de completat.'
+                    : `Mai sunt ${errorCount} câmpuri de completat.`}
+              </p>
+            )}
           </div>
         )}
       </form>

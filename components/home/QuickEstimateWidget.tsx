@@ -185,8 +185,10 @@ export default function QuickEstimateWidget({
         <p id="widget-ipoteze" className="mt-4 pt-4 border-t border-border text-xs text-gray-500">
           Estimare pentru {JUDET_IMPLICIT}, la un tarif de{' '}
           {DEFAULT_TARIFF_RON_PER_KWH.toFixed(2).replace('.', ',')} lei/kWh și{' '}
-          {Math.round(autoconsum * 100)}% autoconsum, cota tipică {isRezidential ? 'la casă' : 'la firmă'}.
-          Prețul e mediana ofertelor reale cu montaj din {priceCurve.stores} magazine. Pentru județul
+          {Math.round(autoconsum * 100)}% autoconsum, cota tipică {isRezidential ? 'la casă' : 'la firmă'}. Prețul
+          folosit în calcul e același vara și iarna, cu {PRET_SURPLUS.toFixed(2).replace('.', ',')} lei pe kWh trimis în
+          rețea.
+          Prețul sistemului e mediana ofertelor reale cu montaj din {priceCurve.stores} magazine. Pentru județul
           dumneavoastră și celelalte reglaje, deschideți calculatorul complet.
         </p>
       )}

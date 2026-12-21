@@ -3,7 +3,18 @@
 import { useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { useRouter } from 'next/navigation';
-import { OFFER_MAX_BYTES, OFFER_MAX_FILES, OFFER_TYPES, fileSizeLabel, offerPrefix, safeOfferName } from '@/lib/oferte-shared';
+import {
+  OFFER_MAX_BYTES,
+  OFFER_MAX_FILES,
+  OFFER_TYPES,
+  PUTERE_ERROR,
+  VALOARE_ERROR,
+  fileSizeLabel,
+  offerPrefix,
+  parseKw,
+  parseLei,
+  safeOfferName,
+} from '@/lib/oferte-shared';
 import type { PortalOffer } from './PortalClaimCard';
 
 // Oferta trimisă prin platformă, pe cardul cererii din portal (din 23 oct
@@ -30,27 +41,44 @@ export default function PortalOfferBox({
   const [putere, setPutere] = useState('');
   const [mesaj, setMesaj] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Eroarea stă sub câmpul ei; „trimitere” e pentru ce vine de la server.
+  const [error, setError] = useState<{ field: 'fisier' | 'valoare' | 'putere' | 'trimitere'; text: string } | null>(null);
   const [done, setDone] = useState(false);
+
+  // Imediat după trimitere, până vine pagina nouă de pe server, oferta contează deja ca trimisă.
+  const sent = offers.length > 0 || done;
 
   if (!offers.length && !canSend) return null;
 
   function pick(list: FileList | null) {
     setError(null);
-    const chosen = Array.from(list ?? []).slice(0, OFFER_MAX_FILES);
+    const chosen = Array.from(list ?? []);
+    if (!chosen.length) return;
+    if (chosen.length > OFFER_MAX_FILES) {
+      setError({ field: 'fisier', text: `Poți trimite cel mult ${OFFER_MAX_FILES} fișiere.` });
+      return;
+    }
     const tooBig = chosen.find((f) => f.size > OFFER_MAX_BYTES);
     if (tooBig) {
-      setError(`„${tooBig.name}" are peste ${fileSizeLabel(OFFER_MAX_BYTES)}.`);
+      setError({ field: 'fisier', text: `„${tooBig.name}” are peste ${fileSizeLabel(OFFER_MAX_BYTES)}.` });
       return;
     }
     setFiles(chosen);
   }
 
+  // Pe telefon câmpul greșit poate fi deasupra ecranului: omul e dus la el.
+  function fail(field: 'fisier' | 'valoare' | 'putere', text: string) {
+    setError({ field, text });
+    setTimeout(() => boxRef.current?.querySelector(`[data-camp="${field}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0);
+  }
+
   async function send() {
     if (!files.length) {
-      setError('Alege fișierul cu oferta.');
-      return;
+      return fail('fisier', 'Alege fișierul cu oferta.');
     }
+    if (valoare.trim() && parseLei(valoare) === null) return fail('valoare', VALOARE_ERROR);
+    if (putere.trim() && parseKw(putere) === null) return fail('putere', PUTERE_ERROR);
     setBusy(true);
     setError(null);
     try {
@@ -73,16 +101,21 @@ export default function PortalOfferBox({
       setDone(true);
       setOpen(false);
       setFiles([]);
+      setValoare('');
+      setPutere('');
+      setMesaj('');
+      // Caseta se strânge după trimitere: fără asta, confirmarea rămâne deasupra ecranului.
+      setTimeout(() => boxRef.current?.scrollIntoView({ block: 'center' }), 0);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Oferta nu s-a putut trimite.');
+      setError({ field: 'trimitere', text: err instanceof Error ? err.message : 'Oferta nu s-a putut trimite.' });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+    <div ref={boxRef} className="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Oferta prin platformă</div>
 
       {offers.length > 0 && (
@@ -118,64 +151,106 @@ export default function PortalOfferBox({
           ))}
         </ul>
       )}
-      {done && <p className="mt-2 text-sm font-medium text-emerald-700">Trimisă. Clientul a primit-o pe email și în contul lui.</p>}
+      {done && <p className="mt-2 text-sm font-medium text-emerald-700">Oferta e trimisă. Clientul o vede în contul lui și primește și un email.</p>}
 
       {canSend && !open && (
         <div className="mt-2">
-          <p className="text-xs text-gray-600">
-            Trimite oferta prin noi: clientul o vede în contul lui, iar tu afli când a deschis-o.
-          </p>
+          {!sent && (
+            <p className="mb-2 text-xs text-gray-600">
+              Trimite oferta prin noi: clientul o vede în contul lui, iar tu afli când a deschis-o.
+            </p>
+          )}
           <button
             type="button"
-            onClick={() => setOpen(true)}
-            className="mt-2 inline-flex min-h-[40px] items-center rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-dark"
+            onClick={() => {
+              setDone(false);
+              setOpen(true);
+            }}
+            className={`inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold sm:min-h-10 ${
+              sent
+                ? 'border border-border bg-white text-gray-700 hover:border-gray-400'
+                : 'bg-primary text-white hover:bg-primary-dark max-sm:w-full max-sm:justify-center'
+            }`}
           >
-            {offers.length ? 'Trimite încă o ofertă' : 'Trimite oferta'}
+            {sent ? 'Trimite încă o ofertă' : 'Trimite oferta'}
           </button>
         </div>
       )}
 
       {canSend && open && (
         <div className="mt-3 space-y-3">
-          <div>
+          <div data-camp="fisier">
             <input
               ref={inputRef}
               type="file"
               multiple
               accept={OFFER_TYPES.join(',')}
-              onChange={(e) => pick(e.target.files)}
-              className="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-gray-900"
+              onChange={(e) => {
+                pick(e.target.files);
+                e.target.value = '';
+              }}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
             />
-            <p className="mt-1 text-xs text-gray-500">
-              PDF sau poze, până la {OFFER_MAX_FILES} fișiere de maximum {fileSizeLabel(OFFER_MAX_BYTES)}.
-            </p>
+            {/* Butonul nostru, nu al browserului: acela scrie „Choose Files” în limba telefonului. */}
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className={`flex min-h-12 w-full items-center justify-center rounded-lg border border-dashed bg-white px-3 text-sm font-semibold text-gray-900 hover:border-gray-500 sm:w-auto sm:px-5 ${
+                error?.field === 'fisier' ? 'border-red-400' : 'border-gray-400'
+              }`}
+            >
+              {files.length ? 'Schimbă fișierul' : 'Alege fișierul cu oferta'}
+            </button>
+            {files.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-sm text-gray-800">
+                {files.map((f) => (
+                  <li key={f.name} className="break-all">
+                    ✓ {f.name} <span className="text-xs text-gray-500">{fileSizeLabel(f.size)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-xs text-gray-500">
+                PDF sau poze, până la {OFFER_MAX_FILES} fișiere de maximum {fileSizeLabel(OFFER_MAX_BYTES)}.
+              </p>
+            )}
+            {error?.field === 'fisier' && <p className="mt-1 text-sm text-red-600">{error.text}</p>}
           </div>
           <div className="flex flex-wrap gap-3">
-            <label className="text-xs text-gray-600">
+            <label data-camp="valoare" className="text-xs text-gray-600">
               Valoare fără TVA (opțional)
               <span className="mt-1 flex items-center gap-1">
                 <input
                   inputMode="decimal"
                   value={valoare}
                   onChange={(e) => setValoare(e.target.value)}
-                  className="w-32 rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
+                  placeholder="31.500"
+                  className="min-h-11 w-32 rounded-lg border border-border bg-white px-2 py-1.5 text-sm max-sm:text-base"
                 />
                 lei
               </span>
             </label>
-            <label className="text-xs text-gray-600">
+            <label data-camp="putere" className="text-xs text-gray-600">
               Putere (opțional)
               <span className="mt-1 flex items-center gap-1">
                 <input
                   inputMode="decimal"
                   value={putere}
                   onChange={(e) => setPutere(e.target.value)}
-                  className="w-20 rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
+                  placeholder="10"
+                  className="min-h-11 w-20 rounded-lg border border-border bg-white px-2 py-1.5 text-sm max-sm:text-base"
                 />
                 kW
               </span>
             </label>
           </div>
+          {(error?.field === 'valoare' || error?.field === 'putere') && <p className="text-sm text-red-600">{error.text}</p>}
+          {/* Suma așa cum o citim noi, ca o virgulă pusă greșit să se vadă înainte de trimitere. */}
+          {parseLei(valoare) !== null && (
+            <p className="text-xs text-gray-600">Clientul vede: {parseLei(valoare)!.toLocaleString('ro-RO')} lei fără TVA</p>
+          )}
           <label className="block text-xs text-gray-600">
             Un mesaj pentru client (opțional)
             <textarea
@@ -183,20 +258,20 @@ export default function PortalOfferBox({
               onChange={(e) => setMesaj(e.target.value)}
               rows={2}
               maxLength={500}
-              className="mt-1 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
+              className="mt-1 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm max-sm:text-base"
             />
           </label>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error?.field === 'trimitere' && <p className="text-sm text-red-600">{error.text}</p>}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => void send()}
               disabled={busy}
-              className="inline-flex min-h-[40px] items-center rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm max-sm:flex-1 font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
             >
               {busy ? 'Se trimite…' : 'Trimite clientului'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="px-3 text-sm text-gray-500 hover:text-gray-800">
+            <button type="button" onClick={() => setOpen(false)} className="min-h-11 px-3 text-sm text-gray-500 hover:text-gray-800">
               Renunță
             </button>
           </div>

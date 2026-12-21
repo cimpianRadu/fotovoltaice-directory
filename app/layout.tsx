@@ -11,6 +11,9 @@ import AttributionCapture from '@/components/AttributionCapture';
 import PublicChrome from '@/components/layout/PublicChrome';
 import { getCompanies, getCoveredCounties } from '@/lib/utils';
 import './globals.css';
+import ReportIssueDialog from '@/components/report/ReportIssueDialog';
+import WattFirmeBubble from '@/components/asistent/WattFirmeBubble';
+import AcorduriGate from '@/components/acorduri/AcorduriGate';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -29,6 +32,10 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description: `Descrie proiectul o dată și primești oferte de la instalatori verificați de panouri fotovoltaice, cu atestat ANRE și date financiare reale, din ${COUNTY_COUNT} județe. Gratuit.`,
+  // iPhone-ul face singur link din orice număr de telefon scris ca text, înainte
+  // să pornească React, iar pagina se reconstruia la fiecare deschidere (portalul,
+  // /cereri). Numerele de sunat au deja link `tel:` al lor.
+  formatDetection: { telephone: false },
   metadataBase: new URL('https://instalatori-fotovoltaice.ro'),
   robots: {
     index: true,
@@ -76,6 +83,7 @@ export default function RootLayout({
           defer
           src="https://cloud.umami.is/script.js"
           data-website-id="49a078c7-23dc-4a96-9c37-73bb15e9b7ba"
+          data-domains="instalatori-fotovoltaice.ro"
         />
       </head>
       <body className={`${geistSans.variable} antialiased`}>
@@ -83,6 +91,8 @@ export default function RootLayout({
         <SegmentProvider>
           <PublicChrome>
             <Header />
+          </PublicChrome>
+          <PublicChrome floating>
             {/* Imediat sub header: banda de pe mobil e `sticky`, deci trebuie să
                 stea în flux ca să ocupe spațiu real și să nu acopere textul.
                 Pastila de pe desktop e `fixed`, poziția ei în DOM nu contează. */}
@@ -91,9 +101,14 @@ export default function RootLayout({
           <main className="min-h-screen">{children}</main>
           <PublicChrome>
             <Footer />
+          </PublicChrome>
+          <PublicChrome floating>
             <PartnerCarousel />
             <CtaPopup />
+            <WattFirmeBubble />
           </PublicChrome>
+          <ReportIssueDialog />
+          <AcorduriGate />
         </SegmentProvider>
       </body>
     </html>

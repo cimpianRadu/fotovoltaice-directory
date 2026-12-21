@@ -15,7 +15,17 @@ import {
 } from '@/lib/client-account';
 import ClientCards from './ClientCards';
 import { collectOfferDigests, type OfferDigest } from '@/lib/offer-digest';
-import { claimEmail, confirmationEmail, invitationEmail, loginCodeEmail, offerDigestEmail, offerEmail } from '@/lib/email-cont';
+import {
+  claimEmail,
+  confirmationEmail,
+  invitationEmail,
+  loginCodeEmail,
+  offerDigestEmail,
+  offerEmail,
+  programataCheckinEmail,
+  programataConfirmationEmail,
+} from '@/lib/email-cont';
+import { addMonths, currentMonth } from '@/lib/programare-shared';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +78,7 @@ const DEMO_DATA: AccountLeadData = {
       city: 'Ploiești',
       claimedAt: '2026-10-20T10:40:00.000Z',
       withdrawnAt: null,
+      tried: null,
       report: 'oferta',
       reportedAt: '2026-10-22T17:05:00.000Z',
       reports: [{ status: 'oferta', at: '2026-10-22T17:05:00.000Z', motiv: null, putere: null }],
@@ -99,6 +110,7 @@ const DEMO_DATA: AccountLeadData = {
       city: null,
       claimedAt: '2026-10-21T08:05:00.000Z',
       withdrawnAt: '2026-10-23T09:30:00.000Z',
+      tried: null,
       report: null,
       reportedAt: null,
       reports: [],
@@ -436,6 +448,18 @@ export default async function ContClientAdminPage() {
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           <EmailPreview title="Invitația în cont (o trimiți tu, din cardul clientului)" email={invitationEmail(DEMO_LEAD, LINK)} />
           <EmailPreview title="1. La trimiterea cererii (nu la „mă informez”)" email={confirmationEmail(DEMO_LEAD, LINK)} />
+          <EmailPreview
+            title="1a. La trimiterea cererii cu montajul peste 3 luni (programată)"
+            email={programataConfirmationEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 3) }, LINK)}
+          />
+          <EmailPreview
+            title="1b. „Se apropie montajul”, cu ~10 zile înainte să intre la firme"
+            email={programataCheckinEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 3) }, 'aproape')}
+          />
+          <EmailPreview
+            title="1c. „Cererea e pregătită”, la așteptările lungi (60 de zile fără semn)"
+            email={programataCheckinEmail({ ...DEMO_LEAD, lunaMontaj: addMonths(currentMonth(), 6) }, 'lung')}
+          />
           <EmailPreview title="2. Când o firmă preia cererea" email={claimEmail(DEMO_LEAD, firm, LINK)} />
           <EmailPreview title="3. Când firma trimite oferta prin platformă" email={offerEmail(DEMO_LEAD, firm.name, LINK)} />
           <EmailPreview title="4. Codul de intrare cerut din /cont" email={loginCodeEmail('482913', LINK)} />

@@ -15,6 +15,7 @@ import {
   getFirmIdentity,
   getLeadSubscriptions,
   hasPortalAccount,
+  isFirmPaymentBlocked,
   isLeadClosed,
   isPriorityHeld,
   isSameFirm,
@@ -23,6 +24,9 @@ import {
 } from '@/lib/sheets';
 import { isProbaAccount, isValidEmail, normalizeEmail } from '@/lib/portal-auth';
 import { peekPortalEmail } from '@/lib/portal-session';
+import { acceptaAcorduri, acorduriLipsa, dovadaCerere } from '@/lib/acorduri';
+import { alertError } from '@/lib/alert';
+import { PLATA_EROARE_CONT, PLATA_EROARE_PUBLIC } from '@/lib/plata-restanta';
 import { sanitizeAttribution } from '@/lib/attribution';
 import { isFirmSource } from '@/lib/utils-shared';
 import { cleanPhone, PHONE_ERROR } from '@/lib/phone';
@@ -94,6 +98,26 @@ export async function POST(request: Request) {
       );
     }
 
+    // Acordurile (20 nov 2026): termenii și grila de comision, bifate la
+    // versiunea curentă, înainte de orice revendicare. Până acum grila se
+    // confirma pe email și nimic nu verifica asta. Din cont bifa se dă în
+    // modal; în formularul fără cont, în căsuța de lângă buton, iar bifa se
+    // salvează pe emailul scris în formular.
+    const lipsaAcorduri = await acorduriLipsa(email);
+    const bifatInFormular = body?.fromAccount !== true && body?.acorduri === 'da';
+    if (lipsaAcorduri.length > 0 && !bifatInFormular) {
+      return NextResponse.json(
+        {
+          error:
+            body?.fromAccount === true
+              ? 'Acceptă întâi termenii și grila de comision. Reîncarcă pagina.'
+              : 'Bifează acordul cu termenii și grila de comision.',
+          needsAcorduri: true,
+        },
+        { status: 400 },
+      );
+    }
+
     // Lead-ul trebuie să existe în fereastra publică și să nu fie ascuns —
     // altfel un id inventat ar putea umple sheet-ul cu revendicări orfane.
     const lead = await getFullLeadById(leadId);
@@ -105,12 +129,18 @@ export async function POST(request: Request) {
     }
 
     // Cererea poate fi închisă între generarea feedului (ISR de 5 minute) și
-    // click — clientul a semnat, s-a rezolvat altundeva sau a renunțat.
+    // click — clientul a semnat, a ales altă firmă sau a renunțat. Firma
+    // află exact care din ele, nu un „s-a rezolvat" vag.
     if (isLeadClosed(lead.crmStatus)) {
-      return NextResponse.json(
-        { error: 'Clientul și-a rezolvat deja proiectul. Cererea a fost închisă.' },
-        { status: 409 },
-      );
+      const motiv =
+        lead.crmStatus === 'castigata'
+          ? 'Clientul a semnat deja cu o firmă de pe platformă.'
+          : lead.crmStatus === 'altundeva'
+            ? 'Clientul a ales deja altă firmă.'
+            : lead.crmStatus === 'renuntat'
+              ? 'Clientul nu mai face lucrarea.'
+              : 'Clientul nu a mai răspuns.';
+      return NextResponse.json({ error: `${motiv} Cererea a fost închisă.` }, { status: 409 });
     }
 
     // Cererea rezervată unui abonat nu apare pe /cereri, dar id-ul ei poate fi
@@ -130,6 +160,15 @@ export async function POST(request: Request) {
     // (duplicat, plafonul pe firmă), dar nu ia locul nimănui. Vezi `isProbaAccount`.
     const proba = isProbaAccount(email);
     const allClaims = proba ? await getProbaClaims() : await getClaims();
+    // Oprită până la plată (21 dec 2026). Motivul îl află doar firma logată: în
+    // formularul public, oricine ar putea scrie numele altei firme și afla că
+    // are datorii.
+    if (!proba && (await isFirmPaymentBlocked(allClaims, { email, numeFirma, telefon }))) {
+      return NextResponse.json(
+        { error: body?.fromAccount === true ? PLATA_EROARE_CONT : PLATA_EROARE_PUBLIC },
+        { status: 403 },
+      );
+    }
     // Renunțările nu ocupă locuri — dar rămân în `allClaimsForLead` pentru
     // regula de duplicat: cine a renunțat nu-și mai ia înapoi aceeași cerere
     // singur (ne scrie, o dăm manual — altfel renunțatul devine un buton de
@@ -171,17 +210,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // Apelul de confirmare e pe FIRMĂ, nu pe revendicare (18 sept 2026, vezi
-    // `firmIsConfirmed`): firma care a mai avut o revendicare aprobată primește
-    // datele clientului în secunda în care revendică, fără să aștepte un buton
-    // apăsat de mine. Prima revendicare a unei firme noi rămâne în spatele
-    // apelului, exact cum scrie pe /cereri. Dacă apelul întârzie, cererea NU se
-    // ia de la firmă: cronul de dimineață mă sună pe mine, cu lista de apeluri
-    // (`remindMeToCall`). Firma a făcut ce trebuia, deci nu ea plătește.
+    // Fără apel de confirmare (16 dec 2026, decizia lui Radu): firma care a
+    // bifat termenii și grila primește datele clientului în secunda în care
+    // revendică, și la prima cerere. Până atunci prima revendicare a unei firme
+    // noi aștepta un telefon de la noi și un buton apăsat în /admin, iar asta
+    // întârzia exact primul contact cu clientul. `isNewFirm` rămâne doar ca să
+    // aflu imediat că a intrat o firmă nouă.
     const firmEmails = await getFirmEmailGroup(normalizeEmail(email));
-    const firmConfirmed =
-      proba ||
-      firmIsConfirmed(allClaims, {
+    const isNewFirm =
+      !proba &&
+      !firmIsConfirmed(allClaims, {
         emails: firmEmails,
         numeFirma,
         telefon,
@@ -196,9 +234,30 @@ export async function POST(request: Request) {
       email: normalizeEmail(email),
       attribution,
       cumAflat,
-      approvedAt: firmConfirmed ? new Date().toISOString() : '',
+      approvedAt: new Date().toISOString(),
       proba,
     };
+    if (lipsaAcorduri.length > 0 && bifatInFormular) {
+      try {
+        await acceptaAcorduri({
+          email: claim.email,
+          ids: lipsaAcorduri,
+          sursa: 'revendicare',
+          firma: claim.numeFirma,
+          ...dovadaCerere(request),
+        });
+      } catch (err) {
+        // Bifa a fost dată, doar salvarea a picat: revendicarea merge mai departe.
+        console.error('[claims] acorduri:', err);
+        await alertError({
+          area: 'acorduri',
+          kind: 'salvare-revendicare',
+          message: `Bifa de acord de la ${claim.email} nu s-a salvat în Neon: ${
+            err instanceof Error ? err.message : String(err)
+          }`.slice(0, 200),
+        });
+      }
+    }
     const claimTs = await saveClaimToSheet(claim);
 
     // Firma logată care n-are încă profil completează formularul o singură
@@ -224,10 +283,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Cine are cont în portal nu mai primește apelul de confirmare (regula
-    // userului, 15 sept 2026): aprobarea se dă direct din /admin/crm, iar
-    // datele clientului apar în portalul firmei. Revendicarea dintr-o sesiune
-    // validă e cont prin definiție; restul se verifică în jurnalul de acces.
+    // Revendicarea dintr-o sesiune validă e cont prin definiție; restul se
+    // verifică în jurnalul de acces.
     const firmHasPortalAccount =
       body?.fromAccount === true || (await hasPortalAccount(claim.email));
 
@@ -251,21 +308,20 @@ export async function POST(request: Request) {
       });
     }
 
-    // Deblocarea automată îi spune firmei același lucru pe care i-l spunea
-    // emailul de după aprobarea manuală. Firma închide pagina și pleacă pe
-    // teren; fără email ar afla din portal abia la următoarea intrare.
-    if (firmConfirmed) {
-      await sendClaimApprovedEmail({ to: claim.email, leadSummary });
-      // Și clientul află cine l-a preluat (contul de client, 23 oct 2026).
-      after(() => notifyClientFirmTook(leadId, claimTs));
-    }
+    // Firma închide pagina și pleacă pe teren; fără email ar afla din portal
+    // abia la următoarea intrare.
+    await sendClaimApprovedEmail({ to: claim.email, leadSummary });
+    // Și clientul află cine l-a preluat (contul de client, 23 oct 2026).
+    after(() => notifyClientFirmTook(leadId, claimTs));
 
     // Fără asta, feedul rămâne pe ISR-ul de 5 minute și o altă firmă vede
     // cererea ca nerevendicată imediat după ce a fost luată.
     revalidatePath('/cereri');
 
     // Fail-open: revendicarea e salvată chiar dacă emailul pică (fără RESEND_API_KEY etc.)
-    await sendClaimNotification({
+    // Doar prima revendicare a unei firme noi îmi vine imediat, ca să știu că a
+    // intrat cineva nou. Restul le văd seara, în rezumatul din cron/revendicari-zi.
+    if (isNewFirm) await sendClaimNotification({
       claim,
       lead: {
         numeCompanie: lead.numeCompanie,
@@ -289,16 +345,13 @@ export async function POST(request: Request) {
       claimCount,
       maxClaims: maxClaimsForLead(leadId),
       firmHasPortalAccount,
-      firmConfirmed,
     });
 
-    // Ecranul de confirmare spune trei lucruri diferite: datele sunt deja în
-    // portal (`unlocked`), sau te sunăm o dată pentru prima revendicare.
     return NextResponse.json({
       success: true,
       claims: claimCount,
       hasAccount: firmHasPortalAccount,
-      unlocked: firmConfirmed,
+      unlocked: true,
     });
   } catch (err) {
     console.error('Claims API error:', err);

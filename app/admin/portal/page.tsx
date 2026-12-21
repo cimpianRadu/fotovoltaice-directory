@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { acceptariCurente } from '@/lib/acorduri';
+import { ACORDURI, type AcordId } from '@/lib/acorduri-shared';
 import {
   getPortalAccessEvents,
   getClaims,
@@ -6,62 +8,53 @@ import {
   getLeadsSince,
   getCountyAlertPrefs,
   getFirmEmailLinks,
-  getDeactivatedAccounts,
+  getStoppedAccounts,
   getFirmProfiles,
+  groupPhone,
   resolveGroupProfile,
   type DeactivatedAccount,
   type FirmProfile,
   resolveEmailGroup,
   resolveGroupAlertPref,
+  alertActivity,
+  ALERT_PAUSE_DAYS,
   type CountyAlertPref,
   type FirmEmailLink,
-  claimsHeldForLead,
-  isLeadClosed,
-  isLeadHidden,
   isSameFirm,
-  maxClaimsForLead,
   type PortalAccessEvent,
   type LeadClaim,
   type CrmFirm,
   type NewLead,
 } from '@/lib/sheets';
 import { isClaimUntouched, normalizeFirmName } from '@/lib/sheets-shared';
-import { matchFirmsForLead } from '@/lib/lead-match';
 import { getCompanies } from '@/lib/utils';
 import {
-  getBudgetLabel,
-  getCallWindowLabel,
-  getConnectionLabel,
-  getFinancingLabel,
   getFirmSourceLabel,
-  getPhaseLabel,
-  getProjectTypeLabel,
-  getRoofTypeLabel,
-  getScopLabel,
-  getTimelineLabel,
-  getWorkTypeLabel,
-  getYesNoLabel,
   type Company,
 } from '@/lib/utils-shared';
-import { parseRequestedFirms } from '@/lib/sheets-shared';
-import ApproveClaims, { type ClaimLeadDetail, type PortalClaimRow } from './ApproveClaims';
+import ApproveClaims, { type PortalClaimRow } from './ApproveClaims';
 import FirmEmails, { type FirmEmailRow } from './FirmEmails';
-import GiveLead, { type GiveLeadFirm, type LeadOption } from './GiveLead';
+import GiveLead, { type GiveLeadFirm } from './GiveLead';
+import { eligibleLeads, leadLabel, openLeadsWithHolders } from './give-options';
 import AccountStatus from './AccountStatus';
 import OfferAccess from './OfferAccess';
 import { clientOffersLive } from '@/lib/client-account';
 import { getOfferFirms } from '@/lib/oferte';
+import DayPicker from './DayPicker';
+import { precalificareActivitate, type PrecalificareActivitate } from '@/lib/asistent';
+import { buildMovements, bucharestDay, shiftDay, type Movement } from './movements';
+import { ago } from '../cereri/shared';
+import { fmtDateTime, MovementText } from './MovementText';
+import IstoricComplet from './IstoricComplet';
 
 export const dynamic = 'force-dynamic';
 
-function fmtDateTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('ro-RO', {
+function fmtDayLong(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('ro-RO', {
+    weekday: 'long',
     day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: 'long',
+    year: 'numeric',
     timeZone: 'Europe/Bucharest',
   });
 }
@@ -91,9 +84,11 @@ interface PortalAccount {
   firstLogin: string;
   /** Ultima dată când a fost efectiv în portal (autentificare sau vizită). */
   lastInPortal: string;
-  /** Ultima mișcare de orice fel, pentru ordonare. */
+  /** Ultima mișcare a FIRMEI (nu aprobările noastre), pentru ordonare. */
   lastSeen: string;
   events: PortalAccessEvent[];
+  /** Tot istoricul contului, cel mai nou primul (vezi movements.ts). */
+  movements: Movement[];
   claims: LeadClaim[];
   /** Revendicări active fără datele clientului deblocate — de aprobat. */
   pending: number;
@@ -105,6 +100,8 @@ interface PortalAccount {
    * Singura identitate a unui cont care n-a revendicat nimic și nu e în director.
    */
   profile: FirmProfile | null;
+  /** Telefonul dat la logare (din 23 nov 2026), și cât profilul e necompletat. */
+  loginPhone: string;
   crmFirm: CrmFirm | undefined;
   /**
    * Județele pentru alerte, ale FIRMEI: lista salvată cel mai recent de pe
@@ -112,6 +109,8 @@ interface PortalAccount {
    * grup n-a ajuns pe secțiunea aia.
    */
   alerts: CountyAlertPref | null;
+  /** Ultima mișcare a firmei (ISO) dacă alertele ei sunt pe pauză de inactivitate, altfel gol. */
+  alertsPausedSince: string;
   /**
    * Toate adresele contului („Emailuri Firmă"), contul principal primul:
    * revendicările, jurnalul și alertele lor sunt deja numărate împreună mai
@@ -129,8 +128,10 @@ interface PortalAccount {
   suggested: { email: string; reason: string }[];
   /** Cui se scrie revendicarea când îi dau o cerere de aici. */
   giveFirm: GiveLeadFirm | null;
-  /** Cereri deschise pe care i le pot da, cele mai potrivite primele. */
-  giveOptions: LeadOption[];
+  /** Câte cereri deschise i-aș putea da; lista cu potrivirea vine la cerere. */
+  giveCount: number;
+  /** Adresele contului: o cerere pe care o are deja oricare dintre ele nu i se mai oferă. */
+  giveMembers: string[];
   /**
    * Dezactivat din admin (oricare adresă a contului e pe „Conturi
    * Dezactivate"). Cardul stă doar pe filtrul lui, nu intră în cifre.
@@ -138,6 +139,8 @@ interface PortalAccount {
   deactivated: DeactivatedAccount | null;
   /** ISO: când au fost pornite ofertele prin platformă. Gol dacă nu sunt. */
   offerSince: string;
+  /** Oprit până la plata facturilor restante; rămâne în liste, cu eticheta lui. */
+  paymentBlocked: DeactivatedAccount | null;
 }
 
 /**
@@ -192,6 +195,7 @@ const FILTERS: { key: string; label: string; state?: AccountState }[] = [
   { key: 'goi', label: 'Portal gol' },
   { key: 'fara-judete', label: 'Fără județe bifate' },
   { key: 'oferte', label: 'Oferte pornite' },
+  { key: 'fara-acorduri', label: 'Fără acorduri' },
   { key: 'dezactivate', label: 'Dezactivate' },
 ];
 
@@ -240,52 +244,26 @@ function EmptyPortalBadge() {
 }
 
 /**
- * Cererea pentru modalul din card, cu etichetele rezolvate aici, pe server.
- * Aceleași câmpuri ca mesajul de partajare din /admin/crm (formatLead.ts),
- * fără notele interne: aici te uiți cine e clientul, nu ce am scris noi.
+ * Numele firmei: din revendicări (identitatea ei reală în portal), apoi din
+ * profilul completat în portal, altfel din director dacă emailul e cel public
+ * al unei firme listate.
  */
-function leadDetail(lead: NewLead | undefined): ClaimLeadDetail | undefined {
-  if (!lead) return undefined;
-  const spec = (label: string, value: string) =>
-    value.trim() ? [{ label, value: value.trim() }] : [];
-  const requested = parseRequestedFirms(lead.preselectedCompany);
-  return {
-    when: fmtDateTime(lead.timestamp),
-    numeContact: lead.numeContact,
-    numeCompanie: lead.numeCompanie,
-    telefon: lead.telefon,
-    email: lead.email,
-    localitate: lead.localitate,
-    intervalApel: lead.intervalApel ? getCallWindowLabel(lead.intervalApel) : '',
-    specs: [
-      ...spec('Segment', lead.segment === 'rezidential' ? 'Rezidențial' : lead.segment ? 'Comercial' : ''),
-      ...spec('Tip lucrare', lead.tipLucrare ? getWorkTypeLabel(lead.tipLucrare) : ''),
-      ...spec('Putere', lead.putere ? `${lead.putere} kW` : ''),
-      ...spec('Suprafață', lead.suprafata ? `${lead.suprafata} mp` : ''),
-      ...spec('Consum lunar', lead.consumLunar ? `${lead.consumLunar} kWh` : ''),
-      ...spec('Acoperiș', lead.tipAcoperis ? getRoofTypeLabel(lead.tipAcoperis) : ''),
-      ...spec('Fazare', lead.fazare ? getPhaseLabel(lead.fazare) : ''),
-      ...spec('Branșament', lead.bransament ? getConnectionLabel(lead.bransament) : ''),
-      ...spec('Baterie', lead.stocare ? getYesNoLabel(lead.stocare) : ''),
-      ...spec('Capacitate baterie', lead.capacitateBaterie ? `${lead.capacitateBaterie} kWh` : ''),
-      ...spec('Wallbox', lead.wallbox ? getYesNoLabel(lead.wallbox) : ''),
-      ...spec('Termen', lead.termen ? getTimelineLabel(lead.termen) : ''),
-      ...spec('Finanțare', lead.finantare ? getFinancingLabel(lead.finantare) : ''),
-      ...spec('Buget', getBudgetLabel(lead.buget)),
-      ...spec('Vrea', getScopLabel(lead.scop, lead.scopDetalii)),
-      ...spec('Firme cerute', requested.join(', ')),
-      ...spec('Poze', lead.poze ? 'da' : ''),
-    ],
-    mesaj: lead.mesaj.trim(),
-    crmHref: `/admin/crm#${encodeURIComponent(lead.timestamp)}`,
-  };
+function firmNameOf(account: PortalAccount): string {
+  return (
+    account.claims.find((c) => c.numeFirma)?.numeFirma ||
+    account.profile?.numeFirma ||
+    account.company?.name ||
+    ''
+  );
 }
 
-function leadLabel(lead: NewLead | undefined, leadId: string): string {
-  if (!lead) return `cerere ${leadId.slice(0, 10)}`;
-  return [getProjectTypeLabel(lead.tipProiect), lead.judet, lead.putere ? `${lead.putere} kW` : '']
-    .filter(Boolean)
-    .join(' · ');
+function fmtTime(m: Movement): string {
+  if (m.dayOnly) return 'fără oră';
+  return new Date(m.at).toLocaleTimeString('ro-RO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Bucharest',
+  });
 }
 
 /** Linia de acces: ce știm sigur, spus fără să sune a mai mult decât e. */
@@ -356,23 +334,59 @@ function alertsLine(alerts: CountyAlertPref | null): React.ReactNode {
   );
 }
 
+/** Contul are, pe oricare adresă, toate acordurile bifate la versiunea curentă. */
+function areAcorduri(
+  addresses: string[],
+  acceptari: Map<string, Partial<Record<AcordId, string>>> | null,
+): boolean {
+  if (!acceptari) return false;
+  return ACORDURI.every((a) => addresses.some((e) => acceptari.get(e)?.[a.id]));
+}
+
+/** Acordurile contului: pentru fiecare, prima adresă din grup care l-a bifat la versiunea curentă. */
+function acorduriLine(
+  addresses: string[],
+  acceptari: Map<string, Partial<Record<AcordId, string>>> | null,
+): React.ReactNode {
+  if (!acceptari) return <span className="text-slate-400">baza nu răspunde</span>;
+  return ACORDURI.map((a, i) => {
+    const cine = addresses
+      .map((e) => ({ e, la: acceptari.get(e)?.[a.id] }))
+      .filter((x) => x.la)
+      .sort((x, y) => x.la!.localeCompare(y.la!))[0];
+    return (
+      <span key={a.id}>
+        {i > 0 && ' · '}
+        {cine ? (
+          <span className="text-emerald-700">
+            {a.id} ✓ {fmtDateTime(cine.la!)}
+            {addresses.length > 1 ? ` (${cine.e})` : ''}
+          </span>
+        ) : (
+          <span className="font-medium text-amber-700">{a.id} nebifat</span>
+        )}
+      </span>
+    );
+  });
+}
+
 function AccountCard({
   account,
   leadById,
+  acceptari,
 }: {
   account: PortalAccount;
   leadById: Map<string, NewLead>;
+  acceptari: Map<string, Partial<Record<AcordId, string>>> | null;
 }) {
   const state = stateOf(account);
-  // Numele firmei: din revendicări (identitatea ei reală în portal), apoi din
-  // profilul completat în portal, altfel din director dacă emailul e cel public
-  // al unei firme listate.
   const identityClaim = account.claims.find((c) => c.numeFirma);
-  const firmName =
-    identityClaim?.numeFirma || account.profile?.numeFirma || account.company?.name || '';
+  const firmName = firmNameOf(account);
+  const lastMove = account.movements.find((m) => m.by === 'firma');
   const phone =
     account.claims.find((c) => c.telefon)?.telefon ||
     account.profile?.telefon ||
+    account.loginPhone ||
     account.company?.contact.phone ||
     '';
   // Omul din spatele contului: la telefon pe el îl cauți, nu firma. Îl iau de pe
@@ -402,7 +416,6 @@ function AccountCard({
           : '',
       claimedAsPhone: c.telefon,
       label: leadLabel(leadById.get(c.leadId), c.leadId),
-      detail: leadDetail(leadById.get(c.leadId)),
       approvedAt: c.approvedAt,
       releasedAt: c.releasedAt,
       releaseReason: c.releaseReason,
@@ -432,7 +445,10 @@ function AccountCard({
     .join(' · ');
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <article
+      id={`cont-${account.email}`}
+      className="flex scroll-mt-4 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+    >
       <header
         className={`flex items-start justify-between gap-3 border-b px-4 py-3 ${
           account.deactivated ? 'border-slate-300 bg-slate-200' : STATE_STYLES[state].header
@@ -483,6 +499,29 @@ function AccountCard({
           {account.deactivated.note && <> Motiv: {account.deactivated.note}</>}
         </div>
       )}
+      {account.paymentBlocked && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          Oprit până la plată din {fmtDateTime(account.paymentBlocked.at)}: vede doar mesajul despre
+          facturile restante, nu revendică, nu primește alerte.
+          {account.paymentBlocked.note && <> Factura: {account.paymentBlocked.note}</>}
+        </div>
+      )}
+
+      <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+        <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+          Ultima mișcare ·{' '}
+        </span>
+        {lastMove ? (
+          <>
+            <span className="font-medium text-slate-900">
+              {ago(lastMove.at)}, {lastMove.dayOnly ? fmtDateTime(lastMove.at).split(',')[0] : fmtDateTime(lastMove.at)}
+            </span>{' '}
+            · <MovementText m={lastMove} />
+          </>
+        ) : (
+          <span className="text-slate-400">nicio mișcare a firmei în date</span>
+        )}
+      </div>
 
       <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
         {accessLine(account)}
@@ -495,6 +534,13 @@ function AccountCard({
           Alerte pe județ ·{' '}
         </span>
         {alertsLine(account.alerts)}
+        {account.alertsPausedSince && (
+          <span className="font-medium text-amber-700">
+            {' '}
+            · pe pauză: n-a mai intrat din {fmtDateTime(account.alertsPausedSince)} ({ALERT_PAUSE_DAYS}+ zile),
+            pornesc singure la prima intrare
+          </span>
+        )}
         {/* Cu mai multe adrese, toate primesc alertele; se scrie de pe care
             s-a salvat lista, ca să se știe cine a bifat. */}
         {account.alerts && account.addresses.length > 1 && (
@@ -505,6 +551,16 @@ function AccountCard({
         )}
       </div>
 
+      <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+        <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+          Acorduri ·{' '}
+        </span>
+        {acorduriLine(
+          account.addresses.map((a) => a.email),
+          acceptari,
+        )}
+      </div>
+
       <div className="px-4 py-3">
         <p className="mb-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
           Revendicări · vizibilitatea datelor de client
@@ -512,7 +568,12 @@ function AccountCard({
         <ApproveClaims claims={rows} />
         {account.giveFirm && (
           <div className="mt-2">
-            <GiveLead firm={account.giveFirm} leads={account.giveOptions} />
+            <GiveLead
+              firm={account.giveFirm}
+              count={account.giveCount}
+              members={account.giveMembers}
+              companyId={account.company?.id ?? ''}
+            />
           </div>
         )}
         {account.claims.length === 0 && (
@@ -551,41 +612,35 @@ function AccountCard({
           label={firmName || account.email}
           emails={account.addresses.map((a) => a.email)}
           deactivatedAt={account.deactivated?.at ?? ''}
+          paymentBlockedAt={account.paymentBlocked?.at ?? ''}
         />
       </div>
 
-      {account.events.length > 0 && (
-        <details className="border-t border-slate-100 bg-slate-50 px-4 py-2">
-          <summary className="cursor-pointer text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-            Istoric acces ({account.events.length})
-          </summary>
-          <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
-            {account.events.map((e, i) => (
-              <li key={`${e.timestamp}-${i}`} className="flex gap-2 text-xs">
-                <span className="w-24 shrink-0 text-[10px] tracking-wide text-slate-400 uppercase">
-                  {fmtDateTime(e.timestamp)}
-                </span>
-                <span className="text-slate-600">
-                  {e.event === 'cerut' && 'a cerut acces (email trimis)'}
-                  {e.event === 'intrat' &&
-                    `s-a autentificat (${e.method === 'cod' ? 'cod' : 'link'})`}
-                  {e.event === 'vazut' && 'a deschis portalul'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {account.movements.length > 0 && (
+        <IstoricComplet
+          count={account.movements.length}
+          members={account.addresses.map((x) => x.email)}
+        />
       )}
     </article>
   );
 }
 
+const SORTS: { key: string; label: string }[] = [
+  { key: 'miscare', label: 'Ultima mișcare' },
+  { key: 'cont-nou', label: 'Cont cel mai nou' },
+  { key: 'nume', label: 'Nume A–Z' },
+];
+
 interface Props {
-  searchParams: Promise<{ filtru?: string }>;
+  searchParams: Promise<{ filtru?: string; sortare?: string; zi?: string }>;
 }
 
 export default async function PortalAccessPage({ searchParams }: Props) {
-  const { filtru } = await searchParams;
+  const { filtru, sortare, zi } = await searchParams;
+  const today = bucharestDay(new Date().toISOString());
+  const day = zi && /^\d{4}-\d{2}-\d{2}$/.test(zi) && zi <= today ? zi : '';
+  const sort = SORTS.find((x) => x.key === sortare) ?? SORTS[0];
 
   let events: PortalAccessEvent[];
   let claims: LeadClaim[];
@@ -593,10 +648,10 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   let leads: NewLead[];
   let alertPrefs: CountyAlertPref[];
   let emailLinks: FirmEmailLink[];
-  let deactivatedList: DeactivatedAccount[];
+  let stoppedList: Awaited<ReturnType<typeof getStoppedAccounts>>;
   let profiles: FirmProfile[];
   try {
-    [events, claims, firms, leads, alertPrefs, emailLinks, deactivatedList, profiles] =
+    [events, claims, firms, leads, alertPrefs, emailLinks, stoppedList, profiles] =
       await Promise.all([
         getPortalAccessEvents(),
         getClaims(),
@@ -604,7 +659,7 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         getLeadsSince(new Date(0)),
         getCountyAlertPrefs(),
         getFirmEmailLinks(),
-        getDeactivatedAccounts(),
+        getStoppedAccounts(),
         getFirmProfiles(),
       ]);
   } catch (err) {
@@ -616,6 +671,24 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   }
 
   const offerFirms = await getOfferFirms();
+  // Precalificarea stă în Neon, nu în Sheets: dacă baza nu răspunde, pagina
+  // merge mai departe fără ea și spune asta sus.
+  let precalificare: PrecalificareActivitate | null = null;
+  let precalificareError = '';
+  try {
+    precalificare = await precalificareActivitate();
+  } catch (err) {
+    precalificareError = err instanceof Error ? err.message : String(err);
+  }
+
+  // Acordurile stau tot în Neon: fără bază, linia lor spune asta și atât.
+  let acceptari: Map<string, Partial<Record<AcordId, string>>> | null = null;
+  try {
+    acceptari = await acceptariCurente();
+  } catch (err) {
+    console.error('[admin/portal] acorduri:', err);
+  }
+
   const companies = getCompanies();
   const leadById = new Map(leads.map((l) => [l.timestamp, l]));
 
@@ -638,19 +711,9 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   for (const p of alertPrefs) emails.add(p.email);
 
   // Cererile pe care le pot da: deschise (nu ascunse, nu închise din CRM) și
-  // cu loc liber. Potrivirea firmă→cerere se calculează o dată per cerere, nu
-  // per firmă, și se citește apoi din map — altfel scorul s-ar recalcula peste
-  // tot directorul pentru fiecare card.
-  const openLeads = leads.filter((l) => !isLeadHidden(l) && !isLeadClosed(l.crmStatus));
-  const heldByLead = new Map(
-    openLeads.map((l) => [l.timestamp, claimsHeldForLead(claims, l.timestamp)]),
-  );
-  const matchesByLead = new Map(
-    openLeads.map((l) => [
-      l.timestamp,
-      matchFirmsForLead(l, l.timestamp, companies, claims, firms, 500),
-    ]),
-  );
+  // cu loc liber. Aici doar se numără; potrivirea cu firma se calculează când
+  // se deschide „Dă o cerere” (give-options.ts).
+  const { open: openLeads, held: heldByLead } = openLeadsWithHolders(leads, claims);
 
   // Un card per FIRMĂ, nu per adresă: adresele legate în „Emailuri Firmă" se
   // strâng pe cardul contului principal. Altfel revendicarea făcută de pe
@@ -673,6 +736,20 @@ export default async function PortalAccessPage({ searchParams }: Props) {
     const visits = evs.filter((e) => e.event === 'vazut');
     const inPortal = [...logins, ...visits].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
     const mine = claims.filter((c) => members.includes(c.email));
+    const profile = resolveGroupProfile(profiles, members);
+    const alerts = resolveGroupAlertPref(alertPrefs, members);
+    const activity = alertActivity(members, { events, claims, prefs: alertPrefs });
+    const movements = buildMovements({
+      events: evs,
+      claims: mine,
+      alerts,
+      profile,
+      precalificare: precalificare && {
+        vizualizari: precalificare.vizualizari.filter((v) => members.includes(v.email)),
+        note: precalificare.note.filter((n) => members.includes(n.email)),
+      },
+      leadLabel: (id) => leadLabel(leadById.get(id), id),
+    });
 
     const company =
       companies.find((c) => members.includes(c.contact.email?.trim().toLowerCase() || '')) ??
@@ -681,7 +758,6 @@ export default async function PortalAccessPage({ searchParams }: Props) {
             isSameFirm({ numeFirma: c.name, telefon: c.contact.phone }, mine[0]),
           )
         : undefined);
-    const profile = resolveGroupProfile(profiles, members);
     const identity = mine[0]
       ? { numeFirma: mine[0].numeFirma, telefon: mine[0].telefon }
       : profile
@@ -704,29 +780,9 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         }
       : null;
 
-    const giveOptions: LeadOption[] = !identity
-      ? []
-      : openLeads
-          .filter((l) => {
-            const held = heldByLead.get(l.timestamp) ?? [];
-            if (held.length >= maxClaimsForLead(l.timestamp)) return false;
-            return !held.some((c) => isSameFirm(c, identity) || members.includes(c.email));
-          })
-          .map((l) => {
-            const m = company
-              ? matchesByLead.get(l.timestamp)?.find((x) => x.id === company.id)
-              : undefined;
-            return {
-              id: l.timestamp,
-              label: leadLabel(l, l.timestamp),
-              slots: maxClaimsForLead(l.timestamp) - (heldByLead.get(l.timestamp)?.length ?? 0),
-              score: m?.score ?? 0,
-              reasons: m?.reasons ?? [],
-              warnings: m?.warnings ?? [],
-            };
-          })
-          .sort((a, b) => b.score - a.score || b.id.localeCompare(a.id))
-          .slice(0, 10);
+    const giveCount = identity
+      ? eligibleLeads(openLeads, heldByLead, identity, members).length
+      : 0;
 
     return {
       email,
@@ -736,16 +792,11 @@ export default async function PortalAccessPage({ searchParams }: Props) {
       firstRequest: requests.at(-1)?.timestamp ?? '',
       firstLogin: logins.at(-1)?.timestamp ?? '',
       lastInPortal: inPortal[0]?.timestamp ?? '',
-      // Ce a făcut FIRMA, nu noi: aprobarea și reminderele nu intră.
-      lastSeen:
-        [
-          evs[0]?.timestamp,
-          ...mine.flatMap((c) => [c.timestamp, c.offeredAt, c.releasedAt]),
-        ]
-          .filter((t): t is string => !!t)
-          .sort()
-          .at(-1) ?? '',
+      // Ce a făcut FIRMA, nu noi: aprobarea, cererile date de mână și
+      // reminderele nu intră. Movements e deja ordonat, cel mai nou primul.
+      lastSeen: movements.find((m) => m.by === 'firma')?.at ?? '',
       events: evs,
+      movements,
       claims: mine,
       pending: mine.filter((c) => !c.releasedAt && !c.approvedAt).length,
       untouched: mine.filter((c) =>
@@ -753,19 +804,24 @@ export default async function PortalAccessPage({ searchParams }: Props) {
       ).length,
       company,
       profile,
+      loginPhone: groupPhone(profiles, members),
       crmFirm: identity ? firms.find((f) => isSameFirm(f, identity)) : undefined,
       identity,
       // Completat după ce toate conturile există (are nevoie de ele, două câte două).
       suggested: [],
-      alerts: resolveGroupAlertPref(alertPrefs, members),
+      alerts,
+      alertsPausedSince:
+        alerts?.active && alerts.counties.length && activity.paused ? activity.lastActive : '',
       addresses: members.map((m) => ({
         email: m,
         isPrimary: m === email,
         claims: mine.filter((c) => c.email === m).length,
       })),
       giveFirm,
-      giveOptions,
-      deactivated: deactivatedList.find((d) => members.includes(d.email)) ?? null,
+      giveCount,
+      giveMembers: members,
+      deactivated: stoppedList.find((d) => d.stop === 'da' && members.includes(d.email)) ?? null,
+      paymentBlocked: stoppedList.find((d) => d.stop === 'plata' && members.includes(d.email)) ?? null,
       offerSince: members.map((m) => offerFirms.get(m)).find(Boolean) ?? '',
     };
   });
@@ -811,9 +867,21 @@ export default async function PortalAccessPage({ searchParams }: Props) {
     });
   }
 
-  // Cronologic după ultima activitate a firmei: cine a fost azi în portal stă
-  // sus (25 sept 2026). Lista de lucru (de aprobat, neatinse 2z+) are filtrele ei.
-  accounts.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+  // Implicit cronologic după ultima mișcare a firmei: cine a fost azi în portal
+  // stă sus (25 sept 2026). Lista de lucru (de aprobat, neatinse 2z+) are
+  // filtrele ei. Conturile fără dată de intrare stau la coadă la „cont nou".
+  if (sort.key === 'nume') {
+    accounts.sort((a, b) =>
+      (firmNameOf(a) || a.email).localeCompare(firmNameOf(b) || b.email, 'ro'),
+    );
+  } else if (sort.key === 'cont-nou') {
+    accounts.sort(
+      (a, b) =>
+        b.firstLogin.localeCompare(a.firstLogin) || b.lastSeen.localeCompare(a.lastSeen),
+    );
+  } else {
+    accounts.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+  }
 
   // Dezactivatele stau doar pe filtrul lor: nu mai sunt de lucru, deci nici în
   // liste, nici în cifrele de sus.
@@ -821,8 +889,21 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   const allAccounts = accounts;
   accounts = accounts.filter((a) => !a.deactivated);
 
+  // Ziua aleasă: toate mișcările ei, pe toate conturile (și pe cele fără cont
+  // confirmat sau dezactivate), iar dedesubt doar cardurile care s-au mișcat.
+  // Filtrele de stare nu se aplică: ziua e un jurnal, nu o listă de lucru.
+  const dayMoves = day
+    ? allAccounts
+        .flatMap((a) =>
+          a.movements
+            .filter((m) => bucharestDay(m.at) === day)
+            .map((m) => ({ m, account: a })),
+        )
+        .sort((x, y) => y.m.at.localeCompare(x.m.at))
+    : [];
+
   const activeFilter = FILTERS.find((f) => f.key === filtru) ?? FILTERS[0];
-  const visible = activeFilter.key === 'dezactivate'
+  const byFilter = activeFilter.key === 'dezactivate'
     ? deactivatedAccounts
     : activeFilter.state
     ? accounts.filter((a) => stateOf(a) === activeFilter.state)
@@ -838,13 +919,37 @@ export default async function PortalAccessPage({ searchParams }: Props) {
             // n-are sens să-l numeri drept „n-a bifat", n-a avut de unde.
             activeFilter.key === 'fara-judete'
             ? accounts.filter((a) => stateOf(a) === 'cont' && !hasCountyAlerts(a))
-            : accounts;
+            : // Tot doar cine a intrat în portal: ceilalți n-au văzut încă modalul.
+              activeFilter.key === 'fara-acorduri'
+              ? accounts.filter(
+                  (a) => stateOf(a) === 'cont' && !areAcorduri(a.addresses.map((x) => x.email), acceptari),
+                )
+              : accounts;
+  const visible = day
+    ? allAccounts.filter((a) => dayMoves.some((d) => d.account === a))
+    : byFilter;
+
+  // Adresele păstrează filtrul, sortarea și ziua, fiecare schimbând doar ce-i al lui.
+  const href = (p: { filtru?: string; sortare?: string; zi?: string }) => {
+    const q = new URLSearchParams();
+    const f = p.filtru ?? activeFilter.key;
+    const so = p.sortare ?? sort.key;
+    const z = p.zi ?? day;
+    if (f !== 'cont') q.set('filtru', f);
+    if (so !== 'miscare') q.set('sortare', so);
+    if (z) q.set('zi', z);
+    const qs = q.toString();
+    return qs ? `/admin/portal?${qs}` : '/admin/portal';
+  };
 
   const pendingTotal = accounts.reduce((s, a) => s + a.pending, 0);
   const untouchedTotal = accounts.reduce((s, a) => s + a.untouched, 0);
   const withAccount = accounts.filter((a) => stateOf(a) === 'cont').length;
   const withCountyAlerts = accounts.filter(hasCountyAlerts).length;
   const withOffers = accounts.filter((a) => a.offerSince).length;
+  const faraAcorduri = accounts.filter(
+    (a) => stateOf(a) === 'cont' && !areAcorduri(a.addresses.map((x) => x.email), acceptari),
+  ).length;
 
   return (
     <div>
@@ -856,6 +961,13 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         prima pagină de portal pe care o mai deschide. Restul emailurilor (revendicări
         despre care jurnalul nu știe nimic, blocați la intrare) sunt pe filtrele de mai jos.
       </p>
+
+      {precalificareError && (
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Baza Neon n-a răspuns, deci din istoric lipsesc deschiderile precalificării:{' '}
+          {precalificareError}
+        </p>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Emailuri cu portal posibil" value={accounts.length} />
@@ -870,11 +982,92 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         <Stat label="Cu județe bifate" value={withCountyAlerts} />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            Ziua
+          </span>
+          <Pill href={href({ zi: '' })} active={!day}>
+            Toate zilele
+          </Pill>
+          <Pill href={href({ zi: today })} active={day === today}>
+            Azi
+          </Pill>
+          <Pill href={href({ zi: shiftDay(today, -1) })} active={day === shiftDay(today, -1)}>
+            Ieri
+          </Pill>
+          {day && (
+            <Link
+              href={href({ zi: shiftDay(day, -1) })}
+              className="rounded-md px-1.5 text-sm text-slate-500 hover:text-slate-900"
+              aria-label="Ziua dinainte"
+            >
+              ‹
+            </Link>
+          )}
+          <DayPicker value={day} max={today} base={href({ zi: '' })} />
+          {day && day < today && (
+            <Link
+              href={href({ zi: shiftDay(day, 1) })}
+              className="rounded-md px-1.5 text-sm text-slate-500 hover:text-slate-900"
+              aria-label="Ziua următoare"
+            >
+              ›
+            </Link>
+          )}
+        </div>
+        {!day && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Sortare
+            </span>
+            {SORTS.map((x) => (
+              <Pill key={x.key} href={href({ sortare: x.key })} active={sort.key === x.key}>
+                {x.label}
+              </Pill>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {day && (
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white">
+          <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">
+            {fmtDayLong(day)} ·{' '}
+            <span className="font-normal text-slate-500">
+              {dayMoves.length === 0
+                ? 'nicio mișcare'
+                : `${dayMoves.length} ${dayMoves.length === 1 ? 'mișcare' : 'mișcări'} la ${visible.length} ${visible.length === 1 ? 'firmă' : 'firme'}`}
+            </span>
+          </h2>
+          {dayMoves.length > 0 && (
+            <ul className="divide-y divide-slate-50">
+              {dayMoves.map(({ m, account }, i) => (
+                <li key={`${m.at}-${account.email}-${i}`} className="flex gap-3 px-4 py-1.5 text-xs">
+                  <span className="w-14 shrink-0 pt-px text-slate-400 tabular-nums">{fmtTime(m)}</span>
+                  <a
+                    href={`#cont-${account.email}`}
+                    className="w-48 shrink-0 truncate font-medium text-slate-900 hover:underline"
+                    title={account.email}
+                  >
+                    {firmNameOf(account) || account.email}
+                  </a>
+                  <span className="min-w-0 flex-1">
+                    <MovementText m={m} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {!day && (
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3">
         {FILTERS.map((f) => (
           <Pill
             key={f.key}
-            href={f.key === 'cont' ? '/admin/portal' : `/admin/portal?filtru=${f.key}`}
+            href={href({ filtru: f.key })}
             active={activeFilter.key === f.key}
           >
             {f.label}
@@ -882,9 +1075,11 @@ export default async function PortalAccessPage({ searchParams }: Props) {
               <> ({deactivatedAccounts.length})</>
             )}
             {f.key === 'oferte' && <> ({withOffers})</>}
+            {f.key === 'fara-acorduri' && acceptari && <> ({faraAcorduri})</>}
           </Pill>
         ))}
       </div>
+      )}
 
       {!clientOffersLive() && (withOffers > 0 || activeFilter.key === 'oferte') && (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -894,11 +1089,12 @@ export default async function PortalAccessPage({ searchParams }: Props) {
 
       <p className="mt-4 text-xs text-slate-500">
         {visible.length} {visible.length === 1 ? 'firmă afișată' : 'firme afișate'}
+        {day && ' · doar cele care s-au mișcat în ziua aleasă, din toate filtrele'}
       </p>
 
       <div className="mt-2 grid items-start gap-3 xl:grid-cols-2">
         {visible.map((a) => (
-          <AccountCard key={a.email} account={a} leadById={leadById} />
+          <AccountCard key={a.email} account={a} leadById={leadById} acceptari={acceptari} />
         ))}
       </div>
 
@@ -906,7 +1102,9 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         <p className="mt-2 rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
           {allAccounts.length === 0
             ? 'Nicio firmă cu portal încă. Apar aici la prima revendicare cu email sau la prima cerere de acces.'
-            : 'Nicio firmă pentru filtrul ales.'}
+            : day
+              ? 'Nicio mișcare în portal în ziua asta.'
+              : 'Nicio firmă pentru filtrul ales.'}
         </p>
       )}
     </div>

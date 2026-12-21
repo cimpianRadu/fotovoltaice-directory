@@ -27,8 +27,8 @@ export function bucharestStamp(): { today: string; time: string } {
  *
  * Tot ce face o firmă în portal trece pe aici (pagina + rutele de note, status
  * și renunțare), deci ăsta e singurul loc din care se poate ști că firma chiar
- * folosește portalul. Loginul nu spune asta: sesiunea ține 30 de zile, iar cine
- * a intrat o dată nu se mai autentifică o lună. Scris după răspuns și cu
+ * folosește portalul. Loginul nu spune asta: sesiunea ține 90 de zile, iar cine
+ * a intrat o dată nu se mai autentifică trei luni. Scris după răspuns și cu
  * eroarea înghițită — jurnalul n-are voie să strice portalul.
  */
 export async function getPortalEmail(): Promise<string | null> {
@@ -56,7 +56,7 @@ export async function peekPortalEmail(): Promise<string | null> {
   const payload = await verifyToken(token, 'session', secret);
   if (!payload) return null;
   const email = normalizeEmail(payload.email);
-  // Contul dezactivat din /admin/portal: sesiunea de 30 de zile e încă semnată
+  // Contul dezactivat din /admin/portal: sesiunea de 90 de zile e încă semnată
   // valid, dar nu mai e recunoscută. Firma vede fața publică a portalului.
   if (!isProbaAccount(email) && (await isPortalEmailDeactivated(email))) return null;
   return email;

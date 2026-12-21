@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @theme inline {
   --color-primary: #f59e0b;
@@ -19,6 +20,31 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   background: #ffffff;
   color: #1e293b;
+  /* Locul barei fixe de jos din portal (PortalBottomBar), doar pe telefon. */
+  padding-bottom: var(--bara-jos, 0px);
+}
+
+/* Portalul firmei și formularul de cerere au o singură treabă: fără footer. */
+body:has([data-fara-footer]) [data-footer-site] {
+  display: none;
+}
+
+/* Fără footer, pagina umple exact ecranul de sub antet (64px + linia lui). */
+body:has([data-fara-footer]) main {
+  min-height: calc(100dvh - 65px);
+}
+
+/* Cât scrie omul pe telefon, pagina are loc de urcat: altfel, pe un pas scurt,
+   câmpul următor ar rămâne sub tastatură. */
+@media (max-width: 767px) {
+  body:has([data-se-scrie]) main {
+    padding-bottom: 50vh;
+  }
+}
+
+/* Formularul de cerere: după primul răspuns, titlul paginii nu mai ocupă loc. */
+body:has([data-cerere-inceputa]) [data-intro-cerere] {
+  display: none;
 }
 
 /* Smooth scrolling */
@@ -39,6 +65,35 @@ html {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Watt AI (pilot 12 nov 2026): bula stă în colțul din dreapta-jos, unde pe
+   desktop e caruselul de parteneri. Cât Watt e pe pagină, caruselul se ascunde. */
+html[data-watt] [data-partner-carousel] {
+  display: none !important;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Bula Watt pentru firme se extinde din pastilă (colțul stânga-jos). */
+@keyframes wattGrow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Bottom sheet (filtre pe mobil) */

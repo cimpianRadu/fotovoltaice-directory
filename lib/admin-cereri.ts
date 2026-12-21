@@ -10,7 +10,9 @@ import 'server-only';
 import { db } from './db';
 import { getLeadClickStats, type LeadClickStats } from './lead-clicks';
 import { getLeadChanges, type LeadChange } from './lead-history';
+import { OPEN_STATE_RANK, openState, type OpenState } from './lead-sends';
 import { normalizeEmail } from './portal-auth';
+import { getClaims, getFirmEmailLinksForAlerts, getFirmProfiles, resolveEmailGroup } from './sheets';
 
 /** De când se numără click-urile pe /cereri (lib/lead-clicks, deploy 23 oct seara). */
 export const CLICKS_SINCE = '2026-10-23T18:00:00.000Z';
@@ -25,6 +27,16 @@ export interface ClientAccountInfo {
   deletedAt: string | null;
 }
 
+/** O firmă care a primit cererea pe email; adresele legate ale aceleiași firme sunt una singură. */
+export interface SentFirm {
+  name: string;
+  emails: string[];
+  state: OpenState;
+  /** Prima deschidere, dacă există. */
+  openedAt: string | null;
+  opens: number;
+}
+
 export interface LeadActivity {
   account: ClientAccountInfo | null;
   /** Deschideri ale paginii cererii de către client, oricum ar fi intrat. */
@@ -35,8 +47,10 @@ export interface LeadActivity {
   /** A apăsat „Urmăriți cererea” pe ecranul de după formular. */
   followClicked: boolean;
   clicks: LeadClickStats;
-  /** La câte firme a plecat cererea pe email (alertă, retrimitere, rezumat). */
-  sentTo: number;
+  /** Firmele logate care au apăsat pe cerere în /cereri (nume: firmNamesByEmail; null = doar emailul). */
+  clickFirms: { email: string; name: string | null }[];
+  /** Firmele la care a plecat cererea pe email (alertă, retrimitere, rezumat), cine a deschis-o întâi. */
+  sentFirms: SentFirm[];
   /** Ultima schimbare de stare din jurnal, a cererii sau a unei firme. */
   lastChange: string | null;
   /** Ultima schimbare a stării cererii (coloana V). */
@@ -46,6 +60,61 @@ export interface LeadActivity {
 }
 
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null);
+
+/**
+ * Numele firmei pentru adresele din portal (cine a apăsat pe o cerere). Întâi
+ * revendicările ei, apoi profilul completat în portal (citit doar dacă mai
+ * lipsește un nume: e un tab Sheets în plus), la urmă ultimul email cu o cerere
+ * trimis la adresa respectivă. Numele din lead_sends vine din lista de alerte și
+ * poate fi vechi sau greșit (Electro Prahova apărea „ONSHORE ARABIC HOLDINGS”),
+ * de aceea e ultimul. Fără niciun nume, adresa lipsește din rezultat.
+ */
+export async function firmNamesByEmail(emails: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!emails.length) return out;
+  const wanted = new Set(emails);
+  const [claims, sends] = await Promise.all([
+    getClaims().catch(() => [] as Awaited<ReturnType<typeof getClaims>>),
+    db()`
+      SELECT DISTINCT ON (firm_email) firm_email, firm_name
+      FROM lead_sends
+      WHERE firm_email = ANY(${emails}) AND firm_name IS NOT NULL AND firm_name <> ''
+      ORDER BY firm_email, sent_at DESC
+    `,
+  ]);
+  // Ultima revendicare cu nume câștigă: firmele își mai corectează numele.
+  for (const c of claims) {
+    const e = normalizeEmail(c.email || '');
+    if (wanted.has(e) && c.numeFirma.trim()) out.set(e, c.numeFirma.trim());
+  }
+  if (emails.some((e) => !out.has(e))) {
+    const profiles = await getFirmProfiles().catch(() => []);
+    for (const p of profiles) {
+      if (wanted.has(p.email) && !out.has(p.email) && p.numeFirma.trim()) out.set(p.email, p.numeFirma.trim());
+    }
+  }
+  for (const r of sends) {
+    const e = String(r.firm_email);
+    if (!out.has(e)) out.set(e, String(r.firm_name));
+  }
+  return out;
+}
+
+/**
+ * Firma din spatele fiecărei adrese (21 dec 2026): adresele legate în portal au
+ * aceeași cheie și același nume. Fără nume, rămâne adresa.
+ */
+export async function firmsByEmail(emails: string[]): Promise<Map<string, { key: string; name: string }>> {
+  const links = await getFirmEmailLinksForAlerts();
+  const groups = new Map(emails.map((e) => [e, resolveEmailGroup(links, e)]));
+  const names = await firmNamesByEmail([...new Set([...groups.values()].flat())]);
+  return new Map(
+    [...groups].map(([email, group]) => {
+      const named = group.find((e) => names.has(e));
+      return [email, { key: group[0] ?? email, name: named ? (names.get(named) as string) : email }];
+    }),
+  );
+}
 
 async function accountsFor(emails: string[]): Promise<Map<string, ClientAccountInfo>> {
   const out = new Map<string, ClientAccountInfo>();
@@ -78,13 +147,38 @@ export async function getLeadsActivity(
       FROM client_lead_views WHERE lead_id = ANY(${ids}) GROUP BY lead_id`,
     q`SELECT DISTINCT lead_id FROM client_events WHERE event = 'cta_click' AND lead_id = ANY(${ids})`,
     getLeadClickStats(ids),
-    q`SELECT lead_id, count(DISTINCT firm_email)::int AS n FROM lead_sends WHERE lead_id = ANY(${ids}) GROUP BY lead_id`,
+    q`SELECT lead_id, firm_email, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
+      FROM lead_sends WHERE lead_id = ANY(${ids}) ORDER BY sent_at`,
     getLeadChanges(ids),
   ]);
 
+  const clickEmails = [...new Set([...clicks.values()].flatMap((c) => c.firmEmails))];
+  const sendEmails = [...new Set(sends.map((r) => String(r.firm_email)))];
+  const [firmNames, firms] = await Promise.all([firmNamesByEmail(clickEmails), firmsByEmail(sendEmails)]);
+
   const viewsBy = new Map(views.map((r) => [String(r.lead_id), r]));
   const followed = new Set(follows.map((r) => String(r.lead_id)));
-  const sentBy = new Map(sends.map((r) => [String(r.lead_id), Number(r.n)]));
+  const sentBy = new Map<string, Map<string, SentFirm>>();
+  for (const r of sends) {
+    const email = String(r.firm_email);
+    const firm = firms.get(email) ?? { key: email, name: email };
+    const byFirm = sentBy.get(String(r.lead_id)) ?? new Map<string, SentFirm>();
+    sentBy.set(String(r.lead_id), byFirm);
+    const f = byFirm.get(firm.key) ?? { name: firm.name, emails: [], state: 'fara-pixel' as OpenState, openedAt: null, opens: 0 };
+    byFirm.set(firm.key, f);
+    if (!f.emails.includes(email)) f.emails.push(email);
+    const openedAt = iso(r.opened_at);
+    const state = openState({
+      tracked: Boolean(r.tracked),
+      sentAt: iso(r.sent_at) as string,
+      openedAt,
+      lastOpenedAt: iso(r.last_opened_at),
+      openedUa: (r.opened_ua as string) ?? null,
+    });
+    if (OPEN_STATE_RANK[state] > OPEN_STATE_RANK[f.state]) f.state = state;
+    if (openedAt && (!f.openedAt || openedAt < f.openedAt)) f.openedAt = openedAt;
+    f.opens += Number(r.opens ?? 0);
+  }
 
   const out = new Map<string, LeadActivity>();
   for (const l of leads) {
@@ -98,8 +192,14 @@ export async function getLeadsActivity(
       clientViewDays: Number(v?.days ?? 0),
       clientLastView: iso(v?.last_at),
       followClicked: followed.has(l.timestamp),
-      clicks: clicks.get(l.timestamp) ?? { visitors: 0, vreau: 0, urmaresc: 0, link: 0, firms: 0 },
-      sentTo: sentBy.get(l.timestamp) ?? 0,
+      clicks: clicks.get(l.timestamp) ?? { visitors: 0, vreau: 0, urmaresc: 0, link: 0, firms: 0, firmEmails: [] },
+      clickFirms: (clicks.get(l.timestamp)?.firmEmails ?? []).map((email) => ({
+        email,
+        name: firmNames.get(email) ?? null,
+      })),
+      sentFirms: [...(sentBy.get(l.timestamp)?.values() ?? [])].sort(
+        (a, b) => OPEN_STATE_RANK[b.state] - OPEN_STATE_RANK[a.state] || a.name.localeCompare(b.name, 'ro'),
+      ),
       lastChange: mine.at(-1)?.at ?? null,
       lastStatusChange: mine.filter((c) => c.field === 'stare').at(-1)?.at ?? null,
       claimStatusChanges,
@@ -112,9 +212,30 @@ export interface LeadActivityDetail {
   account: ClientAccountInfo | null;
   views: { day: string; via: string; views: number; firstAt: string; lastAt: string }[];
   events: { event: string; props: Record<string, unknown> | null; at: string }[];
-  sends: { firmEmail: string; firmName: string | null; kind: string; at: string }[];
+  sends: {
+    firmEmail: string;
+    /** Aceeași la toate adresele legate ale firmei. */
+    firmKey: string;
+    firmName: string | null;
+    kind: string;
+    at: string;
+    /** Emailul avea pixel de deschidere (din 27 oct 2026). */
+    tracked: boolean;
+    openedAt: string | null;
+    lastOpenedAt: string | null;
+    opens: number;
+    openedUa: string | null;
+  }[];
   bumps: { at: string; firms: number }[];
-  reports: { claimTs: string; firm: string; status: string; motiv: string | null; putere: string | null; at: string }[];
+  reports: {
+    claimTs: string;
+    firm: string;
+    status: string;
+    motiv: string | null;
+    putere: string | null;
+    comentariu: string | null;
+    at: string;
+  }[];
   emails: { kind: string; at: string }[];
   offers: {
     id: number;
@@ -129,6 +250,8 @@ export interface LeadActivityDetail {
     clientFirstView: string | null;
   }[];
   clicks: { kind: string; day: string; firmEmail: string | null; at: string }[];
+  /** Numele firmelor logate care au apăsat, după emailul din portal (firmNamesByEmail). */
+  clickFirmNames: Map<string, string>;
   changes: LeadChange[];
 }
 
@@ -144,9 +267,10 @@ export async function getLeadActivityDetail(lead: {
       accountsFor([normalizeEmail(lead.email || '')].filter(Boolean)),
       q`SELECT day::text AS day, via, views, first_at, last_at FROM client_lead_views WHERE lead_id = ${id} ORDER BY day`,
       q`SELECT event, props, at FROM client_events WHERE lead_id = ${id} ORDER BY at`,
-      q`SELECT firm_email, firm_name, kind, sent_at FROM lead_sends WHERE lead_id = ${id} ORDER BY sent_at`,
+      q`SELECT firm_email, firm_name, kind, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
+        FROM lead_sends WHERE lead_id = ${id} ORDER BY sent_at`,
       q`SELECT at, firms_notified FROM lead_bumps WHERE lead_id = ${id} ORDER BY at`,
-      q`SELECT claim_ts, firm_name, status, motiv, putere, created_at FROM client_firm_reports
+      q`SELECT claim_ts, firm_name, status, motiv, putere, comentariu, created_at FROM client_firm_reports
         WHERE lead_id = ${id} ORDER BY created_at`,
       q`SELECT kind, sent_at FROM client_emails WHERE lead_id = ${id} ORDER BY sent_at`,
       q`SELECT o.id, o.claim_ts, o.firm_name, o.valoare_fara_tva, o.putere_kw, o.files, o.created_at, o.withdrawn_at,
@@ -157,6 +281,12 @@ export async function getLeadActivityDetail(lead: {
       q`SELECT kind, day::text AS day, firm_email, first_at FROM lead_clicks WHERE lead_id = ${id} ORDER BY first_at`,
       getLeadChanges([id]),
     ]);
+  const [clickFirmNames, sendFirms] = await Promise.all([
+    firmNamesByEmail([
+      ...new Set(clicks.map((r) => r.firm_email as string | null).filter((e): e is string => Boolean(e))),
+    ]),
+    firmsByEmail([...new Set(sends.map((r) => String(r.firm_email)))]),
+  ]);
 
   return {
     account: [...accounts.values()][0] ?? null,
@@ -174,9 +304,15 @@ export async function getLeadActivityDetail(lead: {
     })),
     sends: sends.map((r) => ({
       firmEmail: String(r.firm_email),
-      firmName: (r.firm_name as string) ?? null,
+      firmKey: sendFirms.get(String(r.firm_email))?.key ?? String(r.firm_email),
+      firmName: sendFirms.get(String(r.firm_email))?.name ?? null,
       kind: String(r.kind),
       at: iso(r.sent_at) as string,
+      tracked: Boolean(r.tracked),
+      openedAt: iso(r.opened_at),
+      lastOpenedAt: iso(r.last_opened_at),
+      opens: Number(r.opens ?? 0),
+      openedUa: (r.opened_ua as string) ?? null,
     })),
     bumps: bumps.map((r) => ({ at: iso(r.at) as string, firms: Number(r.firms_notified) })),
     reports: reports.map((r) => ({
@@ -185,6 +321,7 @@ export async function getLeadActivityDetail(lead: {
       status: String(r.status),
       motiv: (r.motiv as string) ?? null,
       putere: (r.putere as string) ?? null,
+      comentariu: (r.comentariu as string) ?? null,
       at: iso(r.created_at) as string,
     })),
     emails: emails.map((r) => ({ kind: String(r.kind), at: iso(r.sent_at) as string })),
@@ -206,6 +343,7 @@ export async function getLeadActivityDetail(lead: {
       firmEmail: (r.firm_email as string) ?? null,
       at: iso(r.first_at) as string,
     })),
+    clickFirmNames,
     changes,
   };
 }

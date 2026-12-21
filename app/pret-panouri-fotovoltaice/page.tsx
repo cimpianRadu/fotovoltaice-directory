@@ -276,6 +276,12 @@ export default function PretPage() {
               Calculator: cât produce și în cât se amortizează
             </Link>
             <Link
+              href="/oferte-panouri-fotovoltaice"
+              className="p-4 rounded-lg border border-border hover:border-primary/30 hover:shadow-sm transition-all text-sm font-medium text-gray-900"
+            >
+              Oferte de la firmele de montaj, pe pachete
+            </Link>
+            <Link
               href="/finantare"
               className="p-4 rounded-lg border border-border hover:border-primary/30 hover:shadow-sm transition-all text-sm font-medium text-gray-900"
             >

@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { computeSituatie } from '@/lib/situatie-cereri';
+import { getWhatsappThreads, type WhatsappThread } from '@/lib/whatsapp-tracking';
+import { SituatieBox } from '../Situatie';
 import { notFound } from 'next/navigation';
 import {
   countActiveClaimsForFirm,
@@ -37,10 +40,11 @@ import {
   getYesNoLabel,
 } from '@/lib/utils-shared';
 import { getCompanies } from '@/lib/utils';
-import { matchFirmsForLead } from '@/lib/lead-match';
-import { matchNecesitFirms, necesitGeneratedAt } from '@/lib/necesit-match';
+import { necesitGeneratedAt } from '@/lib/necesit-match';
 import { fitRequestedFirms } from '@/lib/requested-firm-fit';
 import { firmDisplayName } from '@/lib/client-account';
+import { OPEN_STATE_TEXT } from '../SentFirms';
+import { OPEN_STATE_RANK, openClientLabel, openState } from '@/lib/lead-sends';
 import {
   CLICKS_SINCE,
   CLIENT_VIEWS_SINCE,
@@ -52,9 +56,10 @@ import LeadCrm from '../../crm/LeadCrm';
 import ManualClaimForm, { type FirmOption } from '../../crm/ManualClaimForm';
 import ShareLeadButton from '../../crm/ShareLeadButton';
 import MergeLeadsButton from '../../crm/MergeLeadsButton';
-import { MatchList, NecesitList } from '../../crm/MatchLists';
+import Potriviri from '../../crm/Potriviri';
 import { formatLeadForShare } from '../../crm/formatLead';
 import { buildTimeline } from '../timeline';
+import { isReadyLead, READY_ALERTS_FROM } from '@/lib/lead-readiness';
 import TimelineList from '../TimelineList';
 import FirmJourney from './FirmJourney';
 import RequestedFirms from './RequestedFirms';
@@ -101,6 +106,56 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
       <dt className="text-slate-400">{label}</dt>
       <dd className="text-slate-800">{value}</dd>
     </div>
+  );
+}
+
+/**
+ * Firmele la care a plecat cererea și dacă au deschis emailul (pixelul din
+ * lib/email.ts, din 27 oct 2026). O firmă poate avea mai multe emailuri cu
+ * aceeași cerere (alertă, rezumat): contează prima deschidere a oricăruia.
+ */
+function SendOpens({ sends }: { sends: LeadActivityDetail['sends'] }) {
+  // Pe firmă, cu adresele ei dedesubt: o firmă poate primi emailul pe două adrese.
+  const firms = new Map<string, LeadActivityDetail['sends']>();
+  for (const s of sends) firms.set(s.firmKey, [...(firms.get(s.firmKey) ?? []), s]);
+  return (
+    <>
+      la {firms.size} {firms.size === 1 ? 'firmă' : 'firme'}
+      <ul className="mt-1 space-y-1.5">
+        {[...firms.entries()].map(([key, rows]) => {
+          const name = rows.find((r) => r.firmName)?.firmName;
+          return (
+            <li key={key} className="text-slate-600">
+              <span className="text-slate-800">{name ? firmDisplayName(name) : key}</span>
+              <ul className="ml-2 text-xs">
+                {[...new Set(rows.map((r) => r.firmEmail))].map((email) => (
+                  <AddressOpens key={email} email={email} rows={rows.filter((r) => r.firmEmail === email)} />
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function AddressOpens({ email, rows }: { email: string; rows: LeadActivityDetail['sends'] }) {
+  const state = rows
+    .map((r) => openState({ ...r, sentAt: r.at }))
+    .reduce((a, b) => (OPEN_STATE_RANK[b] > OPEN_STATE_RANK[a] ? b : a));
+  const first = rows.filter((r) => r.openedAt).sort((a, b) => (a.openedAt! < b.openedAt! ? -1 : 1))[0];
+  const opens = rows.reduce((n, r) => n + r.opens, 0);
+  const t = OPEN_STATE_TEXT[state];
+  return (
+    <li>
+      {email} · trimis {rows.map((r) => fmtDay(r.at)).join(', ')} ·{' '}
+      <span className={t.tone} title={t.title}>
+        {t.label}
+        {first && ` ${fmtDateTime(first.openedAt!)} (${openClientLabel(first.openedUa).label})`}
+        {opens > 1 && `, de ${opens} ori`}
+      </span>
+    </li>
   );
 }
 
@@ -176,7 +231,10 @@ function ClientAccount({
   const clickedCta = events.some((e) => e.event === 'cta_click');
   // Un rând = un vizitator, o zi, un buton (lib/lead-clicks).
   const presses = clicks.length;
-  const firms = [...new Set(clicks.map((c) => c.firmEmail).filter(Boolean))];
+  const firms = [...new Set(clicks.map((c) => c.firmEmail).filter((e): e is string => Boolean(e)))].map((e) => {
+    const name = activity.clickFirmNames.get(e);
+    return name ? firmDisplayName(name) : e;
+  });
   const old = Date.parse(lead.timestamp) < Date.parse(CLICKS_SINCE);
 
   let state: string;
@@ -217,10 +275,12 @@ function ClientAccount({
         label="Trimisă pe email"
         value={
           sends.length
-            ? `la ${new Set(sends.map((s) => s.firmEmail)).size} firme`
+            ? <SendOpens sends={sends} />
             : lead.alerteTrimise
               ? `alertă plecată pe ${fmtDay(lead.alerteTrimise)}, fără listă de firme (înainte de 23 oct)`
-              : ''
+              : lead.timestamp >= READY_ALERTS_FROM && !lead.prioritarPanaLa && !isReadyLead(lead)
+                ? 'fără alertă imediată: nu e gata de ofertă (finanțare sau termen); e pe /cereri și ca număr în rezumatul de luni'
+                : ''
         }
       />
       <Field label="„Încă vreau oferte”" value={bumps.length ? `de ${bumps.length} ori` : ''} />
@@ -249,7 +309,7 @@ export default async function CererePage({ params }: Props) {
   const etapa = leadEtapa(lead, leadClaims);
   // Concretizată sau închisă: nu mai caut firme pentru ea.
   const closed = !isEtapaOpen(etapa);
-  const [photos, watches, portalAccounts, crmFirms, listings, activityResult] = await Promise.all([
+  const [photos, watches, portalAccounts, crmFirms, listings, activityResult, threads] = await Promise.all([
     getPhotosForLead(id).catch(() => []),
     getWatches().then((w) => w.filter((x) => x.leadId === id)),
     getPortalAccountEmails(),
@@ -259,7 +319,10 @@ export default async function CererePage({ params }: Props) {
       (a) => ({ activity: a, error: '' }),
       (err: unknown) => ({ activity: null, error: err instanceof Error ? err.message : String(err) }),
     ),
+    // Fără Neon caseta „Ce a zis clientul” iese doar din Sheets (email, link).
+    getWhatsappThreads().catch(() => [] as WhatsappThread[]),
   ]);
+  const situatie = computeSituatie([lead], leadClaims, threads, { toate: true })[0];
   const { activity, error: dbError } = activityResult;
 
   const claimRows: ClaimRow[] = leadClaims.map((c) => ({
@@ -364,6 +427,8 @@ export default async function CererePage({ params }: Props) {
         </p>
       </header>
 
+      <SituatieBox r={situatie} />
+
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {/* Sus și în coloana lată: banda cu cele 7 stări nu încape în cea îngustă. */}
@@ -437,8 +502,7 @@ export default async function CererePage({ params }: Props) {
 
           {!closed && (
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <MatchList matches={matchFirmsForLead(lead, id, companies, claims, crmFirms)} lead={lead} />
-              <NecesitList matches={matchNecesitFirms(lead, listings)} />
+              <Potriviri leadId={id} judet={lead.judet} segment={lead.segment} />
             </section>
           )}
 

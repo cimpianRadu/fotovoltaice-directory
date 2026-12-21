@@ -1,5 +1,292 @@
 [
   {
+    "data": "2026-12-16",
+    "titlu": "Datele clientului apar imediat, de la prima cerere",
+    "text": "Când revendicați o cerere, numele, telefonul și adresa clientului apar pe loc în portal, inclusiv la prima cerere a firmei pe platformă. Puteți suna clientul imediat.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-16",
+    "titlu": "Cererile cu montajul peste 3 luni au lista lor",
+    "text": "Cererile la care clientul vrea montajul peste 3 luni nu mai stau în feed printre cele de azi. Le găsiți în lista „Programate” din /cereri, cu luna montajului pe card, și le puteți lua de acolo oricând. Cu o lună înainte de montaj, fiecare intră în feed și la alerte ca o cerere nouă.",
+    "link": "/cereri?programate=1",
+    "linkText": "Vezi cererile programate"
+  },
+  {
+    "data": "2026-12-15",
+    "titlu": "În portal vedeți întâi cererile la care lucrați",
+    "text": "Lista din portal pornește acum cu cererile active, adică fără cele închise de client, renunțate sau marcate „Neconcretizat”. Pe cele închise le găsiți în filtrul „Toate” sau cu butonul de la finalul listei.",
+    "link": "/portal",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-15",
+    "titlu": "Cererile pe „Nu răspunde” nu vă mai ocupă locuri",
+    "text": "Din cele 5 locuri pentru cereri nesunate, acum contează doar cele pe „De sunat”. Când ați sunat și clientul nu a răspuns, puneți cererea pe „Nu răspunde” și puteți lua imediat o cerere nouă, fără să mai scrieți o notă.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-15",
+    "titlu": "Clientul confirmă că ați vorbit? Cererea trece singură pe „În discuții”",
+    "text": "Dacă clientul spune pe pagina lui sau pe email că ați vorbit, iar cererea era la dumneavoastră pe „De sunat” sau „Nu răspunde”, o mutăm noi pe „În discuții”. Ce a spus clientul vedeți pe card, la „Update de la client”. Statusul îl puteți schimba oricând după aceea.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-12-14",
+    "titlu": "Vedeți din cerere dacă clientul vrea și stație de încărcare",
+    "text": "În formular, clientul poate răspunde acum dacă vrea și stație de încărcare auto: da, nu sau nu s-a hotărât. Când răspunde, găsiți răspunsul în detaliile cererii și puteți include stația de la prima ofertă.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-14",
+    "titlu": "Vă spunem dacă emailul pare scris greșit la intrare",
+    "text": "Dacă scrieți „gmial.com” în loc de „gmail.com” când intrați în portal, vă arătăm pe loc adresa corectă. Așa, codul de acces ajunge la dumneavoastră din prima.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-12-14",
+    "titlu": "Clientul nu răspunde? Află că l-ați căutat",
+    "text": "Când puneți o cerere pe „Nu răspunde” sau scrieți în notă că ați sunat și nu a răspuns, clientul vede pe pagina cererii lui că firma dumneavoastră este interesată de proiect și a încercat să îl contacteze, cu data și ora. Dacă firma are fișă pe site, are lângă mesaj și telefonul de acolo, ca să vă sune el. Nota în sine nu o vede. Treceți statusul imediat după apel, ca ora să fie cea corectă.",
+    "link": "/portal",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-14",
+    "titlu": "Rămâneți conectat în portal 90 de zile",
+    "text": "După ce intrați în portal, rămâneți conectat pe telefonul sau calculatorul respectiv 90 de zile, în loc de 30. Cereți mai rar codul pe email și ajungeți direct la cererile dumneavoastră.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-12-12",
+    "titlu": "Portalul, mult mai rapid de pe telefon",
+    "text": "Pe telefon, fiecare cerere arată acum doar ce vă trebuie ca să lucrați: numele, butonul de apel, statusul, ultimul update de la client și „+ Notă”. Restul apare când apăsați „Detalii”. Căutarea stă mereu jos, sub deget, iar statusurile sus, pe un rând, oricât ați derula: îl găsiți imediat pe clientul care tocmai v-a sunat.",
+    "link": "/portal",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-12-08",
+    "titlu": "Mesajul întreg al clientului, din card",
+    "text": "Pe /cereri, la mesajele lungi ale clienților, găsiți acum „tot mesajul”. Țineți mouse-ul pe mesaj sau atingeți-l pe telefon și se deschide textul complet, cu echipamentele, distanțele și ce vrea omul exact, înainte să decideți dacă preluați cererea.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-30",
+    "titlu": "Cererile noi din județele dumneavoastră, de la Watt AI",
+    "text": "Când intrați pe site și au apărut cereri noi în județele pentru care primiți alerte, bula Watt AI se deschide singură și vă spune câte sunt și câte sunt gata de ofertă. Cu un buton vedeți lista, cele mai potrivite întâi, cu linkul spre fiecare cerere, iar cu celălalt îl întrebați pe Watt care vi se potrivește cel mai bine. Lista nu consumă din cele 5 mesaje pe zi.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-25",
+    "titlu": "Alertele, la cel mult două adrese ale firmei",
+    "text": "Dacă aveți mai mulți colegi în portal, alertele cu cereri noi și rezumatul de luni ajung acum la cel mult două adrese, nu la fiecare coleg, ca să nu primiți același email de patru ori. Toți colegii văd în continuare aceleași cereri. Cine vrea să primească și el alertele apasă „Trimite-le și la mine” la Alerte pe județ.",
+    "link": "/portal#alerte",
+    "linkText": "Vezi alertele"
+  },
+  {
+    "data": "2026-11-23",
+    "titlu": "Ce spune clientul, direct pe cardul cererii",
+    "text": "Pe cererile preluate apare acum „Update de la client”: ce ne-a spus clientul despre dumneavoastră în răspunsurile la emailurile noastre, din contul lui sau pe WhatsApp. De exemplu, că l-ați sunat, că a primit oferta, că încă așteaptă un telefon sau că v-a ales pe dumneavoastră. Dacă revine de mai multe ori, le vedeți pe toate, în ordine, fiecare cu data lui.",
+    "link": "/portal",
+    "linkText": "Vezi cererile tale"
+  },
+  {
+    "data": "2026-11-23",
+    "titlu": "Telefonul, cerut de la intrarea în cont",
+    "text": "La intrarea în portal vă cerem acum, lângă email, și un număr de telefon. Îl ținem minte pe browserul dumneavoastră, deci îl scrieți o singură dată. La el vă găsim când e ceva de lămurit despre o cerere preluată.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-11-23",
+    "titlu": "Căutare după nume sau telefon în cererile tale",
+    "text": "Dacă aveți mai multe cereri, deasupra listei din portal găsiți acum un câmp de căutare. Scrieți numele clientului, firma lui sau câteva cifre din telefon și vedeți pe loc cererea lui, oricare ar fi statusul. Căutarea merge pe cererile la care aveți deja datele clientului.",
+    "link": "/portal",
+    "linkText": "Vezi cererile tale"
+  },
+  {
+    "data": "2026-11-20",
+    "titlu": "„Neconcretizat”, cu o singură confirmare",
+    "text": "Când alegeți „Neconcretizat” pe o cerere, se deschide o fereastră de confirmare. Motivul e opțional: apăsați „Confirm” și cererea iese din lucru, iar locul se eliberează pentru altă firmă. Dacă vă răzgândiți, „Anulează” lasă cererea cum era.",
+    "link": "/portal",
+    "linkText": "Vezi cererile tale"
+  },
+  {
+    "data": "2026-11-20",
+    "titlu": "Termenii și grila de comision, acum în cont",
+    "text": "Grila de comision pe care v-am trimis-o pe email o bifați acum o singură dată, din cont: 500 lei + TVA sub 10 kW sau doar baterie, 1.000 lei + TVA între 10 și 100 kW, 1–2% + TVA peste 100 kW, doar pentru lucrarea contractată, cu plata facturii în 30 de zile. În portal, în tabul nou „Condiții de colaborare”, vedeți oricând ce ați acceptat, cine din echipă și la ce versiune, plus termenii, condițiile de promovare și regulile pentru Watt AI. Dacă se schimbă ceva de fond, vă arătăm ce s-a schimbat și bifați din nou.",
+    "link": "/portal",
+    "linkText": "Vezi în portal"
+  },
+  {
+    "data": "2026-11-20",
+    "titlu": "Alertele pe email, doar cât folosiți portalul",
+    "text": "Dacă nu intrați în portal 14 zile, nu vă mai trimitem alerte pe email pentru cereri noi, ca să nu vă umplem inboxul. Pornesc din nou singure la prima intrare, fără nimic de setat. Rezumatul de luni cu cererile deschise din județele dumneavoastră îl primiți în continuare.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-11-19",
+    "titlu": "Watt AI pentru firme, gratuit până pe 10 decembrie",
+    "text": "Când sunteți logat pe site, jos în stânga apare Watt AI, asistentul platformei. Îl puteți întreba care cereri deschise vi se potrivesc cel mai bine acum, ce au confirmat clienții la cererile preluate de dumneavoastră (invertorul, consumul, ce vor să afle de la firmă) și ce scrie în ghidul Casa Verde Baterii. Aveți 5 mesaje pe zi, gratuit până pe 10 decembrie.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-19",
+    "titlu": "Invertorul clientului, direct pe cererile de baterie",
+    "text": "La cererile pentru o baterie sau pentru extinderea unui sistem existent, clientul spune acum în formular ce invertor are: hibrid, care nu e hibrid, nu știe sau nu are. Poate scrie și marca și modelul. Dacă le confirmă după trimitere, în conversația cu Watt AI, apar pe card cu semnul Watt AI. Vezi invertorul pe card înainte să preiei cererea, fiindcă de el depinde cel mai mult prețul bateriei.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-19",
+    "titlu": "Firmele cu cont apar primele pe pagina județului",
+    "text": "Pe paginile cu instalatori pe județ și oraș, firmele care lucrează cu noi prin portal apar acum înaintea celorlalte. Clienții care caută o firmă în județul tău te văd primul. Dacă firma ta nu are încă fișă în director, scrie-ne și o adăugăm.",
+    "link": "/firme",
+    "linkText": "Vezi lista de firme"
+  },
+  {
+    "data": "2026-11-19",
+    "titlu": "Ce ne spune clientul, direct pe cardul cererii",
+    "text": "Când vorbim cu un client după ce cererea a plecat la firme (încă așteaptă oferte, vrea ca firma să vină pe teren, i s-a părut scumpă o ofertă), scriem asta pe cerere. Apare pe cardul din portal, la „De la noi”, cu data, la toate firmele care lucrează la ea.",
+    "link": "/portal",
+    "linkText": "Vezi cererile din portal"
+  },
+  {
+    "data": "2026-11-18",
+    "titlu": "Punctajul Casa Verde Baterii de pe cereri, pe formula nouă a AFM",
+    "text": "AFM a schimbat punctajul programului de baterii cu patru zile înainte de sesiune (Ordinul nr. 2.314/2026). Punctajul estimativ de pe cererile cu finanțare AFM urmează acum formula nouă: capacitatea aduce cel mult 40 de puncte și își atinge maximul de la 15 kWh, nu de la 20, contribuția proprie cel mult 35, iar clientul care nu a mai primit bani publici pentru o baterie are 25 de puncte din start. O cerere de 10 kWh arată acum 55 de puncte în loc de 35, iar una de 15 kWh arată 81,3. Cifra presupune că clientul nu a mai avut finanțare pentru stocare, așa că merită întrebat la primul telefon.",
+    "link": "/calculator-casa-verde-baterii",
+    "linkText": "Vezi calculatorul pe formula nouă"
+  },
+  {
+    "data": "2026-11-18",
+    "titlu": "Precalificarea Watt AI, și la cererile de sistem nou",
+    "text": "Până acum doar clienții care cereau o baterie sau o extindere răspundeau, după trimitere, la întrebările lui Watt AI. De acum răspund și cei care vor un sistem nou sau doar montajul: cât și când consumă, încotro e orientat acoperișul și ce îl umbrește, ce consumatori mari au, dacă vor baterie și dacă vor să fie prosumatori. Găsești răspunsurile pe cardul cererii, la „Precalificare”, după ce o preiei.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-17",
+    "titlu": "Știi dacă un client cu finanțare AFM face lucrarea și fără ea",
+    "text": "Clienții care așteaptă un program (Baterii prin AFM, Electric Up și celelalte) răspund acum în formular cât depinde proiectul de finanțare. Pe card, lângă program, vezi „Face și fără finanțare” sau „Doar cu finanțare”. Cei care o fac oricum și vor montajul în cel mult 3 luni apar și la filtrul „Gata de ofertă”, iar alerta pe județ pleacă imediat pentru ei.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-16",
+    "titlu": "Filtrul rapid „Gata de ofertă” în cereri",
+    "text": "Deasupra listei din /cereri ai două butoane noi. „Gata de ofertă” arată doar clienții care plătesc din bani proprii sau cu credit și vor montajul în cel mult 3 luni, iar „Cu poze” doar cererile cu poze. Filtrul rămâne în link, așa că îl poți salva sau trimite unui coleg.",
+    "link": "/cereri?gata=1",
+    "linkText": "Vezi cererile gata de ofertă"
+  },
+  {
+    "data": "2026-11-16",
+    "titlu": "Punctajul estimativ Casa Verde Baterii, pe cardul cererii",
+    "text": "La cererile de baterie prin AFM la care clientul a spus ce capacitate vrea, vezi pe card eticheta AFM cu punctajul estimativ al dosarului, calculat cu simulatorul platformei la costul standard și finanțarea maximă. E doar informativ, nu o garanție: punctajul oficial îl stabilește AFM, iar pragul de admitere se află după sesiune. Clientul vede același calcul după ce trimite cererea.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-13",
+    "titlu": "Fiecare cerere nouă spune dacă e monofazat sau trifazat",
+    "text": "Alimentarea electrică e de acum întrebare obligatorie în formular, deci o găsești pe fiecare cerere nouă: monofazat, trifazat sau „nu știu”. Până acum o completa cam o cerere din trei.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-13",
+    "titlu": "Email pe loc doar la cererile gata de ofertă",
+    "text": "Alerta pe email vine de acum doar la cererile la care clientul plătește din banii lui sau prin credit și vrea montajul în cel mult trei luni, plus la toate cererile comerciale. Cererile celor care așteaptă Casa Verde sau doar se informează le găsești în continuare în feed și în rezumatul de luni.",
+    "link": "/portal#alerte",
+    "linkText": "Alege județele"
+  },
+  {
+    "data": "2026-11-13",
+    "titlu": "După ofertă, vezi pe card ce a răspuns clientul",
+    "text": "După ce trimiți oferta, îl întrebăm noi pe client dacă a ales una. Ce aflăm apare pe cardul cererii, în portal: că încă se decide sau că nu a răspuns încă, cu ziua în care l-am întrebat. Dacă a ales altă firmă sau a renunțat, cererea iese singură din lucru, ca până acum.",
+    "link": "/portal",
+    "linkText": "Vezi cererile tale"
+  },
+  {
+    "data": "2026-11-12",
+    "titlu": "Cererile de baterie vin precalificate: invertorul și fazarea, confirmate",
+    "text": "La cererile de baterie și extindere, clientul confirmă după trimitere, cu Watt AI, asistentul nostru, ce întrebi oricum la primul telefon: modelul invertorului, fazarea, consumul, de ce vrea capacitatea respectivă. Cererile cu „Precalificare” pe card au aceste detalii; după ce preiei cererea, le deschizi de acolo, împreună cu ce nu se potrivește și ce vrea clientul să afle de la tine. Spune-ne din fereastră dacă te ajută; o poți opri din portal.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-12",
+    "titlu": "Cererile tale, mai ușor de citit",
+    "text": "Fiecare cerere arată sus numele clientului, localitatea, telefonul și statusul, iar dedesubt puterea, bugetul și termenul. Pozele și mesajul clientului se deschid dintr-un click. Când un client își închide cererea, afli pe email, iar cererea iese singură din lucru și îți eliberează locul, fără să mai apeși nimic.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-12",
+    "titlu": "Aceeași cerere nu mai vine de două ori",
+    "text": "Când un client trimite o cerere ca să se informeze și confirmă în aceeași zi că vrea oferte, nu mai primești al doilea email pentru ea. Termenul nou îl vezi direct pe cardul din /cereri și din portal.",
+    "link": "/cereri",
+    "linkText": "Vezi cererile"
+  },
+  {
+    "data": "2026-11-12",
+    "titlu": "Adresa exactă pe fiecare cerere nouă",
+    "text": "Cererile noi vin cu adresa montajului: strada și numărul sau locația de pe telefonul clientului. Când preiei una, o vezi în portal cu linkul spre acoperiș din satelit. Pozele acoperișului le cerem clientului înainte să trimită cererea, nu după.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-09",
+    "titlu": "Pozele și detaliile cererii, direct pe card",
+    "text": "Pe cererile la care lucrezi vezi fără niciun click pozele clientului, localitatea, acoperișul din satelit, ce își dorește, bugetul și termenul. Fiecare cerere stă în cardul ei, iar restul (emailul, consumul, istoricul notelor) e la „Toate detaliile”.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-06",
+    "titlu": "Afli pe loc când clientul își închide cererea",
+    "text": "Când un client pe care îl ai în lucru spune că nu mai face lucrarea sau că a ales altă firmă, primești un email, iar rândul din portal îți arată ce s-a întâmplat. O scoți din lucru dintr-un click și ți se eliberează locul.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-06",
+    "titlu": "Adresa clientului și acoperișul din satelit",
+    "text": "Clienții pot adăuga acum adresa montajului, după ce trimit cererea sau din contul lor. Când preiei o cerere care are adresă, o vezi în portal cu un link spre acoperiș din satelit, ca să estimezi montajul înainte să suni.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-06",
+    "titlu": "Renunți la o cerere dintr-un click",
+    "text": "Când marchezi o cerere „Neconcretizat”, alegi motivul dintr-o listă scurtă. Câteva cuvinte în plus poți scrie, dar nu mai e obligatoriu.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-06",
+    "titlu": "Meniu mai simplu cât ești conectat",
+    "text": "Cât ești conectat, meniul site-ului are doar cererile clienților, ghidurile, noutățile și contul firmei. Restul paginilor sunt în „Mai multe”.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
+    "data": "2026-11-03",
+    "titlu": "Cererile tale, pe rânduri",
+    "text": "În portal fiecare cerere e acum un rând: suni, schimbi statusul și lași o notă direct de acolo, iar detaliile le deschizi doar când ai nevoie de ele. Sus vezi cererile care așteaptă o noutate de la tine și cererile noi din județele tale.",
+    "link": "/portal",
+    "linkText": "Deschide portalul"
+  },
+  {
     "data": "2026-11-02",
     "titlu": "Mesajul clientului și notele tale, la vedere în portal",
     "text": "Pe fiecare cerere din portal vezi direct ce a scris clientul, iar notele le citești și le scrii fără niciun click în plus. Cererile le filtrezi după status dintr-o singură listă.",

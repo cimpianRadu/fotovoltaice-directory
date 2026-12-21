@@ -17,6 +17,9 @@ const IMAGE_CACHE_SECONDS = 60 * 60 * 24 * 30;
 
 const nextConfig: NextConfig = {
   trailingSlash: false,
+  // Indicatorul Next (doar în `next dev`) stătea jos-stânga, peste bula Watt
+  // pentru firme (19 nov 2026). Pe producție nu există.
+  devIndicators: { position: 'bottom-right' },
   images: {
     // AVIF înaintea WebP: aceeași calitate la mai puțini bytes pe hero-urile de
     // ghid, care sunt cel mai greu element din pagină. Browserele fără suport
@@ -44,6 +47,12 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
           },
+          // Scanarea din 18 nov. 2026: fără ghicirea tipului de fișier, fără
+          // încadrare în iframe-uri străine (clickjacking), fără URL-ul complet
+          // trimis altor site-uri. Iframe-ul din /admin/cont-client e srcDoc, nu e afectat.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
       {

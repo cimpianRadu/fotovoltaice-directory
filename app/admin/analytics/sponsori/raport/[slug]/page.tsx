@@ -242,6 +242,16 @@ export default async function RaportSponsorPage({
                     <PrevCell value={p ? p.engaged : null} before={report.prevBeforeStart} />
                   </td>
                 </tr>
+                <tr>
+                  <td className="py-2 text-slate-700">Poze din reclamă deschise</td>
+                  <td className="py-2 text-right tabular-nums">
+                    <Num value={t ? t.photos : null} />
+                    <Delta current={t ? t.photos : null} prev={p ? p.photos : null} />
+                  </td>
+                  <td className="py-2 text-right tabular-nums text-slate-500">
+                    <PrevCell value={p ? p.photos : null} before={report.prevBeforeStart} />
+                  </td>
+                </tr>
               </tbody>
             </table>
             <p className="text-xs text-slate-500">
@@ -251,7 +261,8 @@ export default async function RaportSponsorPage({
                   pus alături.{' '}
                 </>
               )}
-              Total interacțiuni = clicuri către site + apeluri + WhatsApp + Facebook
+              Total interacțiuni = clicuri către site + apeluri + WhatsApp + Facebook. Pozele
+              deschise arată interesul pentru ofertă și nu intră în total
               {rate !== null && (
                 <>
                   {' '}

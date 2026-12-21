@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const text = searchParams.get('text');
 
-  if (!text || text.length < 2) {
+  // Sub 3 caractere, portalul ANRE răspunde cu o pagină în loc de JSON (la noi, 502).
+  if (!text || text.length < 3) {
     return NextResponse.json([]);
   }
 

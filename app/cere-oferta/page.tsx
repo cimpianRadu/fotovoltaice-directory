@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import LeadForm, { type FirmPick } from '@/components/forms/LeadForm';
-import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import { generateBreadcrumbJsonLd } from '@/lib/seo';
 import companiesData from '@/data/companies.json';
-import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
+import { MAX_CLAIMS_PER_LEAD, MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
 
 export const metadata: Metadata = {
-  title: 'Cere Oferte Gratuit - Instalatori Fotovoltaice Verificați',
+  // Titlul pe căutarea exactă (16 dec 2026): la „cerere oferta panouri fotovoltaice”
+  // Google arăta /cereri, pagina pentru firme, iar Copilot din Bing recomanda alte
+  // site-uri. Prima propoziție de sub titlu e răspunsul pe care îl citează.
+  title: 'Cerere Ofertă Panouri Fotovoltaice: Gratuit, de la Instalatori Verificați',
   description:
-    'Completează formularul o dată și primești oferte de la instalatori verificați de panouri fotovoltaice, pentru casă sau pentru firmă, din zona ta.',
+    'Trimiteți o singură cerere de ofertă pentru panouri fotovoltaice, gratuit: până la 3 instalatori verificați din zona dumneavoastră vă sună cu oferte. Pentru casă sau firmă, fără obligații.',
   alternates: { canonical: '/cere-oferta' },
 };
 
@@ -44,19 +46,22 @@ export default async function CereOfertaPage({
       <JsonLd
         data={generateBreadcrumbJsonLd([
           { name: 'Acasă', url: '/' },
-          { name: 'Cere Oferte', url: '/cere-oferta' },
+          { name: 'Cerere ofertă', url: '/cere-oferta' },
         ])}
       />
 
-      <div className="max-w-3xl mx-auto px-4 py-6">
-        <Breadcrumbs items={[{ label: 'Cere Oferte' }]} />
-
-        <div className="mt-6 mb-8">
+      {/* Doar formularul (Radu, 12 dec 2026): fără footer, fără „Cum funcționează”
+          și fără reclamă. Titlul dispare după primul răspuns (globals.css). */}
+      <div data-fara-footer className="max-w-3xl mx-auto px-4 py-4 sm:py-6">
+        <div data-intro-cerere className="mb-5 sm:mb-8">
+          <div className="mb-6 hidden sm:block">
+            <Breadcrumbs items={[{ label: 'Cerere ofertă' }]} />
+          </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Cere Oferte Gratuit
+            Cerere ofertă panouri fotovoltaice
           </h1>
           <p className="text-gray-500 mt-2">
-            Completează formularul o dată, iar cererea ta ajunge la instalatorii verificați din zona ta, pentru casă sau pentru firmă. Gratuit și fără obligații.
+            Completați formularul o dată și până la {MAX_CLAIMS_PER_LEAD} instalatori verificați din zona dumneavoastră vă sună cu oferte, pentru casă sau pentru firmă. Gratuit și fără obligații.
           </p>
         </div>
 
@@ -68,24 +73,8 @@ export default async function CereOfertaPage({
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-border p-6">
+        <div className="bg-white rounded-xl border border-border p-5 sm:p-6">
           <LeadForm firms={firms} preselectedSlug={preselected?.slug} />
-        </div>
-
-        <div className="mt-6 bg-surface rounded-xl p-5 border border-border">
-          <h2 className="font-semibold text-gray-900 mb-2">Cum funcționează?</h2>
-          <ol className="text-sm text-gray-600 space-y-2 list-decimal list-inside">
-            <li>Completezi formularul cu detaliile proiectului tău</li>
-            <li>Trimitem cererea ta către instalatorii potriviți de pe platformă, din zona ta</li>
-            <li>Instalatorii interesați te contactează cu oferte, pe care le compari și alegi</li>
-          </ol>
-        </div>
-
-        {/* Sub form, nu deasupra: pagina există ca să convertească cererea,
-            partenerul (finanțare/leasing) e relevant abia după ce omul s-a
-            hotărât să ceară oferte. */}
-        <div className="mt-6">
-          <SponsorBanner position="cere-oferta" />
         </div>
       </div>
     </>

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
-import { logLeadSends } from '@/lib/lead-sends';
+import { logLeadSends, sentFrom } from '@/lib/lead-sends';
+import { isReadyLead } from '@/lib/lead-readiness';
 import { sendPendingClientEmails } from '@/lib/client-notify';
+import { sendDetailsReminders } from '@/lib/detalii-reamintire';
 import {
   CLAIM_REMINDER_MAX,
   claimOccupiesLeadSlot,
   filterCountyAlertRecipients,
+  getPausedAlertEmails,
   findSubscriptionForCounty,
   getClaims,
   getCountyAlertPrefs,
@@ -31,6 +34,7 @@ import {
   sendPendingCallsDigest,
 } from '@/lib/email';
 import { runInformezDaily } from '@/lib/informez';
+import { runProgramateDaily } from '@/lib/programate';
 import {
   getConnectionLabel,
   getFinancingLabel,
@@ -99,6 +103,13 @@ export async function GET(request: Request) {
       return null;
     });
 
+    // Cererile programate (lib/programate): intrarea în feed merge și în weekend,
+    // „rămâne luna?” către client doar în zile lucrătoare.
+    const programate = await runProgramateDaily(now, { dry, businessDay }).catch((err) => {
+      console.error('[cron/claim-nudge] programate:', err);
+      return null;
+    });
+
     if (!businessDay && !dry) {
       return NextResponse.json({
         ok: true,
@@ -107,6 +118,7 @@ export async function GET(request: Request) {
         pendingCalls: [],
         unlocked,
         informez,
+        programate,
       });
     }
 
@@ -119,6 +131,14 @@ export async function GET(request: Request) {
       });
       if (clientEmails) console.log('[cron/claim-nudge] emailuri cont client:', clientEmails);
     }
+
+    // A doua zi după cerere: „adăugați pozele / adresa”, o dată pe cerere
+    // (lib/detalii-reamintire, 16 nov 2026). Cu `?dry=1` doar listează.
+    const detailsReminders = await sendDetailsReminders({ dry }).catch((err) => {
+      console.error('[cron/claim-nudge] reamintire detalii:', err);
+      return null;
+    });
+    if (detailsReminders) console.log('[cron/claim-nudge] reamintire detalii:', detailsReminders);
 
     // Înaintea reminderelor: primele revendicări care încă așteaptă apelul meu
     // de confirmare. Emailul pleacă spre MINE, nu spre firmă.
@@ -174,6 +194,7 @@ export async function GET(request: Request) {
       pendingCalls,
       unlocked,
       informez,
+      programate,
       details: { sent, failed },
     });
   } catch (err) {
@@ -216,7 +237,9 @@ async function announceUnlockedLeads(
   ]);
   // Conturile dezactivate din /admin/portal nu mai primesc alerte. Toate
   // adresele unui cont dezactivat sunt pe listă, deci grupul rămâne fără listă.
-  const prefs = allPrefs.filter((p) => !deactivated.includes(p.email));
+  // La fel firmele inactive de 14 zile (pauza din lib/sheets).
+  const off = new Set([...deactivated, ...(await getPausedAlertEmails(links))]);
+  const prefs = allPrefs.filter((p) => !off.has(p.email));
   const claimedLeads = new Set(
     claims.filter(claimOccupiesLeadSlot).map((c) => c.leadId),
   );
@@ -229,6 +252,14 @@ async function announceUnlockedLeads(
     if (claimedLeads.has(lead.timestamp) || isLeadClosed(lead.crmStatus) || isLeadHidden(lead)) {
       if (!dry) await markLeadAlertsSent(lead.timestamp);
       skipped.push(`${label} (preluată sau închisă)`);
+      continue;
+    }
+
+    // Aceeași regulă ca la cererea nouă (13 nov 2026): alertă doar pe cererile
+    // gata de ofertă. Marcăm, ca să nu revenim pe ea mâine.
+    if (!isReadyLead(lead)) {
+      if (!dry) await markLeadAlertsSent(lead.timestamp);
+      skipped.push(`${label} (nu e gata de ofertă, rămâne pe site și în rezumatul de luni)`);
       continue;
     }
 
@@ -274,14 +305,7 @@ async function announceUnlockedLeads(
         }),
       ),
     );
-    await logLeadSends(
-      lead.timestamp,
-      recipients.filter((_, i) => {
-        const r = results[i];
-        return r.status === 'fulfilled' && r.value.ok;
-      }),
-      'deblocare',
-    );
+    await logLeadSends(lead.timestamp, sentFrom(recipients, results), 'deblocare');
     await markLeadAlertsSent(lead.timestamp);
     announced.push(`${label} → ${recipients.length} firme`);
   }

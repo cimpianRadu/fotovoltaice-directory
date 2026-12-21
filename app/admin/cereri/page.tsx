@@ -31,6 +31,16 @@ import { mountingForRoof, parseConsumLunar, sizeKwp } from '@/lib/pv-estimate';
 import { digestRow } from '@/lib/open-leads-digest';
 import ShareLeadButton from '../crm/ShareLeadButton';
 import CopyLinkButton from './CopyLinkButton';
+import WhatsAppButton from './WhatsAppButton';
+import {
+  CAUTAT_LINISTE_ZILE,
+  getLastWhatsappAt,
+  getWhatsappOpened,
+  whatsappCautatFor,
+  whatsappCheckFor,
+  type WhatsappKind,
+} from '@/lib/whatsapp-verificare';
+import { getFirmTries, type FirmTried } from '@/lib/firma-cautat';
 import {
   ETAPE,
   EtapaBadge,
@@ -48,6 +58,10 @@ import {
   type Etapa,
 } from './shared';
 import ActivityTable from './ActivityTable';
+import SentFirms from './SentFirms';
+import { SituatieCell } from './Situatie';
+import { FLAG_META, FLAG_ORDER, computeSituatie, type Flag, type SituatieRow } from '@/lib/situatie-cereri';
+import { getWhatsappThreads, type WhatsappThread } from '@/lib/whatsapp-tracking';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +75,18 @@ export const dynamic = 'force-dynamic';
 // sau reactivată („sunt gata”) se ordonează după data aceea, ca în /cereri, și
 // scrie lângă dată că e reconfirmată. Linkurile publice se copiază de aici,
 // pentru firmele care le cer pe WhatsApp (East Solar: „dă-mi link-urile”).
+//
+// 12 nov 2026: butonul „WhatsApp: ofertă bună?” pe cererile unde o firmă a
+// trimis ofertă (lib/whatsapp-verificare), plus filtrul
+// `wa=1` cu cele încă neîntrebate.
+// 13 nov 2026: același buton, „WhatsApp: ce firmă?”, pe cererile închise pe
+// altundeva pe care le-a revendicat o firmă. Intră în același filtru.
+// 18 nov 2026: „WhatsApp: mai căutați?”, pe cererile deschise ținute de o firmă
+// fără ofertă (sau „mă informez”) și fără nicio mișcare de 7+ zile. Tot în filtru.
+// 8 dec 2026: „Situația cererilor” s-a mutat aici, cerut de Radu („să văd totul
+// într-un singur loc”): coloana „Ce a zis clientul” (email, link, WhatsApp, firma
+// numită, de unde vine fiecare semnal) și filtrul „Semnal”, care merge cu restul.
+// Tot atunci, deasupra: „Încă vor oferte”, lista de trimis firmelor.
 
 type EtapaFilter = '' | 'deschise' | Etapa;
 type ContFilter = '' | 'da' | 'nu';
@@ -84,6 +110,8 @@ interface Props {
     termen?: string;
     hot?: string;
     kw?: string;
+    wa?: string;
+    semnal?: string;
   }>;
 }
 
@@ -187,21 +215,35 @@ function ClientCell({ activity, lead }: { activity: LeadActivity | undefined; le
 
 function ViewsCell({ activity, lead }: { activity: LeadActivity | undefined; lead: NewLead }) {
   if (!activity) return <span className="text-slate-300">—</span>;
-  const { visitors, firms } = activity.clicks;
+  const { visitors } = activity.clicks;
   // Click-urile se numără de pe 23 oct seara: 0 pe o cerere mai veche nu înseamnă nimic.
   if (visitors === 0 && Date.parse(lead.timestamp) < Date.parse(CLICKS_SINCE)) {
     return <span className="text-slate-300">—</span>;
   }
+  // Firmele logate care au apăsat, cu numele lor (altfel emailul din portal).
+  const firms = activity.clickFirms.map(({ email, name }) => ({
+    email,
+    label: name ? firmDisplayName(name) : email,
+  }));
   return (
     <div className="tabular-nums">
       <span className={visitors > 0 ? 'font-semibold text-slate-900' : 'text-slate-400'}>{visitors}</span>
-      {firms > 0 && (
-        <div className="text-[11px] text-slate-400">
-          {firms} {firms === 1 ? 'firmă logată' : 'firme logate'}
-        </div>
+      {firms.length > 0 && (
+        <ul className="mt-0.5 space-y-0.5 text-[11px] leading-tight text-slate-500">
+          {firms.map((f) => (
+            <li key={f.email} title={f.email} className="max-w-[10rem] truncate">
+              {f.label}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
+}
+
+/** Clientul a spus-o acum peste 30 de zile: întâi reconfirmi, apoi trimiți. */
+function saidLongAgo(iso: string): boolean {
+  return Date.now() - Date.parse(iso) > 30 * 86_400_000;
 }
 
 function Pill({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
@@ -241,6 +283,12 @@ export default async function CereriPage({ searchParams }: Props) {
   const termen = params.termen ?? '';
   const hot = params.hot === '1';
   const kwMin = Number(params.kw) > 0 ? Number(params.kw) : 0;
+  const wa = params.wa === '1';
+  // „orice” = cu cel puțin un semnal; altfel un semnal anume.
+  const semnal: '' | 'orice' | Flag =
+    params.semnal === 'orice' || (FLAG_ORDER as string[]).includes(params.semnal ?? '')
+      ? (params.semnal as 'orice' | Flag)
+      : '';
 
   let leads: NewLead[];
   let claims: LeadClaim[];
@@ -264,6 +312,43 @@ export default async function CereriPage({ searchParams }: Props) {
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }
+  let waOpened = new Map<string, string>();
+  let waFirmaOpened = new Map<string, string>();
+  let waStatusOpened = new Map<string, string>();
+  let waCautatOpened = new Map<string, string>();
+  let waLast = new Map<string, string>();
+  let tries = new Map<string, FirmTried>();
+  let threads: WhatsappThread[] = [];
+  try {
+    const ids = leads.map((l) => l.timestamp);
+    [waOpened, waFirmaOpened, waStatusOpened, waCautatOpened, waLast, tries, threads] = await Promise.all([
+      getWhatsappOpened(ids),
+      getWhatsappOpened(ids, 'firma'),
+      getWhatsappOpened(ids, 'status'),
+      getWhatsappOpened(ids, 'cautat'),
+      getLastWhatsappAt(ids),
+      getFirmTries(claims),
+      getWhatsappThreads(),
+    ]);
+  } catch (err) {
+    dbError ||= err instanceof Error ? err.message : String(err);
+  }
+  // Pe toate cererile, nu doar din septembrie: tabelul le arată pe toate.
+  const situatie = new Map<string, SituatieRow>(
+    computeSituatie(leads, claims, threads, { toate: true }).map((r) => [r.lead.timestamp, r]),
+  );
+  const waOpenedAt = (kind: WhatsappKind, id: string) =>
+    (kind === 'firma' ? waFirmaOpened : kind === 'status' ? waStatusOpened : kind === 'cautat' ? waCautatOpened : waOpened).get(id) ?? null;
+  // „Mai căutați?” cere ultima mișcare; fără activitatea din DB nu-l arătăm (ar ieși pe cereri mișcate de curând).
+  // „V-a căutat o firmă” trece înaintea celorlalte, iar după el pauza ține și pentru ele.
+  const renderedAt = new Date().getTime();
+  const waCheck = (lead: NewLead, cl: LeadClaim[]) => {
+    const sentAt = waCautatOpened.get(lead.timestamp) ?? null;
+    const cautat = whatsappCautatFor(lead, cl, tries, waLast.get(lead.timestamp) ?? null, sentAt, renderedAt);
+    if (cautat) return cautat;
+    if (sentAt && renderedAt - Date.parse(sentAt) < CAUTAT_LINISTE_ZILE * 86_400_000) return null;
+    return whatsappCheckFor(lead, cl, activityById ? lastActivity(lead, cl, activityById.get(lead.timestamp)) : null);
+  };
 
   const claimsByLead = new Map<string, LeadClaim[]>();
   for (const c of claims) claimsByLead.set(c.leadId, [...(claimsByLead.get(c.leadId) ?? []), c]);
@@ -274,8 +359,7 @@ export default async function CereriPage({ searchParams }: Props) {
 
   const needle = q.toLowerCase();
   const needlePhone = normalizePhone(q);
-  const rows = leads
-    .map((lead) => {
+  const mapped = leads.map((lead) => {
       const all = claimsByLead.get(lead.timestamp) ?? [];
       const activity = activityById?.get(lead.timestamp);
       const held = all.filter(claimOccupiesLeadSlot).length;
@@ -289,14 +373,17 @@ export default async function CereriPage({ searchParams }: Props) {
         last: lastActivity(lead, all, activity),
         fresh: leadFreshSince(lead),
         power: leadKw(lead),
+        whatsapp: waCheck(lead, all),
+        sit: situatie.get(lead.timestamp),
         // Are rost de trimis doar ce o firmă poate revendica din link: vizibilă pe /cereri și cu loc liber.
         // Etapa deschisă pe deasupra: o firmă poate marca „Concretizat” fără ca cererea să fie
         // închisă în CRM, iar atunci ea stă încă pe /cereri (Constanța, 31 aug).
         shareable: isPubliclyClaimable(lead) && held < maxClaimsForLead(lead.timestamp) && isEtapaOpen(e),
       };
-    })
-    .filter(({ lead, claims: cl, activity, etapa: e, power }) => {
+    });
+  const unsignalled = mapped.filter(({ lead, claims: cl, activity, etapa: e, power, whatsapp }) => {
       if (kwMin && power.kw < kwMin) return false;
+      if (wa && (!whatsapp || waOpenedAt(whatsapp.kind, lead.timestamp))) return false;
       if (etapa === 'deschise' && !isEtapaOpen(e)) return false;
       if (etapa && etapa !== 'deschise' && e !== etapa) return false;
       if (cont) {
@@ -325,6 +412,13 @@ export default async function CereriPage({ searchParams }: Props) {
         if (!hay.includes(needle) && !phoneHit) return false;
       }
       return true;
+    },
+  );
+  const rows = unsignalled
+    .filter(({ sit }) => {
+      if (semnal === 'orice') return Boolean(sit?.flags.length);
+      if (semnal) return Boolean(sit?.flags.includes(semnal));
+      return true;
     })
     .sort((a, b) => {
       if (sort === 'miscare') return Date.parse(b.last) - Date.parse(a.last);
@@ -338,8 +432,34 @@ export default async function CereriPage({ searchParams }: Props) {
       return b.fresh.localeCompare(a.fresh);
     });
 
+  // Câte cereri are fiecare semnal, în filtrele de acum (fără filtrul de semnal),
+  // ca cifra de pe buton să fie ce rămâne după click.
+  const semnalCount = (f: 'orice' | Flag) =>
+    unsignalled.filter(({ sit }) => (f === 'orice' ? Boolean(sit?.flags.length) : Boolean(sit?.flags.includes(f)))).length;
+
+  // „Încă vor oferte” (8 dec 2026, Radu: „pune-i deasupra, să-i procesez și să încerc să-i trimit”).
+  // Independent de filtre: e lista de lucru. O cerere iese de aici singură când o firmă o
+  // preia după răspunsul clientului; până atunci e de trimis.
+  const wantAll = mapped
+    .filter((r) => r.sit?.flags.includes('vrea_oferte') && r.sit.ultimaVorba)
+    .map((r) => {
+      const saidAt = r.sit!.ultimaVorba!.at;
+      const takenAfter = r.claims.filter((c) => !c.releasedAt && c.timestamp > saidAt);
+      return { ...r, saidAt, takenAfter };
+    })
+    .sort((a, b) => b.saidAt.localeCompare(a.saidAt));
+  const wantTodo = wantAll.filter((r) => r.takenAfter.length === 0);
+  const wantDone = wantAll.length - wantTodo.length;
+  const wantRecent = wantTodo.filter((r) => !saidLongAgo(r.saidAt));
+  const wantOld = wantTodo.filter((r) => saidLongAgo(r.saidAt));
+
   const shareRows = rows.filter((r) => r.shareable);
   const shareText = shareRows.map((r) => shareBlock(r.lead)).join('\n\n');
+
+  const waCount = leads.filter((l) => {
+    const check = waCheck(l, claimsByLead.get(l.timestamp) ?? []);
+    return check && !waOpenedAt(check.kind, l.timestamp);
+  }).length;
 
   const hotCount = leads.filter(
     (l) => isHot(l) && isEtapaOpen(leadEtapa(l, claimsByLead.get(l.timestamp) ?? [])),
@@ -352,7 +472,9 @@ export default async function CereriPage({ searchParams }: Props) {
   ).length;
 
   const qs = (
-    next: Partial<Record<'etapa' | 'cont' | 'judet' | 'q' | 'sort' | 'bani' | 'termen' | 'hot' | 'kw', string>>,
+    next: Partial<
+      Record<'etapa' | 'cont' | 'judet' | 'q' | 'sort' | 'bani' | 'termen' | 'hot' | 'kw' | 'wa' | 'semnal', string>
+    >,
   ) => {
     const merged = {
       etapa,
@@ -364,6 +486,8 @@ export default async function CereriPage({ searchParams }: Props) {
       termen,
       hot: hot ? '1' : '',
       kw: kwMin ? String(kwMin) : '',
+      wa: wa ? '1' : '',
+      semnal,
       ...next,
     };
     const p = new URLSearchParams();
@@ -371,6 +495,64 @@ export default async function CereriPage({ searchParams }: Props) {
     const s = p.toString();
     return s ? `/admin/cereri?${s}` : '/admin/cereri';
   };
+
+  // Cu un filtru ales, lista „Încă vor oferte” stă strânsă, ca tabelul să rămână sus.
+  const filtering = Boolean(etapa || cont || judet || q || bani || termen || hot || kwMin || wa || semnal);
+
+  const wantList = (list: typeof wantTodo) =>
+    list.map(({ lead, claims: cl, held, sit, saidAt, shareable, activity, power }) => {
+      const active = cl.filter((c) => !c.releasedAt);
+      const said = sit!.ultimaVorba!;
+      return (
+        <li key={lead.timestamp} className="grid gap-2 py-2 text-xs md:grid-cols-[15rem_minmax(0,1fr)_14rem]">
+          <div>
+            <Link href={cerereHref(lead.timestamp)} className="font-semibold text-slate-900 hover:underline">
+              {isHot(lead) && '🔥 '}
+              {lead.judet}
+              {lead.localitate && `, ${lead.localitate}`}
+              {(lead.putere || power.estimated) && (
+                <span className="font-normal text-slate-500">
+                  {' '}
+                  · {lead.putere ? `${lead.putere} kW` : `≈${Math.round(power.kw)} kW`}
+                </span>
+              )}
+            </Link>
+            <div className="text-slate-500">
+              {lead.numeContact || lead.numeCompanie || '—'} · cerere din {fmtDay(lead.timestamp)}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+              <FinancingBadge finantare={lead.finantare} />
+              <TimelineBadge termen={lead.termen} />
+            </div>
+          </div>
+          <blockquote className="border-l-2 border-teal-300 pl-2 leading-snug text-slate-800">
+            <span className="line-clamp-3">{said.text}</span>
+            <span className="text-slate-400">
+              {' '}
+              · {said.canal === 'whatsapp' ? 'WhatsApp' : said.canal === 'link' ? 'link' : 'email'}, {fmtDay(saidAt)} (
+              {ago(saidAt)})
+            </span>
+          </blockquote>
+          <div className="space-y-1">
+            <div className="text-slate-600">
+              {active.length === 0
+                ? 'nicio firmă pe ea'
+                : `pe ea: ${active.map((c) => firmDisplayName(c.numeFirma)).join(', ')}`}
+              <span className="text-slate-400">
+                {' '}
+                · {held}/{maxClaimsForLead(lead.timestamp)} locuri
+              </span>
+              <SentFirms firms={activity?.sentFirms} />
+            </div>
+            {shareable ? (
+              <CopyLinkButton text={shareBlock(lead)} />
+            ) : (
+              <span className="text-[11px] text-amber-700">nu e pe /cereri sau e plină: deschide cererea</span>
+            )}
+          </div>
+        </li>
+      );
+    });
 
   return (
     <div>
@@ -392,6 +574,43 @@ export default async function CereriPage({ searchParams }: Props) {
         </p>
       )}
 
+      {wantAll.length > 0 && (
+        <details
+          open={!filtering}
+          className="group mt-4 rounded-xl border border-teal-200 bg-teal-50/40 px-4 py-3"
+        >
+          <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2 select-none">
+            <h2 className="text-sm font-bold text-teal-950">
+              <span className="mr-1 inline-block text-teal-700 transition group-open:rotate-90">▸</span>
+              Încă vor oferte · {wantTodo.length}
+              <span className="ml-2 text-xs font-normal text-teal-800">
+                ultimul lucru spus de client: încă caută. De trimis firmelor din județ.
+              </span>
+            </h2>
+            <Link href={qs({ semnal: 'vrea_oferte' })} className="text-xs font-medium text-teal-800 hover:underline">
+              {wantDone > 0
+                ? `+ ${wantDone} preluate de o firmă după răspuns · toate în tabel →`
+                : 'în tabel, cu filtrele →'}
+            </Link>
+          </summary>
+          {wantTodo.length === 0 ? (
+            <p className="mt-2 text-xs text-teal-800">Toate au fost preluate de o firmă după ce a răspuns clientul.</p>
+          ) : (
+            <>
+              {wantRecent.length > 0 && <ul className="mt-2 divide-y divide-teal-100">{wantList(wantRecent)}</ul>}
+              {wantOld.length > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs font-medium text-teal-800 select-none hover:underline">
+                    Încă {wantOld.length} au spus-o acum peste 30 de zile: întâi întreabă-i dacă mai caută
+                  </summary>
+                  <ul className="mt-1 divide-y divide-teal-100">{wantList(wantOld)}</ul>
+                </details>
+              )}
+            </>
+          )}
+        </details>
+      )}
+
       <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <form action="/admin/cereri" className="flex flex-wrap items-center gap-2">
           {Object.entries({
@@ -403,6 +622,8 @@ export default async function CereriPage({ searchParams }: Props) {
             termen,
             hot: hot ? '1' : '',
             kw: kwMin ? String(kwMin) : '',
+            wa: wa ? '1' : '',
+            semnal,
           })
             .filter(([, v]) => v)
             .map(([k, v]) => (
@@ -443,9 +664,33 @@ export default async function CereriPage({ searchParams }: Props) {
           ))}
         </FilterRow>
 
+        <FilterRow label="Semnal">
+          <Pill href={qs({ semnal: '' })} active={!semnal}>
+            Toate
+          </Pill>
+          <Pill href={qs({ semnal: 'orice' })} active={semnal === 'orice'}>
+            <span title="Cererile unde răspunsurile clientului (email, link, WhatsApp) sau tăcerea lui cer ceva de la noi">
+              Cu semnal · {semnalCount('orice')}
+            </span>
+          </Pill>
+          <span className="mx-1 h-4 w-px bg-slate-200" />
+          {FLAG_ORDER.map((f) => (
+            <Pill key={f} href={qs({ semnal: f })} active={semnal === f}>
+              <span title={FLAG_META[f].hint}>
+                {FLAG_META[f].label} · {semnalCount(f)}
+              </span>
+            </Pill>
+          ))}
+        </FilterRow>
+
         <FilterRow label="Ordine">
           <Pill href={qs({ hot: hot ? '' : '1' })} active={hot}>
             🔥 Hot · {hotCount}
+          </Pill>
+          <Pill href={qs({ wa: wa ? '' : '1' })} active={wa}>
+            <span title="Cereri unde o firmă a sunat și clientul nu a răspuns, cele deschise unde o firmă a trimis ofertă, cele ținute de o firmă fără nicio mișcare de 7+ zile („mai căutați?”), plus cele închise pe altundeva pe care le-a revendicat o firmă, cărora încă nu le-ai scris pe WhatsApp">
+              💬 De întrebat pe WhatsApp · {waCount}
+            </span>
           </Pill>
           <span className="mx-1 h-4 w-px bg-slate-200" />
           <Pill href={qs({ sort: '' })} active={sort === 'intrare'}>
@@ -548,6 +793,12 @@ export default async function CereriPage({ searchParams }: Props) {
               <th className="px-3 py-2 font-medium">Bani · termen</th>
               <th className="px-3 py-2 font-medium">Etapă</th>
               <th className="px-3 py-2 font-medium">Firme</th>
+              <th
+                className="px-3 py-2 font-medium"
+                title="Ce a răspuns clientul pe email, pe link și pe WhatsApp, firma pe care a numit-o și de unde vine fiecare semnal. Semnalele sunt citite din text: verifică înainte să închizi ceva."
+              >
+                Ce a zis clientul
+              </th>
               <th className="px-3 py-2 font-medium" title="Contul clientului: și-a deschis pagina cererii sau a intrat din email">
                 Client în cont
               </th>
@@ -562,7 +813,7 @@ export default async function CereriPage({ searchParams }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ lead, claims: cl, held, activity, last, etapa: e, fresh, power, shareable }) => {
+            {rows.map(({ lead, claims: cl, held, activity, last, etapa: e, fresh, power, shareable, whatsapp, sit }) => {
               const closed = !isEtapaOpen(e);
               const freshAs = freshLabel(lead, fresh);
               const wonBy = cl.filter((c) => c.firmStatus === 'castigat' && !c.releasedAt);
@@ -663,11 +914,6 @@ export default async function CereriPage({ searchParams }: Props) {
                     {cl.length === 0 ? (
                       <span className={closed ? 'text-slate-400' : 'font-medium text-amber-700'}>
                         nicio firmă
-                        {activity && activity.sentTo > 0 && (
-                          <span className="block font-normal text-slate-400">
-                            trimisă la {activity.sentTo} pe email
-                          </span>
-                        )}
                       </span>
                     ) : (
                       <ul className="space-y-1">
@@ -706,8 +952,23 @@ export default async function CereriPage({ searchParams }: Props) {
                         <li className="text-[11px] text-slate-400">
                           {held}/{maxClaimsForLead(lead.timestamp)} locuri ocupate
                         </li>
+                        {whatsapp && (
+                          <li>
+                            <WhatsAppButton
+                              leadId={lead.timestamp}
+                              kind={whatsapp.kind}
+                              href={whatsapp.href}
+                              text={whatsapp.text}
+                              openedAt={waOpenedAt(whatsapp.kind, lead.timestamp)}
+                            />
+                          </li>
+                        )}
                       </ul>
                     )}
+                    <SentFirms firms={activity?.sentFirms} open={cl.length === 0 && !closed} />
+                  </td>
+                  <td className="px-3 py-2.5 text-xs">
+                    <SituatieCell r={sit} />
                   </td>
                   <td className="px-3 py-2.5 text-xs">
                     <ClientCell activity={activity} lead={lead} />

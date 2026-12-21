@@ -3,18 +3,22 @@ import { revalidatePath } from 'next/cache';
 import { getPortalEmail } from '@/lib/portal-session';
 import { getFullLeadById, setClaimFirmStatus } from '@/lib/sheets';
 import { createOffer, headOfferFile, offerClaimFor } from '@/lib/oferte';
-import { OFFER_MAX_FILES, isOfferPath, safeOfferName, type OfferFile } from '@/lib/oferte-shared';
+import {
+  OFFER_MAX_FILES,
+  PUTERE_ERROR,
+  VALOARE_ERROR,
+  isOfferPath,
+  parseKw,
+  parseLei,
+  safeOfferName,
+  type OfferFile,
+} from '@/lib/oferte-shared';
 import { describeLead, firmDisplayName } from '@/lib/client-account';
 import { sendOfferEmail } from '@/lib/email-cont';
 import { escapeHtml, sendEmail } from '@/lib/email';
 
 // Înregistrează oferta după ce fișierele au urcat în Blob: le leagă de cerere,
 // trece statusul firmei pe „Ofertă trimisă” și anunță clientul pe email.
-
-const num = (v: unknown, max: number): number | null => {
-  const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 && n <= max ? n : null;
-};
 
 export async function POST(request: Request) {
   const email = await getPortalEmail();
@@ -28,6 +32,13 @@ export async function POST(request: Request) {
   if (!rawFiles.length || rawFiles.length > OFFER_MAX_FILES) {
     return NextResponse.json({ error: `Atașează între 1 și ${OFFER_MAX_FILES} fișiere.` }, { status: 400 });
   }
+
+  const rawValoare = String(body?.valoare ?? '').trim();
+  const rawPutere = String(body?.putere ?? '').trim();
+  const valoare = parseLei(rawValoare);
+  const putere = parseKw(rawPutere);
+  if (rawValoare && valoare === null) return NextResponse.json({ error: VALOARE_ERROR }, { status: 400 });
+  if (rawPutere && putere === null) return NextResponse.json({ error: PUTERE_ERROR }, { status: 400 });
 
   try {
     // Mărimea și tipul se iau din Blob, nu din ce spune browserul.
@@ -43,8 +54,6 @@ export async function POST(request: Request) {
         contentType: meta.contentType,
       });
     }
-    const valoare = num(body?.valoare, 100_000_000);
-    const putere = num(body?.putere, 100_000);
     const mesaj = typeof body?.mesaj === 'string' ? body.mesaj.trim().slice(0, 500) || null : null;
     const firmName = firmDisplayName(claim.numeFirma);
 

@@ -7,7 +7,8 @@
 // spune clientul despre fiecare firmă și ofertele urcate de firme.
 //
 // Clientul NU vede statusul declarat de firmă (decizia din 12 și 22 oct): îl
-// întrebăm separat, iar comparația o facem noi în admin.
+// întrebăm separat, iar comparația o facem noi în admin. Singura excepție, din 14
+// dec 2026 (Radu): „nu răspunde” îi apare ca „v-a căutat o firmă” (lib/firma-cautat).
 
 import 'server-only';
 import { revalidatePath } from 'next/cache';
@@ -26,7 +27,9 @@ import {
   isLeadInformez,
   markLeadConfirmedActive,
   recordClientResponse,
+  firmAlertAddresses,
   resolveEmailGroup,
+  pausedAlertEmails,
   resolveGroupAlertPref,
   updateLeadCrm,
   type LeadClaim,
@@ -47,11 +50,14 @@ import { canViewLead, getClientViewer, type ClientViewer } from './client-auth';
 import { bucharestStamp } from './portal-session';
 import { judetSiVecini } from './judete-vecine';
 import { countyAlertPayloadFromLead } from './lead-alerts';
-import { escapeHtml, sendEmail, sendCountyLeadAlert } from './email';
+import { escapeHtml, sendEmail, sendCountyLeadAlert, PORTAL_BASE_URL } from './email';
+import { notifyFirmsClientClosed } from './lead-closed-firms';
 import { getLeadClickStats } from './lead-clicks';
-import { logLeadSends } from './lead-sends';
+import { getFirmTries, type FirmTried } from './firma-cautat';
+import { logLeadSends, sentFrom } from './lead-sends';
 import { offersForLead, type OfferForClient } from './oferte';
 import { recordClientEvent } from './client-events';
+import { moveClaimsFromClient } from './claim-from-client';
 import { RENUNT_REASON_OPTIONS, optionLabel } from './client-response-details';
 import {
   BUMPS_PER_WEEK,
@@ -159,6 +165,8 @@ export interface AccountFirm {
   claimedAt: string;
   /** Firma a renunțat la cerere după ce i-a primit datele (coloana J din Revendicări). Motivul nu-l arătăm. */
   withdrawnAt: string | null;
+  /** Firma l-a căutat și nu a dat de el (lib/firma-cautat). */
+  tried: FirmTried | null;
   report: FirmReport | null;
   reportedAt: string | null;
   /** Tot ce a răspuns clientul despre firmă, în ordine, pentru istoricul ei. */
@@ -315,7 +323,12 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
     offersForLead(lead.timestamp),
   ]);
 
-  const firms: AccountFirm[] = shownClaims(claims, lead.timestamp).map((c) => {
+  const shown = shownClaims(claims, lead.timestamp);
+  const tries = await getFirmTries(shown).catch((err) => {
+    console.error('[cont] firma v-a căutat:', err);
+    return new Map<string, FirmTried>();
+  });
+  const firms: AccountFirm[] = shown.map((c) => {
     const company = companyForClaim(c, companies);
     const history = reports.get(c.timestamp) ?? [];
     const report = history[history.length - 1];
@@ -328,6 +341,7 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
       city: company?.location.city ?? null,
       claimedAt: c.approvedAt || c.timestamp,
       withdrawnAt: c.releasedAt || null,
+      tried: tries.get(c.timestamp) ?? null,
       report: report?.status ?? null,
       reportedAt: report?.at ?? null,
       reports: history,
@@ -367,8 +381,10 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
 // ---------------------------------------------------------------------------
 // Acțiunile din cont
 
+/** Rândul despre cerere din emailurile interne, cu link direct spre ea în /admin. */
 function internalLeadLine(lead: NewLead): string {
-  return `Cererea <strong>${escapeHtml(lead.timestamp)}</strong>: ${escapeHtml(lead.judet)}, ${escapeHtml(
+  const href = `${PORTAL_BASE_URL}/admin/cereri/${encodeURIComponent(lead.timestamp)}`;
+  return `<a href="${href}"><strong>Cererea ${escapeHtml(lead.timestamp)}</strong></a>: ${escapeHtml(lead.judet)}, ${escapeHtml(
     describeLead(lead),
   )}, ${escapeHtml(lead.numeContact || lead.numeCompanie)}, ${escapeHtml(lead.telefon)}.`;
 }
@@ -395,6 +411,8 @@ export async function reportFirm(opts: {
   `;
   const motivLabel = motiv ? REFUZ_REASON_OPTIONS.find((o) => o.value === motiv)?.label.toLowerCase() : '';
   await recordClientEvent(lead.timestamp, 'raspuns_firma', { status, motiv, firma: name });
+  // A vorbit cu firma, iar firma încă e pe „De sunat” / „Nu răspunde”: trece pe „În discuții”.
+  await moveClaimsFromClient([{ claim, says: status }]);
 
   const days = Math.floor((Date.now() - Date.parse(claim.approvedAt || claim.timestamp)) / DAY_MS);
   const what: Record<FirmReport, string> = {
@@ -447,9 +465,21 @@ export async function addFirmNote(opts: {
   return { ok: true, note: { id: Number(row.id), text: nota, at: new Date(row.created_at as string).toISOString() } };
 }
 
-/** Clientul își șterge o notiță. Fals dacă nu e pe cererea lui. */
+/**
+ * Clientul își șterge o notiță. Fals dacă nu e pe cererea lui. Textul dispare și din
+ * evenimentul ei, pe care îl citește cardul din /admin/cont-client: politica de
+ * confidențialitate îi spune clientului că o poate șterge.
+ */
 export async function deleteFirmNote(leadId: string, id: number): Promise<boolean> {
-  const rows = await db()`DELETE FROM client_firm_notes WHERE id = ${id} AND lead_id = ${leadId} RETURNING id`;
+  const rows = await db()`
+    WITH gone AS (
+      DELETE FROM client_firm_notes WHERE id = ${id} AND lead_id = ${leadId} RETURNING id, nota
+    ), events AS (
+      DELETE FROM client_events e USING gone
+      WHERE e.lead_id = ${leadId} AND e.event = 'notita_firma' AND e.props->>'nota' = gone.nota
+    )
+    SELECT id FROM gone
+  `;
   return rows.length > 0;
 }
 
@@ -469,7 +499,9 @@ export async function bumpRecipients(lead: NewLead): Promise<string[]> {
     getClaims(),
   ]);
   const area = new Set(judetSiVecini(lead.judet).map(countyKey));
-  const off = new Set(deactivated.map((e) => e.toLowerCase()));
+  // Fără firmele inactive de 14 zile (pauza din lib/sheets), din aceleași date.
+  const paused = pausedAlertEmails({ events, claims, prefs }, links);
+  const off = new Set([...deactivated, ...paused].map((e) => e.toLowerCase()));
   const excluded = new Set(
     [
       ...watches.filter((w) => w.leadId === lead.timestamp).map((w) => w.email),
@@ -496,7 +528,8 @@ export async function bumpRecipients(lead: NewLead): Promise<string[]> {
     const byHq = Boolean(company && area.has(countyKey(company.location.county)));
     // O firmă care și-a oprit alertele din portal le-a oprit pentru tot.
     if (pref && !pref.active) continue;
-    if (byAlerts || byHq) for (const m of group) out.add(m);
+    // Cel mult două adrese pe firmă (25 nov 2026), ca la alerta de cerere nouă.
+    if (byAlerts || byHq) for (const m of firmAlertAddresses(group, prefs, events)) out.add(m);
   }
   return [...out];
 }
@@ -535,10 +568,7 @@ export async function bumpLead(lead: NewLead, email: string, now = new Date()): 
   const results = await Promise.allSettled(
     recipients.map((to) => sendCountyLeadAlert({ to, ...payload, confirmedActive: true })),
   );
-  const sent = recipients.filter((_, i) => {
-    const r = results[i];
-    return r.status === 'fulfilled' && r.value.ok;
-  });
+  const sent = sentFrom(recipients, results);
   const firms = sent.length;
   await logLeadSends(lead.timestamp, sent, 'retrimitere');
   await recordClientEvent(lead.timestamp, 'retrimitere', { firms });
@@ -591,6 +621,7 @@ export async function closeFromAccount(lead: NewLead, req: CloseRequest): Promis
       : `Din contul clientului: a ales ${name ? `firma „${name}”` : 'o firmă, fără să spună care'}. De verificat dacă e una de la noi.`;
     await updateLeadCrm(lead.timestamp, { status: ours ? 'castigata' : 'altundeva', note, by: 'client', ...bucharestStamp() });
     revalidatePath('/cereri');
+    await notifyFirmsClientClosed(lead, ours ? 'castigata' : 'altundeva', ours?.timestamp);
     await sendEmail({
       to: INTERNAL_TO,
       subject: ours ? `[Ales, din cont] ${lead.judet}: ${name}` : `[Altă firmă, din cont] ${lead.judet}`,
@@ -610,6 +641,7 @@ export async function closeFromAccount(lead: NewLead, req: CloseRequest): Promis
   await recordClientResponse(lead.timestamp, 'renunt', at);
   await updateLeadCrm(lead.timestamp, { status: 'renuntat', note, by: 'client', ...bucharestStamp() });
   revalidatePath('/cereri');
+  await notifyFirmsClientClosed(lead, 'renuntat');
   if (labels.length || altceva) {
     await sendEmail({
       to: INTERNAL_TO,
@@ -622,20 +654,36 @@ export async function closeFromAccount(lead: NewLead, req: CloseRequest): Promis
 // ---------------------------------------------------------------------------
 // Ștergerea contului
 
+/** Rândul despre notițe din emailul de ștergere. O eroare la numărare nu oprește emailul. */
+async function deletionNotesLine(leadIds: string[]): Promise<string> {
+  const rows = await db()`SELECT count(*)::int AS n FROM client_firm_notes WHERE lead_id = ANY(${leadIds})`.catch(
+    (err: unknown) => {
+      console.error('[cont] notițe la ștergere:', err);
+      return null;
+    },
+  );
+  if (!rows) return 'Notițele clientului nu s-au putut număra: verifică în Neon <code>client_firm_notes</code>, după cererile de mai sus.';
+  const n = Number(rows[0].n);
+  if (n === 0) return 'Notițe ale clientului în Neon: niciuna.';
+  return `Notițe ale clientului în Neon: <strong>${n}</strong>. Se șterg și ele, pe lângă Sheets: <code>client_firm_notes</code> și evenimentele <code>notita_firma</code> din <code>client_events</code>.`;
+}
+
 /**
- * „Ștergeți contul și datele mele”. Contul se închide pe loc; datele din Sheets
- * le șterge Radu de mână (cererile sunt și ale firmelor care le-au preluat, iar
- * o ștergere automată dintr-un buton e prea ușor de apăsat din greșeală).
+ * „Ștergeți contul și datele mele”. Contul se închide pe loc; datele din Sheets și
+ * notițele din Neon le șterge Radu de mână (cererile sunt și ale firmelor care le-au
+ * preluat, iar o ștergere automată dintr-un buton e prea ușor de apăsat din greșeală).
  */
 export async function requestAccountDeletion(email: string, leads: NewLead[]): Promise<void> {
   await db()`UPDATE client_accounts SET deleted_at = now() WHERE email = ${normalizeEmail(email)}`;
   await recordClientEvent(leads[0]?.timestamp ?? null, 'stergere', { cereri: leads.length });
+  const notesLine = await deletionNotesLine(leads.map((l) => l.timestamp));
   await sendEmail({
     to: INTERNAL_TO,
     subject: `[GDPR] Clientul cere ștergerea datelor: ${email}`,
     html:
       `<p>${escapeHtml(email)} a apăsat „Ștergeți contul și datele mele” din cont. Răspunsul legal e în 30 de zile.</p>` +
-      `<p>Cererile adresei:</p><ul>${leads.map((l) => `<li>${internalLeadLine(l)}</li>`).join('')}</ul>`,
+      `<p>Cererile adresei:</p><ul>${leads.map((l) => `<li>${internalLeadLine(l)}</li>`).join('')}</ul>` +
+      `<p>${notesLine}</p>`,
   });
 }
 

@@ -13,6 +13,22 @@
 // „semnat" (cu o firmă anume), „decid", „altafirma", „necontactat". La
 // „semnat", revendicarea aleasă (timestampul ei) intră în semnătură ca `extra`,
 // altfel linkul ar putea fi rescris pe altă firmă.
+//
+// Din 12 nov 2026, „verificare": un singur link care deschide pagina
+// /cerere/verificare cu aceleași butoane ca emailul „ofertă bună?". E pentru
+// mesajul de WhatsApp trimis de mână din /admin/cereri, unde patru linkuri
+// lungi ar arăta a spam.
+//
+// Din 13 nov 2026, „firmaaleasa": pentru cererile închise pe „altundeva”, tot
+// din WhatsApp. Clientul spune cu ce firmă a lucrat, ca să vedem dacă nu e
+// totuși una care a revendicat cererea la noi. Nu redeschide și nu închide nimic.
+//
+// Din 19 nov 2026, „watt”: deschide direct Watt AI pe cerere, fără logare în
+// cont (/cerere/watt), pentru mesajele de WhatsApp către cererile vechi.
+//
+// Din 16 dec 2026, „programare”: pagina /cerere/programare a cererii cu montajul
+// peste 3 luni (lib/programare-shared), unde clientul confirmă luna, o schimbă
+// sau cere oferte de acum.
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -26,6 +42,10 @@ export const CLIENT_LINK_ACTIONS = [
   'decid',
   'altafirma',
   'necontactat',
+  'verificare',
+  'firmaaleasa',
+  'watt',
+  'programare',
 ] as const;
 export type ClientLinkAction = (typeof CLIENT_LINK_ACTIONS)[number];
 
@@ -83,6 +103,15 @@ export function clientLinkUrl(leadId: string, action: ClientLinkAction, extra = 
   const token = createClientToken(leadId, action, extra);
   const params = new URLSearchParams({ id: leadId, t: token });
   if (extra) params.set('f', extra);
-  const path = action === 'actualizare' ? '/cerere/actualizare' : `/cerere/raspuns/${action}`;
+  const path =
+    action === 'actualizare'
+      ? '/cerere/actualizare'
+      : action === 'verificare'
+        ? '/cerere/verificare'
+        : action === 'watt'
+          ? '/cerere/watt'
+          : action === 'programare'
+            ? '/cerere/programare'
+            : `/cerere/raspuns/${action}`;
   return `${BASE_URL}${path}?${params.toString()}`;
 }

@@ -13,8 +13,20 @@
       "schedule": "0 6 * * *"
     },
     {
+      "path": "/api/cron/revendicari-zi",
+      "schedule": "0 17 * * *"
+    },
+    {
       "path": "/api/cron/firme-saptamanal",
       "schedule": "0 5 * * 1"
+    },
+    {
+      "path": "/api/cron/asistent-saptamanal",
+      "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/rapoarte-curatenie",
+      "schedule": "30 3 * * *"
     }
   ]
 }

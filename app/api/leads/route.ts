@@ -10,11 +10,13 @@ import {
   saveLeadToSheet,
 } from '@/lib/sheets';
 import { sendCountyLeadAlert } from '@/lib/email';
+import { alertError } from '@/lib/alert';
+import { isReadyLead } from '@/lib/lead-readiness';
 import { createLeadPhotoToken } from '@/lib/lead-photos';
 import { CLIENT_LEAD_COOKIE, ensureAccount, leadGrantCookie } from '@/lib/client-auth';
 import { clientAccountLive, clientEmailsLive } from '@/lib/client-account';
 import { sendConfirmationEmail } from '@/lib/email-cont';
-import { logLeadSends } from '@/lib/lead-sends';
+import { logLeadSends, sentFrom } from '@/lib/lead-sends';
 import { getCompanies } from '@/lib/utils';
 import { MAX_REQUESTED_FIRMS } from '@/lib/sheets-shared';
 import { cleanPhone, PHONE_ERROR } from '@/lib/phone';
@@ -29,7 +31,12 @@ import {
   getWorkTypeShort,
   isRetrofit,
   isSeInformeaza,
+  cleanDependenta,
+  cleanInvertorTip,
+  cleanInvertorModel,
+  getDependentaLabel,
 } from '@/lib/utils-shared';
+import { isLunaAleasaValida, lunaImplicita } from '@/lib/programare-shared';
 
 // v3 lărgea destinatarii la partenerii de finanțare, dar bifa spunea „finanțare
 // printr-un program", ceea ce lăsa pe dinafară tocmai creditul bancar, adică
@@ -155,6 +162,24 @@ export async function POST(request: Request) {
     }
 
     // Versiunea textului de consimțământ acceptat — dovadă GDPR per lead.
+    // „Cât depinde proiectul de finanțare?” (16 nov 2026): doar cele trei
+    // valori și doar la finanțarea prin program. Nu e cerută și pe server: un
+    // formular vechi din cache, fără întrebare, ar rămâne blocat.
+    body.dependentaFinantare = cleanDependenta(body.dependentaFinantare, body.finantare);
+    // Invertorul existent (19 nov 2026): la „doar baterie”, extindere și „Baterii prin AFM”.
+    // Obligatoriu doar în formular, din același motiv ca mai sus.
+    body.invertorTip = cleanInvertorTip(body.invertorTip, body.tipLucrare, body.finantare);
+    body.invertorModel = cleanInvertorModel(body.invertorModel, body.tipLucrare, body.finantare);
+    // Luna montajului, doar la „peste 3 luni” (16 dec 2026): cererea stă în
+    // „Programate” și intră în feed cu o lună înainte (lib/programare-shared).
+    // Un formular vechi din cache trimite fără ea: atunci punem 3 luni de azi.
+    const programata = (body.termen || '').trim() === 'peste-3-luni';
+    body.lunaMontaj = programata
+      ? isLunaAleasaValida((body.lunaMontaj || '').trim())
+        ? body.lunaMontaj.trim()
+        : lunaImplicita(new Date().toISOString())
+      : '';
+
     const id = await saveLeadToSheet({
       ...body,
       firmeSolicitate: resolveRequestedFirms(body),
@@ -170,9 +195,13 @@ export async function POST(request: Request) {
     // Alertele pe județ pleacă DUPĂ răspuns: cererea e deja salvată, iar
     // clientul n-are de ce să aștepte după Sheets și Resend. Eșecul lor nu
     // atinge cererea, ca la restul notificărilor.
-    after(() => notifyCountyAlerts(body, id).catch((err) =>
-      console.error('[leads] alerte județ:', err),
-    ));
+    // Cererea programată nu pleacă la nimeni acum, nici la abonatul pe județ:
+    // intră la firme ca una nouă la data intrării (lib/programate, prin cron).
+    if (!programata) {
+      after(() => notifyCountyAlerts(body, id).catch((err) =>
+        console.error('[leads] alerte județ:', err),
+      ));
+    }
 
     // Contul clientului (23 oct 2026): se creează singur din emailul cererii, iar
     // confirmarea cu linkul spre cerere pleacă doar cu CLIENT_EMAILS=on (lib/email-cont).
@@ -191,6 +220,7 @@ export async function POST(request: Request) {
           localitate: body.localitate || '',
           tipLucrare: body.tipLucrare || '',
           putere: body.putere || '',
+          lunaMontaj: body.lunaMontaj || '',
         }).catch((err) => console.error('[leads] confirmare client:', err));
       });
     }
@@ -226,6 +256,12 @@ export async function POST(request: Request) {
     return res;
   } catch (err) {
     console.error('Lead API error:', err);
+    await alertError({
+      area: 'leads',
+      kind: err instanceof Error ? `exceptie-${err.name}` : 'exceptie',
+      message: 'Formularul de cerere a dat eroare 500: cererea s-a pierdut',
+      details: { eroare: err instanceof Error ? err.message.slice(0, 300) : String(err), stack: err instanceof Error ? err.stack?.split('\n').slice(0, 6).join('\n') : undefined },
+    });
     return NextResponse.json(
       { error: 'Eroare internă. Vă rugăm încercați din nou.' },
       { status: 500 }
@@ -261,7 +297,9 @@ async function notifyCountyAlerts(body: Record<string, string>, leadId: string) 
     acoperisLabel: body.tipAcoperis ? getRoofTypeLabel(body.tipAcoperis.trim()) : '',
     bransamentLabel: body.bransament ? getConnectionLabel(body.bransament.trim()) : '',
     finantareSlug: finantare,
-    finantareLabel: finantare ? getFinancingLabel(finantare) : '',
+    finantareLabel: finantare
+      ? [getFinancingLabel(finantare), getDependentaLabel(body.dependentaFinantare || '')].filter(Boolean).join(' · ')
+      : '',
     termenLabel: body.termen ? getTimelineLabel(body.termen.trim()) : '',
     intervalApelLabel: body.intervalApel ? getCallWindowLabel(body.intervalApel.trim()) : '',
     bugetLabel: getBudgetLabel((body.buget || '').trim()),
@@ -281,10 +319,31 @@ async function notifyCountyAlerts(body: Record<string, string>, leadId: string) 
     // apărea public în fereastra dintre salvare și regenerare.
     revalidatePath('/cereri');
     const sent = await sendCountyLeadAlert({ to: sub.email, ...payload, reservedUntil: until });
-    if (sent.ok) await logLeadSends(leadId, [sub.email], 'creare', sub.firma);
+    if (sent.ok) await logLeadSends(leadId, [{ email: sub.email, openToken: sent.openToken }], 'creare', sub.firma);
     console.log(
       `[leads] ${judet}: rezervată pentru ${sub.firma} până ${until} (email: ${sent.ok ? 'trimis' : 'eșuat'})`,
     );
+    return;
+  }
+
+  // Din 13 nov 2026, alerta imediată pleacă doar pe cererile gata de ofertă
+  // (lib/lead-readiness). Restul rămân pe /cereri și ca număr în rezumatul de
+  // luni; firmele au cerut mai puține emailuri cu cereri care nu se pot oferta
+  // încă. Fără marcajul AF: nu a plecat nimic, iar cronul se uită doar la
+  // cererile ținute pentru un abonat. Abonatul de mai sus primește tot, ca până
+  // acum.
+  // Segmentul gol se scrie în Sheet drept „comercial” (lib/sheets), deci la fel
+  // îl citim și aici: la îndoială, alerta pleacă.
+  const segment = (body.segment || '').trim() || 'comercial';
+  if (
+    !isReadyLead({
+      finantare,
+      termen: (body.termen || '').trim(),
+      segment,
+      dependentaFinantare: body.dependentaFinantare,
+    })
+  ) {
+    console.log(`[leads] ${judet}: fără alertă imediată, cererea nu e gata de ofertă`);
     return;
   }
 
@@ -300,14 +359,7 @@ async function notifyCountyAlerts(body: Record<string, string>, leadId: string) 
     recipients.map((to) => sendCountyLeadAlert({ to, ...payload })),
   );
   const failed = results.filter((r) => r.status === 'rejected' || !r.value.ok).length;
-  await logLeadSends(
-    leadId,
-    recipients.filter((_, i) => {
-      const r = results[i];
-      return r.status === 'fulfilled' && r.value.ok;
-    }),
-    'creare',
-  );
+  await logLeadSends(leadId, sentFrom(recipients, results), 'creare');
   console.log(
     `[leads] alerte județ ${judet}: ${recipients.length - failed}/${recipients.length} trimise`,
   );

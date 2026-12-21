@@ -3,6 +3,7 @@ import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import AnreVerificationClient from './AnreVerificationClient';
 import PromovateSection from '@/components/promo/PromovateSection';
+import SponsorBanner from '@/components/sponsor/SponsorBanner';
 import InstallerCta from '@/components/InstallerCta';
 import { getPlusCompaniesForAnre, PROMO_CAPS } from '@/lib/utils';
 
@@ -117,6 +118,8 @@ export default function VerificareAnrePage() {
             </div>
           );
         })()}
+
+        <SponsorBanner position="verificare-anre" hideWhenEmpty className="mt-10" />
 
         {/* Info section about certificate types */}
         <section className="mt-12 space-y-6">

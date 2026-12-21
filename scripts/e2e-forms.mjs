@@ -24,20 +24,24 @@ const FORMS = [
   {
     id: 'lead', label: 'Cere ofertă (/cere-oferta)', path: '/cere-oferta',
     api: '/api/leads', sheet: 'Leads', emailCol: 3,
-    // Wizard în 5 pași din 24 aug 2026 (vezi LeadForm STEPS): proiect → zonă →
-    // contact → detalii, cu trimiterea la „detalii"; pasul 5 (consum + mesaj) e
-    // ecran post-trimitere și nu intră în testul de submit. `formKey` n-ar avea
+    // Wizard în 7 pași din 12 dec 2026 (vezi LeadForm STEPS): proiect → zonă →
+    // contact → lucrare → plan → detalii → poze, cu GDPR și trimiterea la „poze"
+    // („Trimite cererea fără poze"). Ce vrea să rezolve, consumul și mesajul sunt
+    // două ecrane post-trimitere. Adresa exactă nu se mai cere. `formKey` n-ar avea
     // ce aștepta la pasul 0 (tipul de proiect e card, nu input), deci ready-ul
     // se face pe cardurile din formular.
     wizard: true, ready: 'form button[type="button"]', formKey: null,
     // numeCompanie only exists in the "Firmă"/commercial segment (required there); harmless if absent in residential
     text: { numeCompanie: `ROUTINE TEST ${TOKEN}`, numeContact: 'ROUTINE TEST', email: `${TEST_EMAIL_PREFIX}${TOKEN}-lead@example.com`, telefon: '0712345678', localitate: 'ROUTINE TEST' },
-    // dropdown-urile pasului 4 sunt obligatorii (au „nu știu" în listă); le
-    // completăm și ca să testăm componenta SearchableSelect
-    // `tipLucrare` (din 25 aug 2026) e prima întrebare a pasului 4 și e
-    // obligatorie; se alege prima opțiune, „sistem nou", deci nu apare câmpul de
-    // capacitate baterie al retrofitului.
-    selects: [{ name: 'judet', step: 1 }, { name: 'tipLucrare', step: 3 }, { name: 'tipAcoperis', step: 3 }, { name: 'termen', step: 3 }, { name: 'finantare', step: 3 }, { name: 'buget', step: 3 }, { name: 'bransament', step: 3 }],
+    // întrebările de la lucrare, plan și detalii sunt butoane (ChoiceField) sau
+    // liste (SearchableSelect); `pick` le știe pe amândouă. `step` e id-ul pasului.
+    // `tipLucrare` (din 25 aug 2026) e prima întrebare despre lucrare și e
+    // obligatorie. Din 19 nov 2026 se alege „Doar baterie”, ca testul să treacă
+    // și prin întrebarea obligatorie despre invertorul existent (`invertorTip`).
+    // `fazare` (alimentarea electrică) e obligatorie din 13 nov 2026.
+    // Din 4 dec 2026 „Baterii prin AFM” nu mai e în listă: finanțarea e „Fonduri
+    // proprii”, deci întrebarea „Cât depinde de finanțare?” nu mai apare aici.
+    selects: [{ name: 'judet', step: 'zona' }, { name: 'tipLucrare', step: 'lucrare', prefer: 'Doar baterie' }, { name: 'tipAcoperis', step: 'lucrare' }, { name: 'invertorTip', step: 'lucrare', prefer: 'Hibrid' }, { name: 'termen', step: 'plan' }, { name: 'finantare', step: 'plan', prefer: 'Fonduri proprii' }, { name: 'buget', step: 'plan' }, { name: 'bransament', step: 'detalii' }, { name: 'fazare', step: 'detalii' }],
   },
   {
     id: 'listing', label: 'Listare firmă (/listeaza-firma)', path: '/listeaza-firma',
@@ -64,9 +68,21 @@ async function fillForm(spec) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   };
-  const pick = async (name) => {
+  // `prefer`: textul variantei de ales (16 nov 2026: finanțarea prin program,
+  // ca să apară și „Cât depinde proiectul de finanțare?”). Fără ea, prima.
+  const pick = async (name, prefer) => {
+    // Câmpurile care apar după alegerea de dinainte au nevoie de o randare.
+    for (let i = 0; i < 10 && !document.querySelector(`input[name="${name}"]`); i++) await sleep(80);
     const hidden = document.querySelector(`input[name="${name}"]`);
     if (!hidden) return { ok: false, reason: 'select absent' };
+    // ChoiceField: variantele sunt deja pe ecran, ca butoane într-un fieldset.
+    if (hidden.parentElement.tagName === 'FIELDSET') {
+      const btns = [...hidden.parentElement.querySelectorAll('button')];
+      const btn = (prefer && btns.find((b) => b.textContent.includes(prefer))) || btns[0];
+      btn?.click();
+      for (let i = 0; i < 10 && !hidden.value; i++) await sleep(80);
+      return { ok: !!hidden.value, value: hidden.value, sample: hidden.value ? undefined : btns.slice(0, 4).map((b) => b.textContent.trim()) };
+    }
     const c = hidden.closest('div.relative');
     const trigger = c.querySelector('button');
     let lastSample = [];
@@ -79,7 +95,8 @@ async function fillForm(spec) {
         if (opts.length > 1) break;
       }
       lastSample = opts.map((b) => b.textContent.trim());
-      const opt = opts.find((b) => { const t = b.textContent.trim(); return t && t !== 'Selectează...'; });
+      const ok = (b) => { const t = b.textContent.trim(); return t && t !== 'Selectează...'; };
+      const opt = (prefer && opts.find((b) => ok(b) && b.textContent.includes(prefer))) || opts.find(ok);
       if (opt) { opt.click(); await sleep(180); }
       else { trigger.click(); await sleep(150); } // close, then retry
     }
@@ -104,7 +121,7 @@ async function fillForm(spec) {
       for (const k of keys) if (k in spec.text && !setText(k, spec.text[k])) missingText.push(k);
     };
     const pickStep = async (n) => {
-      for (const s of spec.selects.filter((x) => x.step === n)) selResults[s.name] = await pick(s.name);
+      for (const s of spec.selects.filter((x) => x.step === n)) selResults[s.name] = await pick(s.name, s.prefer);
     };
     // „Continuă" avansează doar dacă pasul curent e valid; confirmăm cu un
     // selector de pe pasul următor, ca să nu raportăm un pas trecut degeaba.
@@ -129,27 +146,36 @@ async function fillForm(spec) {
     steps.push('proiect');
 
     // Pasul 2 — zonă.
-    await pickStep(1);
+    await pickStep('zona');
     fillTexts(['localitate']);
     if (!(await next('input[name="telefon"]'))) return { error: 'pasul 2 (zonă) nu avansează', steps, missingText, selResults };
     steps.push('zona');
 
     // Pasul 3 — contact.
     fillTexts(['numeCompanie', 'numeContact', 'telefon', 'email']);
-    if (!(await next('#gdpr'))) return { error: 'pasul 3 (contact) nu avansează', steps, missingText, selResults };
+    if (!(await next('[data-pas="lucrare"]'))) return { error: 'pasul 3 (contact) nu avansează', steps, missingText, selResults };
     steps.push('contact');
 
-    // Pasul 4 — detaliile obligatorii + GDPR; consum și mesaj sunt pe pasul 5,
-    // post-trimitere, deci nu se completează aici.
-    await pickStep(3);
-    await closeDropdowns();
+    // Pașii 4–6 — lucrarea, planul, detaliile electrice. Consumul și mesajul se
+    // cer după trimitere, deci nu se completează aici.
+    for (const [pas, urmator] of [['lucrare', 'plan'], ['plan', 'detalii'], ['detalii', 'poze']]) {
+      await pickStep(pas);
+      tickCheckboxes(form); // „Nu știu” la putere și la capacitatea bateriei
+      await sleep(80);
+      if (!(await next(`[data-pas="${urmator}"]`))) return { error: `pasul „${pas}” nu avansează`, steps, missingText, selResults };
+      steps.push(pas);
+    }
+
+    // Pasul 7 — poze (opțional) și GDPR; trimiterea o apasă runBrowser. Pauza:
+    // formularul ignoră trimiterea în prima clipă de după schimbarea pasului.
     tickCheckboxes(form);
-    steps.push('detalii');
+    await sleep(900);
+    steps.push('poze');
     return { steps, missingText, selResults };
   }
 
   for (const [k, v] of Object.entries(spec.text)) if (!setText(k, v)) missingText.push(k);
-  for (const s of spec.selects) selResults[s.name] = await pick(s.name);
+  for (const s of spec.selects) selResults[s.name] = await pick(s.name, s.prefer);
   await closeDropdowns();
   tickCheckboxes(document.querySelector(`[name="${spec.formKey}"]`).closest('form'));
   return { missingText, selResults };
@@ -180,6 +206,25 @@ async function runBrowser() {
       r.apiStatus = resp.status();
       r.submitOk = resp.status() >= 200 && resp.status() < 300;
       if (!r.submitOk) { try { r.apiBody = await resp.text(); } catch { /* ignore */ } }
+      // Cererea fără poze: ecranul de confirmare arată lista „Ca să primiți
+      // oferte potrivite”, cu butonul de poze (16 nov 2026).
+      if (f.id === 'lead' && r.submitOk) {
+        // După trimitere, două ecrane: „Ce vreți să rezolvați?” (obligatoriu), apoi
+        // consumul, suprafața și mesajul, pe care le sărim. Scrie pe rândul de test.
+        await page.getByText('O factură mai mică la curent').first().click({ timeout: 20000 }).catch(() => {});
+        await page.getByRole('button', { name: 'Continuă' }).click({ timeout: 10000 }).catch(() => {});
+        await page.getByRole('button', { name: 'Sar peste' }).click({ timeout: 20000 }).catch(() => {});
+        r.checklist = await page
+          .getByText('Ca să primiți oferte potrivite')
+          .first()
+          .waitFor({ state: 'visible', timeout: 20000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!r.checklist) {
+          r.error = 'confirmarea nu arată lista „Ca să primiți oferte potrivite”';
+          r.screen = (await page.locator('main').innerText().catch(() => '')).slice(0, 1200);
+        }
+      }
       await page.close();
     } catch (err) {
       r.error = err instanceof Error ? err.message : String(err);
@@ -211,9 +256,22 @@ async function verifyAndClean(browserResults) {
     const myEmail = f.text.email;
     const sheetId = sheetIdByTitle[f.sheet];
     if (sheetId === undefined) { res.sheetFound = false; res.cleanError = `tab "${f.sheet}" lipsește`; continue; }
-    const got = await sheets.spreadsheets.values.get({ spreadsheetId: id, range: `${f.sheet}!A:Z` });
+    // Leads până la BD: răspunsul la „Cât depinde proiectul de finanțare?”
+    // (16 nov 2026) stă în BD și trebuie să ajungă în Sheet.
+    // Din 19 nov 2026 și BE, invertorul existent ales la „Doar baterie”.
+    const lastCol = f.sheet === 'Leads' ? 'BG' : 'Z';
+    const got = await sheets.spreadsheets.values.get({ spreadsheetId: id, range: `${f.sheet}!A:${lastCol}` });
     const rows = got.data.values ?? [];
-    res.sheetFound = rows.some((row) => (row[f.emailCol] || '') === myEmail);
+    const mine = rows.find((row) => (row[f.emailCol] || '') === myEmail);
+    res.sheetFound = Boolean(mine);
+    if (f.id === 'lead' && mine) {
+      // Din 4 dec 2026 testul alege „Fonduri proprii” (programele au ieșit din
+      // lista rezidențială), deci întrebarea nu apare și BD trebuie să fie goală.
+      res.dependenta = mine[55] || '';
+      if (res.dependenta && !res.error) res.error = `coloana BD (dependența de finanțare) are „${res.dependenta}” la fonduri proprii`;
+      res.invertor = mine[56] || '';
+      if (res.invertor !== 'hibrid' && !res.error) res.error = `coloana BE (invertorul) are „${res.invertor}”, nu „hibrid”`;
+    }
     // delete this run's row + any stale routine-test leftovers from prior failed runs
     const del = [];
     rows.forEach((row, i) => { if ((row[f.emailCol] || '').startsWith(TEST_EMAIL_PREFIX)) del.push(i); });
@@ -241,8 +299,9 @@ async function verifyAndClean(browserResults) {
 
   const summary = FORMS.map((f) => {
     const r = browserResults[f.id];
-    const pass = r.submitOk === true && r.sheetFound === true;
-    return { id: f.id, form: f.label, pass, apiStatus: r.apiStatus, sheetFound: r.sheetFound ?? null, error: r.error, apiBody: r.apiBody, fill: r.fill, cleanedRows: r.cleanedRows };
+    const pass =
+      r.submitOk === true && r.sheetFound === true && r.checklist !== false && (f.id !== 'lead' || (!r.dependenta && r.invertor === 'hibrid'));
+    return { id: f.id, form: f.label, pass, apiStatus: r.apiStatus, sheetFound: r.sheetFound ?? null, error: r.error, apiBody: r.apiBody, fill: r.fill, cleanedRows: r.cleanedRows, checklist: r.checklist ?? null, dependenta: r.dependenta ?? null, invertor: r.invertor ?? null, screen: r.screen };
   });
   const allPass = summary.every((s) => s.pass) && !cleanupError;
 

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import CompanyHeader from '@/components/company/CompanyHeader';
+import CompanySummary from '@/components/company/CompanySummary';
 import CompanyContact from '@/components/company/CompanyContact';
 import FinancialStability from '@/components/company/FinancialStability';
 import CompanyTestimonials from '@/components/company/CompanyTestimonials';
@@ -25,6 +26,7 @@ import {
 import { generateLocalBusinessJsonLd, generateBreadcrumbJsonLd } from '@/lib/seo';
 import { clampMeta } from '@/lib/utils-shared';
 import guidesData from '@/data/guides.json';
+import ReportIssueButton from '@/components/report/ReportIssueButton';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -106,6 +108,7 @@ export default async function CompanyDetailPage({ params }: Props) {
           {/* Main content */}
           <div className="lg:col-span-2 space-y-8">
             <CompanyHeader company={company} />
+            <CompanySummary company={company} anreCerts={anreCerts} />
             <FinancialStability company={company} />
 
             {/* Specializations */}
@@ -192,6 +195,19 @@ export default async function CompanyDetailPage({ params }: Props) {
                       </Link>
                     </p>
                   )}
+                  {company.documentsUrl && (
+                    <p className="text-xs text-gray-500">
+                      Documentele publicate de firmă:{' '}
+                      <a
+                        href={company.documentsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="text-primary-dark hover:underline"
+                      >
+                        atestate și certificate
+                      </a>
+                    </p>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-gray-500">Nicio certificare ANRE sau ISO confirmată.</p>
@@ -229,6 +245,15 @@ export default async function CompanyDetailPage({ params }: Props) {
                 </a>{' '}
                 și le actualizăm imediat.
               </p>
+            </div>
+            <div className="-mt-5">
+              <ReportIssueButton
+                variant="link"
+                kind="date-gresite"
+                subject={company.name}
+                source="profil"
+                label="Ai văzut o informație greșită despre firmă? Spune-ne direct de aici"
+              />
             </div>
           </div>
 

@@ -15,7 +15,7 @@ export default function PoliticaConfidentialitate() {
 
       <article className="mt-6 prose prose-gray max-w-none">
         <h1>Politica de Confidențialitate</h1>
-        <p className="text-sm text-gray-500">Ultima actualizare: 23 octombrie 2026</p>
+        <p className="text-sm text-gray-500">Ultima actualizare: 21 decembrie 2026</p>
 
         <p>
           Instalatori Fotovoltaice România (&quot;noi&quot;, &quot;site-ul&quot;) operează site-ul{' '}
@@ -29,11 +29,31 @@ export default function PoliticaConfidentialitate() {
         <ul>
           <li>
             <strong>Formularul &quot;Cere Ofertă&quot;:</strong> nume, email, telefon, descrierea proiectului,
-            locație (județ, oraș)
+            locație (județ, localitate) și adresa montajului (scrisă de dumneavoastră sau luată din
+            locația dispozitivului, doar dacă apăsați butonul și o permiteți). Opțional, în formular
+            sau din contul de client: poze cu acoperișul și tabloul electric. Pozele și adresa le
+            vede doar firma care preia cererea, ca să vă facă oferta; nu apar pe site. Adresa o
+            puteți modifica sau șterge oricând din contul de client
           </li>
           <li>
             <strong>Formularul &quot;Listează-ți Firma&quot;:</strong> numele firmei, CUI, date de contact,
             informații despre servicii
+          </li>
+          <li>
+            <strong>Acordurile firmelor de instalare</strong> (termenii și grila de comision, bifate
+            în portal sau la revendicarea unei cereri): adresa de email care a bifat, versiunea
+            acceptată, data și ora, adresa IP și browserul. Le păstrăm ca dovadă a acordului
+          </li>
+          <li>
+            <strong>Watt AI pentru firme:</strong> mesajele scrise de persoanele din firmele logate
+            și răspunsurile asistentului
+          </li>
+          <li>
+            <strong>Raportul de prosumator:</strong> adresa de email, puterea sistemului, județul și
+            localitatea, iar opțional data montajului, costul și firma care l-a montat. Pentru raport
+            încărcați factura de energie (care conține numele, adresa locului de consum și consumul)
+            și, opțional, capturi din aplicația invertorului. Le folosim doar ca să vă facem și să vă
+            trimitem raportul; nu le transmitem firmelor de instalare
           </li>
           <li>
             <strong>Newsletter / Waitlist:</strong> adresa de email
@@ -46,7 +66,9 @@ export default function PoliticaConfidentialitate() {
             <strong>Contul de client:</strong> pe baza emailului din cerere vă creăm automat un cont
             fără parolă, din care vedeți ce s-a întâmplat cu cererea. Păstrăm data primei intrări și a
             ultimei vizite, ce ne spuneți despre fiecare firmă (dacă v-a sunat, dacă ați primit ofertă,
-            dacă ați semnat) și ofertele trimise de firme prin platformă
+            dacă ați semnat), notițele pe care le scrieți despre o firmă și ofertele trimise de firme
+            prin platformă. Notițele sunt text liber: le citim doar noi, firma nu le vede, iar
+            dumneavoastră le puteți șterge oricând din pagina cererii
           </li>
         </ul>
 
@@ -56,6 +78,12 @@ export default function PoliticaConfidentialitate() {
           <li>
             Apăsările firmelor pe cererile din pagina de cereri: le numărăm cu un cod calculat din
             adresa IP, browser și dată, care se schimbă zilnic și nu permite identificarea persoanei
+          </li>
+          <li>
+            Deschiderea emailurilor cu cereri trimise firmelor: aceste emailuri conțin o imagine de
+            1×1 pixeli de pe site-ul nostru, iar când se încarcă notăm data și ora deschiderii și
+            aplicația de email care a cerut-o. Imaginea nu se încarcă dacă aplicația de email blochează
+            imaginile. Emailurile trimise clienților nu conțin această imagine
           </li>
           <li>Nu folosim cookie-uri de tracking sau publicitate</li>
         </ul>
@@ -72,10 +100,13 @@ export default function PoliticaConfidentialitate() {
             contacteze cu opțiuni
           </li>
           <li>
-            Să vă arătăm stadiul cererii în contul de client și să verificăm, din răspunsurile
-            dumneavoastră, dacă firmele care au preluat-o v-au contactat
+            Să vă arătăm stadiul cererii în contul de client și să verificăm, din răspunsurile și
+            notițele dumneavoastră, dacă firmele care au preluat-o v-au contactat
           </li>
           <li>Procesarea cererilor de listare a firmelor pe platformă</li>
+          <li>
+            Realizarea raportului de prosumator cerut de dumneavoastră și trimiterea lui pe email
+          </li>
           <li>Trimiterea de comunicări solicitate (newsletter)</li>
           <li>Îmbunătățirea funcționalității site-ului</li>
           <li>
@@ -90,6 +121,10 @@ export default function PoliticaConfidentialitate() {
           <li>
             <strong>Consimțământ</strong> (art. 6 alin. 1 lit. a GDPR): pentru trimiterea formularelor și
             abonarea la newsletter
+          </li>
+          <li>
+            <strong>Executarea unui serviciu cerut</strong> (art. 6 alin. 1 lit. b GDPR): pentru
+            raportul de prosumator, din momentul în care îl cereți
           </li>
           <li>
             <strong>Interes legitim</strong> (art. 6 alin. 1 lit. f GDPR): pentru analytics anonim și
@@ -133,9 +168,18 @@ export default function PoliticaConfidentialitate() {
         <ul>
           <li><strong>Google (Google Workspace):</strong> stocarea cererilor și comunicare prin email</li>
           <li><strong>Resend:</strong> trimiterea notificărilor prin email</li>
-          <li><strong>Vercel:</strong> găzduirea site-ului și, prin Vercel Blob, fișierele ofertelor trimise de firme, accesibile doar clientului cererii</li>
-          <li><strong>Neon:</strong> baza de date a contului de client, găzduită în Frankfurt (UE)</li>
+          <li><strong>Vercel:</strong> găzduirea site-ului și, prin Vercel Blob, pozele adăugate la cerere (accesibile doar firmei care o preia) și fișierele ofertelor trimise de firme (accesibile doar clientului cererii), precum și facturile și capturile încărcate pentru raportul de prosumator (accesibile doar nouă)</li>
+          <li><strong>Neon:</strong> baza de date a contului de client, adresa montajului și cererile de raport de prosumator, găzduită în Frankfurt (UE)</li>
           <li><strong>Umami:</strong> analytics fără cookie-uri, pe date agregate</li>
+          <li>
+            <strong>Anthropic:</strong> Watt AI, asistentul de după trimiterea cererii, opțional. Primește detaliile tehnice ale cererii (fără nume, telefon sau email) și mesajele pe care
+            i le scrieți, ca să vă răspundă. Ce confirmați în conversație intră în cerere și îl văd firmele de
+            instalare.
+          </li>
+          <li>
+            <strong>Anthropic, pentru Watt AI pentru firme:</strong> primește mesajele firmei logate și
+            datele cererilor ei de care are nevoie ca să răspundă, fără datele de contact ale clienților
+          </li>
         </ul>
         <p>
           Unii dintre acești furnizori pot prelucra date în afara Uniunii Europene (în special în SUA).
@@ -145,12 +189,24 @@ export default function PoliticaConfidentialitate() {
 
         <h2>6. Durata stocării</h2>
         <ul>
-          <li>Cererile de ofertă: 12 luni de la trimitere</li>
+          <li>Cererile de ofertă, împreună cu pozele adăugate: 12 luni de la trimitere</li>
           <li>
-            Contul de client, răspunsurile despre firme și ofertele: cât timp e păstrată cererea, sau
-            până cereți ștergerea din cont
+            Raportul de prosumator: factura și capturile se șterg la 30 de zile după ce vă trimitem
+            raportul (sau la 60 de zile de la cerere, dacă raportul nu s-a mai făcut). Emailul și datele
+            sistemului: 12 luni de la cerere, sau până cereți ștergerea
+          </li>
+          <li>Adresa montajului: cât e păstrată cererea, sau până o ștergeți din contul de client</li>
+          <li>Conversația cu asistentul AI și ce ați confirmat în ea: cât e păstrată cererea</li>
+          <li>
+            Contul de client, răspunsurile și notițele despre firme și ofertele: cât timp e păstrată
+            cererea, sau până cereți ștergerea din cont
           </li>
           <li>Datele firmelor listate: pe durata listării + 6 luni</li>
+          <li>
+            Acordurile firmelor: cât timp firma lucrează cu platforma, plus termenul legal de
+            prescripție pentru facturile de comision (3 ani de la ultima lucrare confirmată)
+          </li>
+          <li>Conversațiile firmelor cu Watt AI: cât timp firma are cont, sau până cere ștergerea</li>
           <li>Email-uri newsletter: până la dezabonare</li>
         </ul>
 

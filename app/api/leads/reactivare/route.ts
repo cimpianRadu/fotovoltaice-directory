@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getFullLeadById, isLeadClosed } from '@/lib/sheets';
 import { verifyClientToken } from '@/lib/lead-client-token';
 import { reactivateLead } from '@/lib/informez';
+import { isProgramata } from '@/lib/programare-shared';
 import { FINANCING_COMERCIAL, FINANCING_REZIDENTIAL, TIMELINE_OPTIONS } from '@/lib/utils-shared';
 
 // „Sunt gata pentru oferte", trimis de pe /cerere/actualizare. Tokenul din
@@ -48,6 +49,15 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Cererea a fost închisă. Dacă vreți oferte, trimiteți una nouă.' },
         { status: 409 },
+      );
+    }
+
+    // „Vreau oferte de acum” pe o cerere programată: un termen de acum, altfel
+    // cererea ar ieși din „Programate” cu același „peste 3 luni”.
+    if (isProgramata(lead) && termen === 'peste-3-luni') {
+      return NextResponse.json(
+        { error: 'Alegeți „Cât mai repede” sau „În 1-3 luni”.', field: 'termen' },
+        { status: 400 },
       );
     }
 

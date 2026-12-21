@@ -1,0 +1,20 @@
+{
+  "termeni": {
+    "versiune": "2026-11-20.2",
+    "amprenta": "1c90ab90fb251727",
+    "inregistrat": "2026-11-20",
+    "corecturi": []
+  },
+  "comision": {
+    "versiune": "2026-11-20.2",
+    "amprenta": "d80e32d1cbf3f4e6",
+    "inregistrat": "2026-11-20",
+    "corecturi": [
+      {
+        "data": "2026-12-15",
+        "motiv": "Regula locurilor relaxată în favoarea firmelor: Nu răspunde nu mai ocupă loc (15 dec 2026)",
+        "amprenta": "d80e32d1cbf3f4e6"
+      }
+    ]
+  }
+}

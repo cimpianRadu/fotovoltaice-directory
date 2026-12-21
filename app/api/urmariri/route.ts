@@ -3,12 +3,14 @@ import {
   getFirmIdentity,
   getFullLeadById,
   getWatches,
+  isAccountPaymentBlocked,
   isLeadClosed,
   isLeadInformez,
   saveWatchToSheet,
 } from '@/lib/sheets';
 import { isProbaAccount, isValidEmail, normalizeEmail } from '@/lib/portal-auth';
 import { peekPortalEmail } from '@/lib/portal-session';
+import { PLATA_EROARE_CONT, PLATA_EROARE_PUBLIC } from '@/lib/plata-restanta';
 
 // „Urmărește cererea": firma își pune un semn pe o cerere pe care clientul se
 // informează. Nu e revendicare: nu consumă loc, nu cere telefonul nostru de
@@ -46,6 +48,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Adresa de email nu este validă.' }, { status: 400 });
     }
     const email = normalizeEmail(emailRaw);
+    if (await isAccountPaymentBlocked(email)) {
+      return NextResponse.json(
+        { error: body.fromAccount === true ? PLATA_EROARE_CONT : PLATA_EROARE_PUBLIC },
+        { status: 403 },
+      );
+    }
 
     const lead = await getFullLeadById(leadId);
     if (!lead || isLeadClosed(lead.crmStatus)) {

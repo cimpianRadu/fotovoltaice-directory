@@ -89,7 +89,7 @@ function toOffer(r: Row): OfferForClient {
   };
 }
 
-/** Citite separat și cu eroarea înghițită: fără tabel (înainte de migrarea 014) ofertele merg mai departe. */
+/** Citite separat și cu eroarea înghițită: fără tabel (înainte de migrarea 029) ofertele merg mai departe. */
 async function withNotes<T extends OfferForClient>(offers: T[]): Promise<T[]> {
   if (!offers.length) return offers;
   const rows = await db()`

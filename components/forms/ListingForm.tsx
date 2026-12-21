@@ -6,11 +6,12 @@ import PhoneInput, { checkPhoneInput } from '@/components/ui/PhoneInput';
 import Select from '@/components/ui/Select';
 import Button from '@/components/ui/Button';
 import Toast from '@/components/ui/Toast';
-import { getCounties, FIRM_SOURCE_OPTIONS } from '@/lib/utils-shared';
+import { getCounties, FIRM_SOURCE_OPTIONS, slugifyCounty } from '@/lib/utils-shared';
 import { getAttribution } from '@/lib/attribution';
 import { trackEvent } from '@/lib/analytics';
 import { getAnreCodeLabel, formatAnreDate, type ResolvedCert } from '@/lib/anre-shared';
 import { PRICING } from '@/lib/pricing';
+import PremiumPreview from '@/components/promo/PremiumPreview';
 
 const specializationOptions = [
   { value: 'hale-industriale', label: 'Hale industriale' },
@@ -74,6 +75,18 @@ type AnreCheckResponse = {
   certs?: ResolvedCert[];
 };
 
+// Trafic Umami din ultimele 30 de zile, calculat pe server în /listeaza-firma.
+// `countyViews` e pe slug de județ (/firme/judet/<slug>).
+export type ListingTraffic = {
+  visitors: number;
+  pageviews: number;
+  countyViews: Record<string, number>;
+};
+
+function fmtRo(n: number): string {
+  return n.toLocaleString('ro-RO');
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CUI_RE = /^(RO)?\d{2,10}$/i;
 const URL_RE = /^https?:\/\/[^\s.]+\.[^\s]{2,}$/i;
@@ -117,7 +130,7 @@ function validateField(name: keyof FormValues, value: string | boolean, all: For
   }
 }
 
-export default function ListingForm() {
+export default function ListingForm({ traffic = null }: { traffic?: ListingTraffic | null }) {
   const [values, setValues] = useState<FormValues>(INITIAL);
   const [errors, setErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
@@ -125,6 +138,8 @@ export default function ListingForm() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [anreCheck, setAnreCheck] = useState<AnreCheckState>({ status: 'idle' });
   const counties = getCounties();
+  const countyViews =
+    traffic && values.judet ? traffic.countyViews[slugifyCounty(values.judet)] ?? 0 : null;
 
   const countyOptions = useMemo(
     () => counties.map((c) => ({ value: c, label: c })),
@@ -422,30 +437,81 @@ export default function ListingForm() {
 
         {/* Bifa de Premium stă înainte de GDPR, nu după buton: e singurul loc din
             flux unde firma poate cere oferta plătită fără să părăsească formularul. */}
-        <div className="rounded-xl border-2 border-secondary/40 bg-linear-to-r from-secondary/5 via-white to-primary/5 p-4">
-          <div className="flex items-start gap-2">
+        <div className="rounded-xl border-2 border-secondary/40 bg-linear-to-r from-secondary/5 via-white to-primary/5 p-4 sm:p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary-dark">★ Partener Premium</p>
+          <h3 className="mt-1 text-lg font-bold text-gray-900">Vrei să te vadă mai mulți clienți?</h3>
+          <p className="mt-1 mb-4 text-sm text-gray-600 leading-relaxed">
+            Listarea e gratuită și rămâne gratuită. Premium e opțional: {PRICING.premium.monthly} € + TVA pe lună,
+            fără contract minim.
+          </p>
+
+          <PremiumPreview
+            numeFirma={values.numeFirma}
+            judet={values.judet}
+            website={values.website}
+            anreCerts={anreCheck.status === 'found-active' ? anreCheck.certs : []}
+          />
+
+          {traffic && traffic.visitors > 0 && (
+            <p className="mt-4 text-sm text-gray-700 leading-relaxed">
+              {values.judet && countyViews !== null ? (
+                <>
+                  Pagina județului <strong>{values.judet}</strong>:{' '}
+                  <strong>{fmtRo(countyViews)} vizualizări</strong> în ultimele 30 de zile. Pe tot site-ul:{' '}
+                  {fmtRo(traffic.visitors)} vizitatori.
+                </>
+              ) : (
+                <>
+                  Pe site: <strong>{fmtRo(traffic.visitors)} vizitatori</strong> în ultimele 30 de zile.
+                  Alege județul de mai sus ca să vezi traficul paginii unde ai apărea.
+                </>
+              )}
+            </p>
+          )}
+
+          <label
+            htmlFor="interes-premium"
+            className={`mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors ${
+              values.interesPremium
+                ? 'border-secondary bg-secondary/5'
+                : 'border-secondary/30 bg-white hover:border-secondary/60'
+            }`}
+          >
             <input
               type="checkbox"
               id="interes-premium"
               name="interesPremium"
               checked={values.interesPremium}
-              onChange={(e) => setField('interesPremium', e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+              onChange={(e) => {
+                setField('interesPremium', e.target.checked);
+                // Interesul se vede și la cine bifează fără să trimită formularul;
+                // la trimitere rămâne `interes_premium` pe listing_form_submitted.
+                trackEvent('premium_bifa', {
+                  bifat: e.target.checked ? 'da' : 'nu',
+                  judet: values.judet || 'nespecificat',
+                  vizualizari_judet: countyViews ?? 0,
+                });
+              }}
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
             />
-            <label htmlFor="interes-premium" className="text-sm text-gray-700 leading-relaxed">
-              <strong className="text-gray-900">Vreau și oferta de Partener Premium</strong> (
-              {PRICING.premium.monthly}€/lună): sus pe pagina județului meu, în rotația de pe homepage
-              și ghiduri, profil complet și raport lunar. Te sunăm cu detaliile, fără nicio obligație.{' '}
-              <a
-                href="/publicitate/premium"
-                target="_blank"
-                rel="noopener"
-                className="text-secondary-dark underline hover:no-underline"
-              >
-                Ce înseamnă Premium
-              </a>
-            </label>
-          </div>
+            <span>
+              <span className="block text-sm font-semibold text-gray-900">
+                Da, mă interesează să fiu Partener Premium
+              </span>
+              <span className="mt-0.5 block text-xs text-gray-600 leading-relaxed">
+                Te sunăm cu detaliile. Bifa nu te obligă la nimic.
+              </span>
+            </span>
+          </label>
+
+          <a
+            href="/publicitate/premium"
+            target="_blank"
+            rel="noopener"
+            className="mt-3 inline-block text-sm font-medium text-secondary-dark underline hover:no-underline"
+          >
+            Vezi tot ce include Premium
+          </a>
         </div>
 
         <div>

@@ -5,6 +5,7 @@ import path from 'path';
 import bundledSponsors from '@/data/sponsors.json';
 import { SPONSOR_POSITIONS, type SponsorPosition } from './sponsor-positions';
 import { RUN_MAX_DAYS, isValidRunStart, type SponsorRun } from './sponsor-run';
+import type { SponsorPromo } from './sponsor-promo';
 
 /**
  * Sursa adevărului pentru parteneri e un singur fișier JSON din repo
@@ -38,8 +39,13 @@ export interface BannerSponsor {
   name: string;
   location: string;
   logo: string;
+  logoWide?: boolean;
   baseUrl: string;
+  /** Linkul dat de partener, cu UTM-urile lui; se editează din cod. */
+  exactUrl?: string;
   active: boolean;
+  /** Plătește pentru plasare. Doar pentru filtrul din /admin/sponsori; site-ul nu îl citește. */
+  paid?: boolean;
   /**
    * Perioada contractată, opțională. Lipsa ei = rulare nelimitată, oprită doar
    * din `active` (abonamentele lunare cu prelungire automată). Vezi
@@ -53,6 +59,10 @@ export interface BannerSponsor {
   phone?: string;
   whatsapp?: string;
   facebook?: string;
+  /** Codul din /previzualizare/[cod], cât timp partenerul nu e live. */
+  previewCode?: string;
+  /** Slide-ul de ofertă; se editează din cod (poze și PDF cer fișiere în repo). */
+  promo?: SponsorPromo;
 }
 
 export interface PopupConfig {
@@ -288,8 +298,11 @@ function validateAndNormalize(input: SponsorData, current: SponsorData): Sponsor
       name,
       location: clean(raw.location),
       logo: cur.logo, // logo-ul cere fișier în repo, se schimbă din cod
+      ...(cur.logoWide ? { logoWide: true } : {}),
       baseUrl,
+      ...(cur.exactUrl ? { exactUrl: cur.exactUrl } : {}),
       active: Boolean(raw.active),
+      paid: Boolean(raw.paid),
       ...(run ? { run } : {}),
       positions,
       // Mesajul de instalatori gol dispare din fișier de tot: componenta cade
@@ -301,6 +314,9 @@ function validateAndNormalize(input: SponsorData, current: SponsorData): Sponsor
       ...(phone ? { phone } : {}),
       ...(whatsapp ? { whatsapp } : {}),
       ...(facebook ? { facebook } : {}),
+      // Ca logo-ul: panoul nu îl editează, dar îl păstrează la salvare.
+      ...(cur.previewCode ? { previewCode: cur.previewCode } : {}),
+      ...(cur.promo ? { promo: cur.promo } : {}),
     };
   });
 

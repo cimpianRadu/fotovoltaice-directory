@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
+import FieldError from '@/components/ui/FieldError';
+import { useEmailTypo } from '@/lib/useEmailTypo';
 
 // Intrarea în cont fără parolă: emailul cu care a fost trimisă cererea, apoi
 // codul de 6 cifre primit pe email (sau butonul din același email).
@@ -13,6 +15,7 @@ export default function LoginForm({ message }: { message?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const typo = useEmailTypo(email, 'cont');
 
   async function post(url: string, body: unknown) {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -23,6 +26,7 @@ export default function LoginForm({ message }: { message?: string }) {
 
   async function askCode(e: React.FormEvent) {
     e.preventDefault();
+    if (!(await typo.ok())) return;
     setBusy(true);
     setError(null);
     try {
@@ -57,19 +61,27 @@ export default function LoginForm({ message }: { message?: string }) {
       {message && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{message}</p>}
       {step === 'email' ? (
         <form onSubmit={askCode} className="space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-gray-800">Emailul cu care ați trimis cererea</span>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={`mt-1 ${input}`}
-              placeholder="nume@exemplu.ro"
-            />
-          </label>
+          <div>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-800">Emailul cu care ați trimis cererea</span>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  typo.clear();
+                }}
+                onBlur={typo.onBlur}
+                aria-invalid={typo.message ? true : undefined}
+                className={`mt-1 ${input}`}
+                placeholder="nume@exemplu.ro"
+              />
+            </label>
+            {typo.message && <FieldError>{typo.message}</FieldError>}
+          </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? 'Se trimite…' : 'Trimiteți-mi un cod'}

@@ -13,7 +13,7 @@ import { offerDigestEmail, type OfferDigestItem } from './email-cont';
 import { getUnsubscribedEmails } from './firm-unsubscribe';
 import { unsubscribeHeaders, unsubscribePageUrl } from './firm-unsubscribe-token';
 import { isProbaAccount } from './portal-auth';
-import { getClaims, getDeactivatedEmails, getLeadsSince, getProbaClaims, isLeadClosed, isLeadHidden } from './sheets';
+import { getClaims, getDeactivatedEmailsForAlerts, getLeadsSince, getProbaClaims, isLeadClosed, isLeadHidden } from './sheets';
 
 /** 40 de ore, nu 48: cronul nu rulează la aceeași secundă, iar luni 08:02 + miercuri 08:01 trebuie să treacă. */
 const MIN_HOURS_BETWEEN = 40;
@@ -31,7 +31,7 @@ export async function collectOfferDigests(now = new Date()): Promise<OfferDigest
   const at = now.toISOString();
   const latest = new Date(now.getTime() - MIN_HOURS_BETWEEN * 3_600_000).toISOString();
   const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000).toISOString();
-  // Fără tabele (înainte de migrările 014 și 016) nu e nimic de trimis.
+  // Fără tabele (înainte de migrările 029 și 031) nu e nimic de trimis.
   const rows = await db()`
     SELECT o.lead_id, o.claim_ts, o.firm_email, o.firm_name,
       (SELECT count(*)::int FROM offer_views v
@@ -57,7 +57,7 @@ export async function collectOfferDigests(now = new Date()): Promise<OfferDigest
     getLeadsSince(new Date(0)),
     getClaims(),
     getProbaClaims(),
-    getDeactivatedEmails(),
+    getDeactivatedEmailsForAlerts().then((l) => new Set(l)),
     getUnsubscribedEmails(),
   ]);
   const leadById = new Map(leads.map((l) => [l.timestamp, l]));

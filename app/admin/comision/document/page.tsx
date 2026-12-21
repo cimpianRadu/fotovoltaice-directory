@@ -5,7 +5,8 @@ import { H2, Pill, Sheet } from '../../DocumentSheet';
 
 // Documentul general trimis firmelor după apel (prima dată la GIS, 2 oct 2026):
 // grila, cum se aplică, regulile cererilor și colegii pe același cont. Stă în
-// admin fiindcă are cifrele, care nu sunt publice. Se scoate PDF din dialogul
+// admin fiindcă e unealta mea de trimis (grila e publică din 20 nov 2026, în
+// termeni §8). Se scoate PDF din dialogul
 // de print al browserului. Regulile din secțiunile 3 și 4 urmează codul:
 // MAX_CLAIMS_PER_LEAD, MAX_ACTIVE_CLAIMS_PER_FIRM + claimHoldsFirmSlot,
 // MAX_FIRM_EMAILS și alertele pe firmă din filterCountyAlertRecipients. Dacă se
@@ -13,7 +14,7 @@ import { H2, Pill, Sheet } from '../../DocumentSheet';
 
 export const dynamic = 'force-dynamic';
 
-const MESAJ = `Bună ziua, cum am discutat, vă trimit pe scurt cum funcționează cererile și comisionul: grila, când se plătește, regulile de revendicare și cum adăugați colegii în portal. Pe scurt: nu plătiți pentru cereri, comisionul apare doar la contract semnat. Dacă sunteți de acord cu grila, un răspuns „de acord" pe email e suficient. Pentru orice întrebare, mă găsiți la 0751 547 174.`;
+const MESAJ = `Bună ziua, cum am discutat, vă trimit pe scurt cum funcționează cererile și comisionul: grila, când se plătește, regulile de revendicare și cum adăugați colegii în portal. Pe scurt: nu plătiți pentru cereri, comisionul apare doar la contract semnat. Grila o bifați o singură dată în cont, când intrați în portal sau la prima cerere revendicată. Pentru orice întrebare, mă găsiți la 0751 547 174.`;
 
 export default function ComisionDocumentPage() {
   return (
@@ -93,9 +94,9 @@ export default function ComisionDocumentPage() {
           <H2 n={2}>Cum se aplică</H2>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
-              <strong>Acordul.</strong> Confirmați grila în scris, pe email, înainte de prima cerere
-              revendicată. Un răspuns „de acord” este suficient. Fără acord scris nu se datorează
-              nimic.
+              <strong>Acordul.</strong> Bifați grila și termenii o singură dată, în cont: la prima
+              intrare în portal sau în formularul primei cereri revendicate. Fără bifă nu se poate
+              revendica. Ce ați acceptat vedeți oricând în portal, în tabul „Condiții de colaborare”.
             </li>
             <li>
               <strong>Momentul.</strong> Comisionul apare la semnarea contractului cu clientul. Nu la
@@ -109,7 +110,7 @@ export default function ComisionDocumentPage() {
             </li>
             <li>
               <strong>Factura.</strong> Se emite după confirmare de Cîmpian Radu Gheorghe PFA, CUI
-              45316713, plătitor de TVA. Termenul de plată îl stabilim în acordul scris.
+              45316713, plătitor de TVA, cu plata în 30 de zile de la emitere.
             </li>
             <li>
               <strong>Anularea.</strong> Dacă contractul se anulează înainte de începerea lucrării,
@@ -130,8 +131,8 @@ export default function ComisionDocumentPage() {
             </li>
             <li>
               <strong>Maxim 5 cereri care așteaptă primul telefon, în același timp.</strong> O
-              cerere ocupă unul dintre cele 5 locuri cât timp stă pe <Pill>De sunat</Pill>, sau pe{' '}
-              <Pill>Nu răspunde</Pill> fără nicio notă. Când o mutați pe <Pill>În discuții</Pill>,{' '}
+              cerere ocupă unul dintre cele 5 locuri cât timp stă pe <Pill>De sunat</Pill>. Când o
+              mutați pe <Pill>Nu răspunde</Pill>, <Pill>În discuții</Pill>,{' '}
               <Pill>Ofertă trimisă</Pill> sau alt status, ori renunțați la ea, locul se eliberează
               și puteți revendica alta.
             </li>
@@ -151,15 +152,16 @@ export default function ComisionDocumentPage() {
               un cod.
             </li>
             <li>
-              Adresele se adaugă din portal, tabul <strong>Setări</strong>, secțiunea{' '}
+              Adresele se adaugă din portal, tabul <strong>Alerte și utilizatori</strong>, secțiunea{' '}
               <strong>Utilizatorii firmei</strong>. Se pot adăuga până la 5 adrese pe firmă, direct,
               fără cod de confirmare.
             </li>
             <li>Toți colegii văd aceleași cereri revendicate, cu datele clienților, notele și statusurile.</li>
             <li>
               <strong>Alertele pe județ sunt ale firmei, nu ale fiecărei adrese.</strong> Județele
-              bifate se aplică întregii firme, iar alerta pentru o cerere nouă ajunge la toate
-              adresele adăugate.
+              bifate se aplică întregii firme, iar alerta pentru o cerere nouă ajunge la cel mult două
+              adrese: ale ultimilor colegi care au salvat județele. Oricare coleg o poate lua și la
+              el, din aceeași secțiune.
             </li>
             <li>
               O adresă care are deja cont propriu sau cereri revendicate nu se poate adăuga din

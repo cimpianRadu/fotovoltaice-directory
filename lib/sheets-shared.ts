@@ -32,7 +32,7 @@ export const LEAD_STATUS_HINTS: Record<LeadStatus, string> = {
   valida: 'am vorbit cu el, încă vrea ofertă',
   ofertare: 'o firmă discută deja cu el',
   castigata: 'a semnat, printr-o firmă de la noi',
-  altundeva: 'și-a rezolvat în afara platformei',
+  altundeva: 'a ales o firmă din afara platformei',
   renuntat: 'nu mai face investiția',
   inactiva: 'se informa, n-a răspuns la check-in-uri',
 };
@@ -94,7 +94,8 @@ export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
 
 export const CLAIM_STATUS_HINTS: Record<ClaimStatus, string> = {
   de_sunat: 'ai datele, încă nu ai sunat clientul',
-  nu_raspunde: 'ai încercat, clientul nu răspunde',
+  // Clientul chiar află, pe pagina cererii (TriedCard din AccountLeadView, 14 dec 2026).
+  nu_raspunde: 'ai sunat, clientul nu răspunde; îi spunem că l-ai căutat',
   discutii: 'ai vorbit cu el, discuția e deschisă',
   ofertat: 'i-ai trimis oferta, aștepți răspuns',
   castigat: 'a semnat cu tine',
@@ -207,11 +208,11 @@ export function isSameFirm(
  * până apucăm noi să confirmăm telefonic, iar plafonul pedepsește exact firmele
  * bune (feedback DND Galați).
  *
- * `nu_raspunde` e singura excepție: e singurul status pe care clientul nu-l poate
- * confirma (n-a răspuns, prin definiție), deci acolo cerem o notă. O linie scrisă
- * costă destul cât să nu se mute pastila mecanic și ne lasă ceva de verificat.
- * Restul statusurilor rămân auto-raportate — `isClaimStatusUnproven` e plasa
- * pentru cele mutate în gol.
+ * Din 15 dec 2026 ocupă loc doar „De sunat”. Până atunci și „Nu răspunde” fără
+ * notă ocupa loc, iar Enita, care sunase, nu mai putea lua o cerere nouă. Radu:
+ * „cele cu «nu răspunde» ar trebui să nu blocheze, chiar și fără notă”.
+ * `noteCount` rămâne în semnătură pentru apelanți; nu mai contează aici.
+ * `isClaimStatusUnproven` rămâne plasa pentru statusurile mutate în gol.
  */
 export function claimHoldsFirmSlot(claim: {
   contactedAt: string;
@@ -220,8 +221,7 @@ export function claimHoldsFirmSlot(claim: {
   noteCount: number;
 }): boolean {
   if (claim.contactedAt || claim.releasedAt) return false;
-  if (claim.firmStatus === 'de_sunat') return true;
-  return claim.firmStatus === 'nu_raspunde' && claim.noteCount === 0;
+  return claim.firmStatus === 'de_sunat';
 }
 
 export function countActiveClaimsForFirm<
@@ -494,6 +494,48 @@ export function isClaimUntouched(
   if (!claim.approvedAt || claim.releasedAt) return false;
   if (claim.firmStatus !== 'de_sunat' || claim.noteCount > 0) return false;
   return claimIdleBusinessDays(claim.approvedAt, now) >= CLAIM_STALE_DAYS;
+}
+
+/**
+ * „Mai lucrezi la ea?”, secțiunea „De actualizat” din portal (Radu, 3 nov 2026).
+ * Pe 3 nov, 93 din 143 de cereri în lucru n-aveau nicio mișcare de 7+ zile, iar
+ * bannerul de până atunci prindea doar „De sunat” fără note. Dintre ele, 65 erau
+ * revendicate acum peste o lună: dacă le punem pe toate pe ecran, firma vede un
+ * perete, nu o întrebare. Așa că cele vechi stau strânse sub un singur rând.
+ */
+export const CLAIM_UPDATE_DAYS = 7;
+export const CLAIM_UPDATE_RECENT_DAYS = 30;
+
+export interface ClaimUpdateAsk {
+  /** `neatinsa` = are datele și n-a atins nimic (zile lucrătoare); restul, zile calendaristice. */
+  kind: 'neatinsa' | 'fara_noutati';
+  days: number;
+  /** Revendicată în ultimele CLAIM_UPDATE_RECENT_DAYS zile. */
+  recent: boolean;
+}
+
+export function claimUpdateAsk(
+  claim: {
+    timestamp: string;
+    approvedAt: string;
+    releasedAt: string;
+    firmStatus: ClaimStatus;
+    noteCount: number;
+    /** Ultima mișcare a firmei, unix ms, cu tot cu mutările de status din `lead_history`. */
+    lastMoveAt: number;
+  },
+  now: number = Date.now(),
+): ClaimUpdateAsk | null {
+  if (!claim.approvedAt || claim.releasedAt) return null;
+  if (claim.firmStatus === 'castigat' || claim.firmStatus === 'pierdut') return null;
+  const DAY = 86_400_000;
+  const recent = (now - Date.parse(claim.timestamp)) / DAY <= CLAIM_UPDATE_RECENT_DAYS;
+  // Mutată înapoi pe „De sunat” înseamnă că firma a atins-o, deci nu e „neatinsă”.
+  if (isClaimUntouched(claim, now) && claim.lastMoveAt <= Date.parse(claim.approvedAt)) {
+    return { kind: 'neatinsa', days: claimIdleBusinessDays(claim.approvedAt, now), recent };
+  }
+  const days = Math.floor((now - claim.lastMoveAt) / DAY);
+  return days >= CLAIM_UPDATE_DAYS ? { kind: 'fara_noutati', days, recent } : null;
 }
 
 /**

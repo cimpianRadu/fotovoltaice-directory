@@ -20,6 +20,7 @@ import {
 import { google } from 'googleapis';
 import type { Attribution } from './attribution';
 import { logLeadChange, type LeadChangeBy } from './lead-history';
+import { isProgramata } from './programare-shared';
 import { isProbaAccount } from './portal-auth';
 
 function getAuth() {
@@ -135,12 +136,12 @@ async function readRowsFresh(sheetName: string): Promise<string[][]> {
     () =>
       sheets.spreadsheets.values.get({
         spreadsheetId: SPREADSHEET_ID,
-        // Range lat deliberat, cu rezervă peste ultima coloană folosită (BA).
+        // Range lat deliberat, cu rezervă peste ultima coloană folosită (BJ).
         // Când s-au adăugat AH-AJ (atribuirea) range-ul a rămas la A:AG, așa că
         // acele coloane se scriau dar se citeau mereu goale. Celelalte taburi au
         // mai puține coloane, un range mai lat nu le afectează: rândurile vin
         // pur și simplu mai scurte.
-        range: `${sheetName}!A:BD`,
+        range: `${sheetName}!A:BM`,
       }),
     `read ${sheetName}`,
   );
@@ -202,6 +203,11 @@ export async function saveLeadToSheet(lead: {
   tipLucrare?: string;
   capacitateBaterie?: string;
   buget?: string;
+  dependentaFinantare?: string;
+  invertorTip?: string;
+  invertorModel?: string;
+  /** „AAAA-LL”, doar la termenul „peste 3 luni” (16 dec 2026). */
+  lunaMontaj?: string;
 }): Promise<string> {
   const timestamp = new Date().toISOString();
   await appendRow('Leads', [
@@ -274,6 +280,24 @@ export async function saveLeadToSheet(lead: {
     // BUDGET_REZIDENTIAL / BUDGET_COMERCIAL. Grila trebuie să aibă 49 de
     // coloane (scripts/setup-buget.mjs), altfel append-ul pierde tot rândul.
     lead.buget || '',          // AW — Buget orientativ
+    // AX-BC — scrise după salvare (scop la pasul 6, apoi emailurile de
+    // verificare); goale aici ca rândul să ajungă la BD.
+    '', '', '', '', '', '',
+    // BD — „Cât depinde proiectul de finanțare?” (16 nov 2026): oricum /
+    // doar-cu / nehotarat, doar la finanțarea prin program. Grila are 56 de
+    // coloane (A:BD), deci încape fără lărgire.
+    lead.dependentaFinantare || '', // BD — Dependență de finanțare
+    // BE-BG — invertorul pe care îl are deja, doar la „doar baterie” și
+    // extindere (19 nov 2026): tipul (hibrid / nu-hibrid / nu-stiu / fara), marca și
+    // modelul, și sursa. Watt AI le poate completa după trimitere (setLeadInvertor).
+    // Grila trebuie să aibă 59 de coloane (scripts/setup-invertor.mjs).
+    lead.invertorTip || '',   // BE — Invertor (tip)
+    lead.invertorModel || '', // BF — Invertor (marcă și model)
+    lead.invertorTip || lead.invertorModel ? 'formular' : '', // BG — Invertor (sursa)
+    // BH — luna montajului la „peste 3 luni” (16 dec 2026, lib/programare-shared).
+    // BI (intrată în feed la) și BJ (ultimul „rămâne luna?”) se scriu după salvare.
+    // Grila trebuie să aibă 62 de coloane (scripts/setup-programate.mjs).
+    lead.lunaMontaj || '', // BH — Luna montaj
   ]);
   return timestamp;
 }
@@ -347,6 +371,28 @@ export async function enrichLeadInSheet(
   );
 
   return written;
+}
+
+/**
+ * Invertorul confirmat de client în conversația cu Watt AI (19 nov 2026), scris
+ * în BE-BG ca să apară pe card ca și cel din formular. Un „nu știe” din
+ * conversație nu șterge un tip dat în formular; marca și modelul se scriu doar
+ * când există. Întoarce true dacă s-a scris ceva.
+ */
+export async function setLeadInvertor(
+  timestamp: string,
+  inv: { tip?: string; model?: string },
+  existent: { tip: string; model: string },
+): Promise<boolean> {
+  const cells: Record<string, string> = {};
+  const tip = (inv.tip || '').trim();
+  const model = (inv.model || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (tip && tip !== existent.tip && (tip !== 'nu-stiu' || !existent.tip)) cells.BE = tip;
+  if (model && model !== existent.model) cells.BF = model;
+  if (!Object.keys(cells).length) return false;
+  cells.BG = 'watt';
+  await setLeadCells(timestamp, cells);
+  return true;
 }
 
 /** Coloanele scrise de fluxurile automate (alerte, „mă informez"), pe cerere deja salvată. */
@@ -464,6 +510,23 @@ export async function markStatusCheckSent(timestamp: string, at = new Date().toI
 /** BA + AT — clientul a confirmat că încă vrea oferte: cererea urcă în feed de la `at`. */
 export async function markLeadConfirmedActive(timestamp: string, at = new Date().toISOString()) {
   await setLeadCells(timestamp, { BA: at, AT: `activa ${at}` });
+}
+
+// ── Cererile programate (16 dec 2026, lib/programare-shared) ──────────────
+
+/** BH — clientul a mutat luna montajului; cererea rămâne (sau revine) în „Programate”. */
+export async function setLeadLunaMontaj(timestamp: string, luna: string, at = new Date().toISOString()) {
+  await setLeadCells(timestamp, { BH: luna, BI: '', AT: `luna:${luna} ${at}` });
+}
+
+/** BI — cererea programată a intrat în feed (cronul, la data intrării). */
+export async function markProgramataInFeed(timestamp: string, at = new Date().toISOString()) {
+  await setLeadCell(timestamp, 'BI', at);
+}
+
+/** BJ — a plecat emailul „rămâne luna?”. */
+export async function markProgramataCheckin(timestamp: string, at = new Date().toISOString()) {
+  await setLeadCell(timestamp, 'BJ', at);
 }
 
 /** AV — anunțul de deschidere a programului a plecat; nu se retrimite. */
@@ -606,6 +669,23 @@ export interface NewLead {
   capacitateBaterie: string;
   // AW — bugetul orientativ, slug din BUDGET_* (16 sept 2026). Gol înainte.
   buget: string;
+  /** BD — cât depinde proiectul de finanțarea prin program (16 nov 2026): oricum / doar-cu / nehotarat. */
+  dependentaFinantare: string;
+  /** BE — invertorul existent, la retrofit (19 nov 2026): hibrid / nu-hibrid / nu-stiu / fara. */
+  invertorTip: string;
+  /** BF — marca și modelul invertorului, cum le-a scris clientul. */
+  invertorModel: string;
+  /** BG — de unde vine invertorul: „formular” sau „watt” (confirmat în conversația cu Watt AI). */
+  invertorSursa: string;
+  /**
+   * BH — luna montajului, „AAAA-LL”, la termenul „peste 3 luni” (16 dec 2026).
+   * Cererile vechi au primit luna cererii + 3 (scripts/programate-migrare.mjs).
+   */
+  lunaMontaj: string;
+  /** BI — ISO: cererea programată a intrat în feed și la alerte. Gol = încă în „Programate”. */
+  programataInFeedLa: string;
+  /** BJ — ISO: ultimul email „rămâne luna?” către client. */
+  programataCheckinLa: string;
   /** AX — ce vrea să rezolve, sluguri din SCOP_OPTIONS cu „; " (17 sept 2026). */
   scop: string;
   /** AY — textul de la „Altceva". Privat: nu intră în PublicLead. */
@@ -739,6 +819,13 @@ export async function getLeadsSince(cutoff: Date): Promise<NewLead[]> {
     confirmataLa: r[52] || '',
     verificareStatusLa: r[53] || '',
     verificareRetrimisaLa: r[54] || '',
+    dependentaFinantare: r[55] || '',
+    invertorTip: r[56] || '',
+    invertorModel: r[57] || '',
+    invertorSursa: r[58] || '',
+    lunaMontaj: r[59] || '',
+    programataInFeedLa: r[60] || '',
+    programataCheckinLa: r[61] || '',
     ...readCrmFields(r),
   }));
 }
@@ -757,9 +844,10 @@ export function isLeadInformez(l: Pick<NewLead, 'termen' | 'reactivataLa'>): boo
  * trimitere, reactivare („sunt gata") și confirmarea „încă vreau oferte".
  */
 export function leadFreshSince(
-  l: Pick<NewLead, 'timestamp' | 'reactivataLa' | 'confirmataLa'>,
+  l: Pick<NewLead, 'timestamp' | 'reactivataLa' | 'confirmataLa'> & { programataInFeedLa?: string },
 ): string {
-  return [l.timestamp, l.reactivataLa, l.confirmataLa].filter(Boolean).sort().at(-1) || l.timestamp;
+  // Și intrarea în feed a cererii programate (16 dec 2026): pentru firmă e o cerere de azi.
+  return [l.timestamp, l.reactivataLa, l.confirmataLa, l.programataInFeedLa].filter(Boolean).sort().at(-1) || l.timestamp;
 }
 
 export async function getListingsSince(cutoff: Date): Promise<NewListing[]> {
@@ -803,6 +891,11 @@ export interface PublicLead {
   putere: string;
   segment: string;
   mesaj: string;
+  /**
+   * Mesajul întreg, curățat la fel, doar când `mesaj` e trunchiat; altfel gol.
+   * Firma îl deschide din card (hover sau tap).
+   */
+  mesajComplet: string;
   // Detalii de ofertare. Publice intenționat: nu identifică persoana, dar sunt
   // exact ce decide o firmă dacă merită să revendice. Contactul rămâne privat.
   tipAcoperis: string;
@@ -847,6 +940,12 @@ export interface PublicLead {
   // Public intenționat: banda de buget nu identifică pe nimeni, dar e primul
   // lucru pe care îl întreabă firma. Vezi BUDGET_* în lib/utils-shared.
   buget: string;
+  /** Public: „face și fără finanțare” e exact ce caută firma (16 nov 2026). */
+  dependentaFinantare: string;
+  /** Public (19 nov 2026): invertorul existent schimbă prețul ofertei, nu identifică pe nimeni. */
+  invertorTip: string;
+  invertorModel: string;
+  invertorSursa: string;
   /** Ce vrea să rezolve (sluguri). Public: fără textul liber de la „Altceva". */
   scop: string;
   /**
@@ -859,6 +958,12 @@ export interface PublicLead {
   reactivataLa: string;
   /** ISO — clientul a confirmat pe email că încă vrea oferte; cardul urcă și poartă badge. */
   confirmataLa: string;
+  /** „AAAA-LL” la „peste 3 luni” (16 dec 2026). Public: luna nu identifică pe nimeni. */
+  lunaMontaj: string;
+  /** Stă în lista „Programate”, nu în feed (lib/programare-shared). */
+  programata: boolean;
+  /** ISO — cererea programată a intrat în feed; cardul se datează de aici. */
+  programataInFeedLa: string;
 }
 
 // Redactare pentru afișarea publică a mesajului: emailuri, URL-uri, șiruri de
@@ -927,13 +1032,30 @@ function identityTokens(identity: MesajIdentity): string[] {
   ];
 }
 
-export function sanitizeMesajPublic(mesaj: string, identity?: MesajIdentity): string {
+/**
+ * `complet` (23 nov 2026): același text curățat, fără trunchiere și cu
+ * rândurile păstrate, pentru mesajul întreg pe care firma îl deschide din card.
+ * Redactarea e aceeași, deci nu iese public nimic în plus față de primele 200
+ * de caractere decât restul cererii.
+ */
+export function sanitizeMesajPublic(
+  mesaj: string,
+  identity?: MesajIdentity,
+  { complet = false }: { complet?: boolean } = {},
+): string {
   let out = mesaj;
   for (const p of REDACT_PATTERNS) out = out.replace(p, '[eliminat]');
   if (identity) {
     for (const token of identityTokens(identity)) {
       out = out.replace(new RegExp(escapeRegExp(token), 'gi'), '[eliminat]');
     }
+  }
+  if (complet) {
+    return out
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
   out = out.replace(/\s+/g, ' ').trim();
   if (out.length > MESAJ_PUBLIC_MAX) {
@@ -981,6 +1103,13 @@ export function isTestLead(l: Pick<NewLead, 'email'>): boolean {
   return (l.email || '').trim().toLowerCase().startsWith('routine-test-');
 }
 
+function mesajePublice(l: NewLead): { mesaj: string; mesajComplet: string } {
+  if (l.mesajAscuns) return { mesaj: '', mesajComplet: '' };
+  const mesaj = sanitizeMesajPublic(l.mesaj, l);
+  const complet = sanitizeMesajPublic(l.mesaj, l, { complet: true });
+  return { mesaj, mesajComplet: mesaj.endsWith('…') ? complet : '' };
+}
+
 // Toate cererile, indiferent de vechime — la volumul actual feedul afișează
 // istoricul complet, cu filtru de vechime în UI. De restrâns când crește volumul.
 export async function getPublicLeads(): Promise<PublicLead[]> {
@@ -994,7 +1123,7 @@ export async function getPublicLeads(): Promise<PublicLead[]> {
       suprafata: l.suprafata,
       putere: l.putere,
       segment: l.segment,
-      mesaj: l.mesajAscuns ? '' : sanitizeMesajPublic(l.mesaj, l),
+      ...mesajePublice(l),
       tipAcoperis: l.tipAcoperis,
       fazare: l.fazare,
       consumLunar: l.consumLunar,
@@ -1012,11 +1141,18 @@ export async function getPublicLeads(): Promise<PublicLead[]> {
       verificata: l.crmStatus === 'valida' || l.crmStatus === 'ofertare',
       intervalApel: l.intervalApel,
       buget: l.buget,
+      dependentaFinantare: l.dependentaFinantare,
+      invertorTip: l.invertorTip,
+      invertorModel: l.invertorModel,
+      invertorSursa: l.invertorSursa,
       scop: l.scop,
       seInformeaza: isLeadInformez(l),
       blocaj: l.blocaj,
       reactivataLa: l.reactivataLa,
       confirmataLa: l.confirmataLa,
+      lunaMontaj: l.lunaMontaj,
+      programata: isProgramata(l),
+      programataInFeedLa: l.programataInFeedLa,
     }))
     .reverse(); // cele mai noi primele
 }
@@ -1349,6 +1485,8 @@ export async function releaseClaim(
   leadId: string,
   reason: string,
   proba = false,
+  /** `client`: cererea închisă de client scoate revendicarea singură din lucru. */
+  by: 'firma' | 'client' = 'firma',
 ): Promise<LeadClaim> {
   const sheet = proba ? PROBA_CLAIMS_SHEET : CLAIMS_SHEET;
   const { row, sheetRow } = await findClaimRow(claimTimestamp, leadId, sheet);
@@ -1365,8 +1503,8 @@ export async function releaseClaim(
       field: 'stare_firma',
       from: before,
       to: 'pierdut',
-      by: 'firma',
-      detail: `a renunțat: ${reason}`,
+      by,
+      detail: by === 'client' ? reason : `a renunțat: ${reason}`,
     });
   }
   row[5] = 'pierdut';
@@ -1387,21 +1525,20 @@ export async function setClaimFirmStatus(
   leadId: string,
   status: ClaimStatus,
   proba = false,
+  by: 'firma' | 'client' = 'firma',
 ): Promise<LeadClaim> {
   const sheet = proba ? PROBA_CLAIMS_SHEET : CLAIMS_SHEET;
   const { row, sheetRow } = await findClaimRow(claimTimestamp, leadId, sheet);
   const before = readClaimRow(row).firmStatus;
   await updateClaimCells(`${sheet}!F${sheetRow}`, [[status]]);
-  if (!proba) {
-    await logLeadChange({
-      leadId,
-      claimTs: claimTimestamp,
-      field: 'stare_firma',
-      from: before,
-      to: status,
-      by: 'firma',
-    });
-  }
+  await logLeadChange({
+    leadId,
+    claimTs: claimTimestamp,
+    field: 'stare_firma',
+    from: before,
+    to: status,
+    by: proba ? 'proba' : by,
+  });
   row[5] = status;
 
   const currentOffer = row[13] || '';
@@ -1480,8 +1617,8 @@ export async function markClaimReminded(
 //   `intrat` — pasul 2, link sau cod acceptat;
 //   `vazut`  — firma a deschis portalul cu o sesiune deja validă.
 // Al treilea e cel care face jurnalul să răspundă la „intră lumea pe portal?".
-// Sesiunea ține 30 de zile, deci loginurile sunt rare prin construcție: o firmă
-// care intră zilnic produce un singur `intrat` pe lună. Fără `vazut`, jurnalul
+// Sesiunea ține 90 de zile, deci loginurile sunt rare prin construcție: o firmă
+// care intră zilnic produce un singur `intrat` la trei luni. Fără `vazut`, jurnalul
 // măsura autentificările, nu folosirea.
 // ── Urmăriri ────────────────────────────────────────────────────────────────
 // Firma „urmărește" o cerere pe care clientul se informează: nu consumă un loc
@@ -1707,7 +1844,13 @@ export async function getClientFeedbacks(): Promise<ClientFeedbackRow[]> {
   }));
 }
 
-/** Există deja un răspuns pentru cererea asta (și firma asta, pe tabul firmelor)? */
+/**
+ * Există deja un răspuns pentru cererea asta (și firma asta, pe tabul firmelor)?
+ *
+ * La client nu se numără răspunsurile cu „nu” la publicare (coloana K), din
+ * 20 nov 2026: omul care a răspuns „nu” înainte de montaj poate fi întrebat
+ * din nou după, iar linkul nou trebuie să-i deschidă formularul, nu „Mulțumim”.
+ */
 export async function hasFeedback(role: 'client' | 'firma', leadId: string, firma = ''): Promise<boolean> {
   let rows: string[][];
   try {
@@ -1716,7 +1859,10 @@ export async function hasFeedback(role: 'client' | 'firma', leadId: string, firm
     return false;
   }
   return rows.some(
-    (r, i) => i > 0 && r[1] === leadId && (role === 'client' || (r[2] || '').trim() === firma.trim()),
+    (r, i) =>
+      i > 0 &&
+      r[1] === leadId &&
+      (role === 'client' ? (r[10] || '').trim() !== 'nu' : (r[2] || '').trim() === firma.trim()),
   );
 }
 
@@ -1910,24 +2056,31 @@ export async function hasPortalAccount(email: string): Promise<boolean> {
 // Un rând per ADRESĂ, nu per firmă: la dezactivare se scriu toate adresele
 // legate ale contului, ca verificarea de la login să nu aibă nevoie de
 // „Emailuri Firmă" (o citire de Sheets în plus la fiecare pagină de portal).
+//
+// Din 21 dec 2026 același tab ține și conturile OPRITE PÂNĂ LA PLATĂ (coloana C
+// = „plata"): firma se loghează, dar pe /portal și /cereri vede doar modalul
+// despre facturile restante, nu poate revendica și nu primește alerte.
 
 const DEACTIVATED_SHEET = 'Conturi Dezactivate';
 
 const DEACTIVATED_HEADER = [
   'Actualizat', // A — ISO
   'Email', // B — o adresă a contului
-  'Dezactivat', // C — „da" / „nu"; rândul rămâne ca istoric la reactivare
+  'Dezactivat', // C — „da" / „plata" / „nu"; rândul rămâne ca istoric la reactivare
   'Notă', // D — de ce, scris din admin
 ];
 
 export interface DeactivatedAccount {
   email: string;
-  /** ISO — când a fost dezactivat. */
+  /** ISO — când a fost dezactivat sau oprit până la plată. */
   at: string;
   note: string;
 }
 
-export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
+/** „da" = dezactivat, „plata" = oprit până la achitarea facturilor restante. */
+export type AccountStop = 'da' | 'plata';
+
+export async function getStoppedAccounts(): Promise<(DeactivatedAccount & { stop: AccountStop })[]> {
   let rows: string[][];
   try {
     rows = await readRows(DEACTIVATED_SHEET);
@@ -1935,31 +2088,33 @@ export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
     // Tabul nu există încă — prima dezactivare îl creează.
     return [];
   }
-  return rows
-    .filter((r) => (r[1] || '').includes('@') && (r[2] || '').trim().toLowerCase() === 'da')
-    .map((r) => ({
-      at: r[0] || '',
-      email: (r[1] || '').trim().toLowerCase(),
-      note: r[3] || '',
-    }));
+  return rows.flatMap((r) => {
+    const stop = (r[2] || '').trim().toLowerCase();
+    if (!(r[1] || '').includes('@') || (stop !== 'da' && stop !== 'plata')) return [];
+    return [{ at: r[0] || '', email: r[1].trim().toLowerCase(), note: r[3] || '', stop }];
+  });
 }
 
-/** Dezactivează sau reactivează adresele date. Upsert pe email, rândurile nu se șterg. */
-export async function setAccountsDeactivated(
+export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
+  return (await getStoppedAccounts()).filter((a) => a.stop === 'da');
+}
+
+/** Oprește adresele date (dezactivate sau până la plată) ori, cu `null`, le redă accesul. Upsert pe email, rândurile nu se șterg. */
+export async function setAccountsStop(
   emails: string[],
-  deactivated: boolean,
+  stop: AccountStop | null,
   note = '',
 ): Promise<void> {
   const keys = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@')))];
   if (!keys.length) return;
   const now = new Date().toISOString();
-  const valuesFor = (email: string) => [now, email, deactivated ? 'da' : 'nu', note];
+  const valuesFor = (email: string) => [now, email, stop ?? 'nu', note];
 
   let rows: string[][];
   try {
     rows = await readRowsFresh(DEACTIVATED_SHEET);
   } catch {
-    if (!deactivated) return;
+    if (!stop) return;
     await createSheetTab(DEACTIVATED_SHEET);
     await appendRow(DEACTIVATED_SHEET, DEACTIVATED_HEADER);
     rows = [DEACTIVATED_HEADER];
@@ -1970,7 +2125,7 @@ export async function setAccountsDeactivated(
     const index = rows.findIndex((r) => (r[1] || '').trim().toLowerCase() === email);
     if (index !== -1) {
       data.push({ range: `${DEACTIVATED_SHEET}!A${index + 1}:D${index + 1}`, values: [valuesFor(email)] });
-    } else if (deactivated) {
+    } else if (stop) {
       await appendRow(DEACTIVATED_SHEET, valuesFor(email));
     }
   }
@@ -1985,7 +2140,7 @@ export async function setAccountsDeactivated(
       'update conturi dezactivate',
     );
   }
-  deactivatedCache = null;
+  stoppedCache = null;
 }
 
 /**
@@ -1994,14 +2149,14 @@ export async function setAccountsDeactivated(
  * pe celelalte instanțe în cel mult un minut.
  */
 const DEACTIVATED_CACHE_MS = 60_000;
-let deactivatedCache: { at: number; emails: Set<string> } | null = null;
+let stoppedCache: { at: number; emails: Map<string, AccountStop> } | null = null;
 
-export async function getDeactivatedEmails(): Promise<Set<string>> {
-  if (deactivatedCache && Date.now() - deactivatedCache.at < DEACTIVATED_CACHE_MS) {
-    return deactivatedCache.emails;
+async function getStoppedEmails(): Promise<Map<string, AccountStop>> {
+  if (stoppedCache && Date.now() - stoppedCache.at < DEACTIVATED_CACHE_MS) {
+    return stoppedCache.emails;
   }
-  const emails = new Set((await getDeactivatedAccounts()).map((a) => a.email));
-  deactivatedCache = { at: Date.now(), emails };
+  const emails = new Map((await getStoppedAccounts()).map((a) => [a.email, a.stop]));
+  stoppedCache = { at: Date.now(), emails };
   return emails;
 }
 
@@ -2014,17 +2169,47 @@ export async function isPortalEmailDeactivated(email: string): Promise<boolean> 
   const key = email.trim().toLowerCase();
   if (!key) return false;
   try {
-    return (await getDeactivatedEmails()).has(key);
+    return (await getStoppedEmails()).get(key) === 'da';
   } catch (err) {
     console.error('[portal] conturi dezactivate:', err);
     return false;
   }
 }
 
-/** Pentru alerte: aceeași listă, fail-open pe „nimeni dezactivat". */
+/** Contul e oprit până la achitarea facturilor restante? Aceeași listă, tot fail-open. */
+export async function isAccountPaymentBlocked(email: string): Promise<boolean> {
+  try {
+    return (await getStoppedEmails()).get(email.trim().toLowerCase()) === 'plata';
+  } catch (err) {
+    console.error('[portal] conturi oprite până la plată:', err);
+    return false;
+  }
+}
+
+/**
+ * Aceeași întrebare pentru formularul fără cont de pe /cereri: firma oprită nu
+ * trece cu altă adresă, dacă telefonul sau numele apar pe revendicările ei.
+ */
+export async function isFirmPaymentBlocked(
+  claims: LeadClaim[],
+  firm: { email: string; numeFirma: string; telefon: string },
+): Promise<boolean> {
+  if (await isAccountPaymentBlocked(firm.email)) return true;
+  try {
+    const stopped = await getStoppedEmails();
+    return claims.some(
+      (c) => stopped.get(c.email.trim().toLowerCase()) === 'plata' && isSameFirm(c, firm),
+    );
+  } catch (err) {
+    console.error('[portal] firme oprite până la plată:', err);
+    return false;
+  }
+}
+
+/** Pentru alerte: conturile dezactivate și cele oprite până la plată, fail-open pe „nimeni". */
 export async function getDeactivatedEmailsForAlerts(): Promise<string[]> {
   try {
-    return [...(await getDeactivatedEmails())];
+    return [...(await getStoppedEmails()).keys()];
   } catch (err) {
     console.error('[alerte] conturi dezactivate:', err);
     return [];
@@ -2452,6 +2637,41 @@ export async function saveFirmProfile(
 }
 
 /**
+ * Telefonul dat la logare (23 nov 2026), pus în „Profil Firmă” doar dacă adresa
+ * n-are încă unul. Un profil complet nu se atinge: rândul e unul pe adresă, iar
+ * `saveFirmProfile` l-ar suprascrie cu nume goale.
+ */
+export async function saveFirmLoginPhone(email: string, telefon: string): Promise<void> {
+  const key = email.trim().toLowerCase();
+  if (!key || !telefon) return;
+  let rows: string[][];
+  try {
+    rows = await readRowsFresh(FIRM_PROFILE_SHEET);
+  } catch {
+    await saveFirmProfile(key, { numeFirma: '', numeContact: '', telefon });
+    return;
+  }
+  const row = rows.find((r) => (r[1] || '').trim().toLowerCase() === key);
+  if (row && (row[4] || '').trim()) return;
+  await saveFirmProfile(key, {
+    numeFirma: row?.[2] || '',
+    numeContact: row?.[3] || '',
+    telefon,
+  });
+}
+
+/** Cel mai nou telefon de pe adresele grupului, și din profilurile încă necompletate. */
+export function groupPhone(profiles: FirmProfile[], group: string[]): string {
+  const members = new Set(group);
+  let latest: FirmProfile | null = null;
+  for (const p of profiles) {
+    if (!members.has(p.email) || !p.telefon) continue;
+    if (!latest || p.updatedAt.localeCompare(latest.updatedAt) > 0) latest = p;
+  }
+  return latest?.telefon || '';
+}
+
+/**
  * Cu ce date revendică firma logată: profilul salvat în portal, altfel ultima
  * revendicare a firmei (cum era înainte de profil). Null = n-avem nume și
  * telefon, deci revendicarea trece prin formular.
@@ -2653,6 +2873,46 @@ export function resolveGroupAlertPref(
   return latest;
 }
 
+/** Câte adrese ale unei firme primesc emailurile automate (25 nov 2026). */
+export const MAX_ALERT_ADDRESSES = 2;
+
+/**
+ * Adresele la care pleacă emailurile automate ale firmei: cel mult două, nu
+ * toate adresele legate (25 nov 2026, Radu: „putem lăsa 2”). Green Seiro primea
+ * aceeași alertă pe patru adrese: risipă din cota Resend și arată a spam.
+ *
+ * Primesc ultimele adrese ale firmei care au salvat județele (fiecare are rândul
+ * ei în „Alerte Județe”), cea mai recentă prima. Un coleg le ia din portal cu
+ * „Trimite-le și la mine” (salvează aceleași județe de pe adresa lui), iar cea
+ * mai veche iese. Fără niciun rând salvat: adresa cu ultima intrare în portal,
+ * apoi contul principal.
+ */
+export function firmAlertAddresses(
+  group: string[],
+  prefs: CountyAlertPref[],
+  events: PortalAccessEvent[] = [],
+): string[] {
+  const members = new Set(group);
+  const saved = prefs
+    .filter((p) => members.has(p.email))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((p) => p.email);
+  const unique = [...new Set(saved)].slice(0, MAX_ALERT_ADDRESSES);
+  if (unique.length) return unique;
+
+  let best = '';
+  let bestAt = '';
+  for (const e of events) {
+    if (e.event !== 'intrat' || !members.has(e.email)) continue;
+    if (e.timestamp.localeCompare(bestAt) > 0) {
+      best = e.email;
+      bestAt = e.timestamp;
+    }
+  }
+  const one = best || group[0];
+  return one ? [one] : [];
+}
+
 /** Alertele firmei din care face parte adresa, inclusiv cele bifate de pe altă adresă a ei. */
 export async function getCountyAlertPref(email: string): Promise<CountyAlertPref | null> {
   const [prefs, group] = await Promise.all([getCountyAlertPrefs(), getFirmEmailGroup(email)]);
@@ -2705,7 +2965,8 @@ export async function saveCountyAlertPrefs(email: string, counties: string[]): P
 /**
  * Adresele care primesc alerta pentru județ, dintr-o listă deja citită (pentru
  * cron). Decizia se ia pe firmă: lista ei valabilă (`resolveGroupAlertPref`)
- * trebuie să conțină județul, iar atunci primesc TOATE adresele legate.
+ * trebuie să conțină județul, iar atunci primesc cel mult două adrese ale firmei
+ * (`firmAlertAddresses`, din 25 nov 2026; înainte primeau toate adresele legate).
  *
  * `exclude` scoate firma întreagă, nu doar adresa: abonatul sau cine urmărea
  * cererea a primit deja emailul lui, iar colegul lui nu trebuie să mai
@@ -2731,9 +2992,82 @@ export function filterCountyAlertRecipients(
     const pref = resolveGroupAlertPref(prefs, group);
     if (!pref?.active || !pref.counties.some((c) => countyKey(c) === key)) continue;
     if (group.some((e) => excluded.has(e))) continue;
-    for (const e of group) recipients.add(e);
+    for (const e of firmAlertAddresses(group, prefs)) recipients.add(e);
   }
   return [...recipients];
+}
+
+/**
+ * Pauza alertelor (20 nov 2026, Radu): firma care n-a mai intrat în portal de
+ * ALERT_PAUSE_DAYS zile nu mai primește alerte pe email (cerere nouă, încă vrea
+ * oferte, reactivată, deblocată de la abonat, retrimisă). Le-am anunțat pe
+ * WhatsApp; la prima intrare pornesc singure, fără nicio bifă. Rezumatul de
+ * luni rămâne, ca să aibă după ce reveni.
+ *
+ * Activitate = intrare sau vizită în portal („Portal Acces”, `intrat`/`vazut`),
+ * o revendicare făcută de ea (nu cele date de noi) sau salvarea listei de județe, pe oricare adresă a firmei.
+ * Primele 9 firme oprite așa primeau ~17 alerte pe zi fără să le deschidă.
+ */
+export const ALERT_PAUSE_DAYS = 14;
+
+/** Ultima mișcare a firmei (ISO) și dacă alertele ei sunt pe pauză. Pur, pentru teste și /admin/portal. */
+export function alertActivity(
+  group: string[],
+  data: { events: PortalAccessEvent[]; claims: LeadClaim[]; prefs: CountyAlertPref[] },
+  now = Date.now(),
+): { lastActive: string; paused: boolean } {
+  const members = new Set(group);
+  let lastActive = '';
+  const bump = (at: string) => {
+    if (at && Number.isFinite(Date.parse(at)) && at.localeCompare(lastActive) > 0) lastActive = at;
+  };
+  for (const e of data.events) {
+    if ((e.event === 'intrat' || e.event === 'vazut') && members.has(e.email)) bump(e.timestamp);
+  }
+  for (const c of data.claims) {
+    // Cererea dată de noi din /admin nu e o mișcare a firmei.
+    if (c.source !== 'manual' && members.has((c.email || '').trim().toLowerCase())) bump(c.timestamp);
+  }
+  for (const p of data.prefs) if (members.has(p.email)) bump(p.updatedAt);
+  // Fără nicio urmă nu oprim nimic: un rând scris de mână tot trebuie să meargă.
+  const paused = Boolean(lastActive) && now - Date.parse(lastActive) >= ALERT_PAUSE_DAYS * 864e5;
+  return { lastActive, paused };
+}
+
+/** Toate adresele firmelor cu alertele pe pauză, gata de pus la `exclude`. */
+export function pausedAlertEmails(
+  data: { events: PortalAccessEvent[]; claims: LeadClaim[]; prefs: CountyAlertPref[] },
+  links: FirmEmailLink[],
+  now = Date.now(),
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const p of data.prefs) {
+    const group = resolveEmailGroup(links, p.email);
+    if (!group.length || seen.has(group[0])) continue;
+    seen.add(group[0]);
+    if (alertActivity(group, data, now).paused) out.push(...group);
+  }
+  return out;
+}
+
+/**
+ * Pentru trimiterea alertelor. Fail-open ca restul: un tab picat trimite ca
+ * înainte, nu oprește alertele tuturor.
+ */
+export async function getPausedAlertEmails(links?: FirmEmailLink[]): Promise<string[]> {
+  try {
+    const [events, claims, prefs, resolvedLinks] = await Promise.all([
+      getPortalAccessEvents(),
+      getClaims(),
+      getCountyAlertPrefs(),
+      links ?? getFirmEmailLinksForAlerts(),
+    ]);
+    return pausedAlertEmails({ events, claims, prefs }, resolvedLinks);
+  } catch (err) {
+    console.error('[alerte] pauză firme inactive:', err);
+    return [];
+  }
 }
 
 /**
@@ -2757,7 +3091,8 @@ export async function getCountyAlertRecipients(judet: string): Promise<string[]>
     getFirmEmailLinksForAlerts(),
     getDeactivatedEmailsForAlerts(),
   ]);
-  return filterCountyAlertRecipients(prefs, judet, links, deactivated);
+  const paused = await getPausedAlertEmails(links);
+  return filterCountyAlertRecipients(prefs, judet, links, [...deactivated, ...paused]);
 }
 
 export async function saveWaitlistToSheet(email: string) {

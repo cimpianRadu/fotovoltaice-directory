@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { slugifyCity, getFinancingShort, isRetrofit } from '@/lib/utils-shared';
 import { maxClaimsForLead } from '@/lib/sheets-shared';
@@ -9,6 +9,13 @@ import FilterDropdown, { type FilterOption } from './FilterDropdown';
 
 interface LeadFeedProps {
   cards: LeadCardData[];
+  /** Bannerul partenerilor, pus între cereri, după primele trei. */
+  sponsor?: React.ReactNode;
+  /**
+   * Partenerul stă și într-o coloană în dreapta, de la `lg` în sus. Atunci între
+   * cereri apare doar pe telefon și tabletă, iar grila trece pe 3 coloane abia la `xl`.
+   */
+  sidebar?: boolean;
   claimCounts: Record<string, number>;
   watchCounts: Record<string, number>;
 }
@@ -100,6 +107,13 @@ function putereBucket(c: LeadCardData): string {
 interface Filters {
   age: AgeFilter;
   segment: SegmentFilter;
+  /**
+   * Filtrele rapide (16 nov 2026): împărțirea feedului cerută de firme
+   * („oameni nehotărâți”), făcută ca la Bark, din etichete pe fapte, nu din
+   * două liste separate. În URL: `?gata=1`, `?poze=1`.
+   */
+  gata: boolean;
+  poze: boolean;
   counties: string[];
   termen: string[];
   finantare: string[];
@@ -134,9 +148,19 @@ function matchesSegment(segment: string, filter: SegmentFilter): boolean {
 
 const inSet = (value: string, set: string[]) => set.length === 0 || set.includes(value);
 
+/**
+ * Feedul și lista „Programate” (16 dec 2026): cererile cu montajul peste 3 luni
+ * stau separat, fiindcă în feed încurcau cererile de azi (le revendicau 16%,
+ * față de 47% la restul). Intră în feed cu o lună înainte de montaj. În URL:
+ * `?programate=1`.
+ */
+type View = 'active' | 'programate';
+
 const INITIAL_FILTERS: Filters = {
   age: DEFAULT_AGE,
   segment: 'toate',
+  gata: false,
+  poze: false,
   counties: [],
   termen: [],
   finantare: [],
@@ -147,6 +171,8 @@ function matches(c: LeadCardData, f: Filters): boolean {
   return (
     matchesAge(c.ageDays, f.age) &&
     matchesSegment(c.segment, f.segment) &&
+    (!f.gata || c.gataDeOferta) &&
+    (!f.poze || c.arePoze) &&
     inSet(c.judet, f.counties) &&
     inSet(c.termen || NESPECIFICAT, f.termen) &&
     inSet(c.finantare || NESPECIFICAT, f.finantare) &&
@@ -154,7 +180,7 @@ function matches(c: LeadCardData, f: Filters): boolean {
   );
 }
 
-export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedProps) {
+export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sidebar = false }: LeadFeedProps) {
   // Firma logată în portal (cookie httpOnly, deci se află doar de la server).
   // Pagina e ISR, așa că nu se poate citi cookie-ul la randare; un singur
   // apel la încărcare, iar până răspunde cardurile arată formularul complet.
@@ -173,7 +199,15 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
   }, []);
 
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
-  const { age, segment, counties } = filters;
+  const [view, setView] = useState<View>('active');
+  const programateCards = cards
+    .filter((c) => c.programata)
+    .sort((a, b) => a.lunaMontaj.localeCompare(b.lunaMontaj) || a.ageDays - b.ageDays);
+  const activeCards = cards.filter((c) => !c.programata);
+  // Lista pe care lucrează filtrele. În „Programate” vechimea nu contează: ordinea e luna montajului.
+  const pool = view === 'programate' ? programateCards : activeCards;
+  const { segment, counties } = filters;
+  const age: AgeFilter = view === 'programate' ? 'toate' : filters.age;
   const [sort, setSort] = useState<SortDir>('recente');
   // Cererea spre care s-a dat click în altă parte a site-ului (teaserul de pe
   // prima pagină, un link trimis pe email unei firme). Cardul ei se aduce în
@@ -199,6 +233,8 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
     const judete = list('judet');
     const next: Filters = {
       ...INITIAL_FILTERS,
+      gata: params.get('gata') === '1',
+      poze: params.get('poze') === '1',
       counties: [...new Set(cards.map((c) => c.judet).filter(Boolean))].filter((j) =>
         judete.has(slugifyCity(j)),
       ),
@@ -214,6 +250,7 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
       if (!matchesAge(target.ageDays, DEFAULT_AGE)) next.age = 'toate';
     }
     setFilters(keepFilters ? next : { ...INITIAL_FILTERS, age: next.age });
+    if (params.get('programate') === '1' || target?.programata) setView('programate');
     // Doar la montare: după aceea URL-ul îl scriem noi, nu-l mai citim.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -224,16 +261,21 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
    * în loc de router: parametrul nu schimbă nimic pe server, iar o navigare ar
    * reface pagina (deci și citirea din Sheets) degeaba.
    */
-  const update = (patch: Partial<Filters>) => {
+  const update = (patch: Partial<Filters>, nextView: View = view) => {
     const next = { ...filters, ...patch };
     setFilters(next);
+    setView(nextView);
     const params = new URLSearchParams(window.location.search);
+    if (nextView === 'programate') params.set('programate', '1');
+    else params.delete('programate');
     const put = (key: string, values: string[]) => {
       if (values.length) params.set(key, values.join(','));
       else params.delete(key);
     };
     put('judet', next.counties.map(slugifyCity));
     for (const key of MULTI_KEYS) put(key, next[key]);
+    put('gata', next.gata ? ['1'] : []);
+    put('poze', next.poze ? ['1'] : []);
     // Virgula rămâne virgulă (nu %2C): linkul se citește în email, unde e trimis
     // manual, iar parsarea e identică.
     const qs = params.toString().replace(/%2C/g, ',');
@@ -242,8 +284,9 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
 
   // Counterele pe fiecare dimensiune țin cont de filtrele celorlalte (faceted):
   // „Fonduri proprii (4)" înseamnă 4 cereri în județele și termenul deja alese.
+  const eff: Filters = { ...filters, age };
   const countWith = (patch: Partial<Filters>) =>
-    cards.filter((c) => matches(c, { ...filters, ...patch })).length;
+    pool.filter((c) => matches(c, { ...eff, ...patch })).length;
 
   // Opțiunile cu zero cereri dispar, ca să nu fie de ales un filtru care golește
   // pagina. Rămân doar cele de bază ale termenului și puterii (gri, cu 0): acolo
@@ -257,7 +300,7 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
       .map((o) => ({ ...o, count: countWith({ [key]: [o.value] }) }))
       .filter((o) => o.count > 0 || filters[key].includes(o.value) || alwaysShown(o.value));
 
-  const countyOptions: FilterOption[] = [...new Set(cards.map((c) => c.judet).filter(Boolean))]
+  const countyOptions: FilterOption[] = [...new Set(pool.map((c) => c.judet).filter(Boolean))]
     .map((name) => ({ value: name, label: name, count: countWith({ counties: [name] }) }))
     .filter((o) => o.count > 0 || counties.includes(o.value))
     .sort((a, b) => a.label.localeCompare(b.label, 'ro'));
@@ -278,8 +321,8 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
     PUTERE_OPTIONS,
     (v) => v !== NESPECIFICAT && v !== 'retrofit',
   ).map((o) => {
-    const estimate = cards.filter(
-      (c) => c.putereEstimata && matches(c, { ...filters, putere: [o.value] }),
+    const estimate = pool.filter(
+      (c) => c.putereEstimata && matches(c, { ...eff, putere: [o.value] }),
     ).length;
     if (!estimate) return o;
     const hint =
@@ -294,15 +337,18 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
     count: countWith({ age: f.id }),
   }));
 
-  const visible = cards
-    .filter((c) => matches(c, filters))
-    .sort((a, b) => (sort === 'recente' ? a.ageDays - b.ageDays : b.ageDays - a.ageDays));
+  const visible = pool
+    .filter((c) => matches(c, eff))
+    // „Programate” rămân în ordinea lunii de montaj, cea mai apropiată sus.
+    .sort((a, b) =>
+      view === 'programate' ? 0 : sort === 'recente' ? a.ageDays - b.ageDays : b.ageDays - a.ageDays,
+    );
 
   // Câte cereri ascunde fereastra implicită, în restul filtrelor alese. Zero
   // înseamnă că nu există „mai vechi" de arătat, deci nici buton.
   const olderCount =
-    age === DEFAULT_AGE
-      ? cards.filter(
+    view === 'active' && age === DEFAULT_AGE
+      ? pool.filter(
           (c) => !matchesAge(c.ageDays, DEFAULT_AGE) && matches(c, { ...filters, age: 'toate' }),
         ).length
       : 0;
@@ -310,11 +356,16 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
   const disponibile = visible.filter((c) => (claimCounts[c.id] || 0) < maxClaimsForLead(c.id)).length;
 
   const filtered =
-    age !== DEFAULT_AGE ||
+    (view === 'active' && age !== DEFAULT_AGE) ||
     segment !== 'toate' ||
+    filters.gata ||
+    filters.poze ||
     counties.length > 0 ||
     MULTI_KEYS.some((k) => filters[k].length > 0);
   const resetFilters = () => update(INITIAL_FILTERS);
+  const showView = (next: View) => {
+    if (next !== view) update(next === 'programate' ? { termen: [] } : {}, next);
+  };
 
   return (
     <>
@@ -344,6 +395,35 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
         </div>
       )}
 
+      {/* Feedul și „Programate” (16 dec 2026): două liste, nu un filtru, ca
+          cererile cu montajul peste câteva luni să nu încurce feedul. */}
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-border bg-white p-1 sm:inline-grid sm:w-auto">
+        {(
+          [
+            { id: 'active', label: 'Cereri active', count: activeCards.length },
+            { id: 'programate', label: 'Programate', count: programateCards.length },
+          ] as { id: View; label: string; count: number }[]
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => showView(t.id)}
+            aria-pressed={view === t.id}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              view === t.id ? 'bg-secondary text-white shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            {t.label} <span className={view === t.id ? 'text-white/70' : 'text-gray-400'}>{t.count}</span>
+          </button>
+        ))}
+      </div>
+      {view === 'programate' && (
+        <p className="mb-4 max-w-3xl text-sm text-gray-600">
+          Clienți care vor montajul peste câteva luni. Fiecare cerere intră în feed și la alerte cu o
+          lună înainte de montaj, ca una nouă. Dacă ai loc mai devreme, o poți lua de acum.
+        </p>
+      )}
+
       <div className="mb-4 rounded-xl border border-border bg-white p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex w-full items-center gap-1 rounded-full border border-border bg-surface p-1 sm:w-auto">
@@ -366,6 +446,7 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
             ))}
           </div>
 
+          {view === 'active' && (
           <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1">
             {(
               [
@@ -385,6 +466,65 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
               </button>
             ))}
           </div>
+          )}
+        </div>
+
+        {/* Filtrele rapide: cele două lucruri după care firmele aleg ce sună
+            întâi. Comutatoare, nu dropdown: se apasă dintr-un deget pe telefon. */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          <span className="text-xs font-medium text-gray-500">Arată doar:</span>
+          {(
+            [
+              {
+                key: 'gata',
+                label: 'Gata de ofertă',
+                title: 'Bani proprii sau credit, montaj în cel mult 3 luni',
+                on: 'border-emerald-600 bg-emerald-600 text-white',
+                icon: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
+              },
+              {
+                key: 'poze',
+                label: 'Cu poze',
+                title: 'Clientul a urcat poze cu acoperișul sau tabloul',
+                on: 'border-sky-600 bg-sky-600 text-white',
+                icon: (
+                  <>
+                    <rect x="2.5" y="5" width="15" height="11" rx="2" />
+                    <circle cx="10" cy="10.5" r="2.8" />
+                  </>
+                ),
+              },
+            ] as const
+          ).map((q) => {
+            const active = filters[q.key];
+            return (
+              <button
+                key={q.key}
+                type="button"
+                title={q.title}
+                onClick={() => update({ [q.key]: !active })}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+                  active ? q.on : 'border-border bg-white text-gray-700 hover:border-gray-400'
+                }`}
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  {q.icon}
+                </svg>
+                {q.label}
+                <span className={active ? 'opacity-80' : 'text-gray-400'}>{countWith({ [q.key]: true })}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Pe telefon grilă de două coloane: în rând liber, cinci pastile cu
@@ -397,13 +537,16 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
             selected={counties}
             onChange={(next) => update({ counties: next })}
           />
-          <FilterDropdown
-            title="Termen"
-            allLabel="Oricare"
-            options={termenOptions}
-            selected={filters.termen}
-            onChange={(next) => update({ termen: next })}
-          />
+          {/* În „Programate” toate au „peste 3 luni”: filtrul n-ar alege nimic. */}
+          {view === 'active' && (
+            <FilterDropdown
+              title="Termen"
+              allLabel="Oricare"
+              options={termenOptions}
+              selected={filters.termen}
+              onChange={(next) => update({ termen: next })}
+            />
+          )}
           <FilterDropdown
             title="Finanțare"
             allLabel="Oricare"
@@ -419,24 +562,26 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
             onChange={(next) => update({ putere: next })}
             note="Unde clientul n-a spus puterea, folosim estimarea platformei, calculată din consumul lui. Pe card e marcată „Estimare”."
           />
-          <FilterDropdown
-            title="Primită"
-            allLabel=""
-            single
-            className="col-span-2"
-            options={ageOptions}
-            selected={[age]}
-            onChange={([next]) => update({ age: next as AgeFilter })}
-          />
+          {view === 'active' && (
+            <FilterDropdown
+              title="Primită"
+              allLabel=""
+              single
+              className="col-span-2"
+              options={ageOptions}
+              selected={[age]}
+              onChange={([next]) => update({ age: next as AgeFilter })}
+            />
+          )}
         </div>
       </div>
 
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm text-gray-500">
           {visible.length} {visible.length === 1 ? 'cerere' : 'cereri'}
-          {age === DEFAULT_AGE ? ' din ultimele două săptămâni' : ''}
+          {view === 'programate' ? ' programate' : age === DEFAULT_AGE ? ' din ultimele două săptămâni' : ''}
           {disponibile < visible.length ? `, ${disponibile} încă disponibile` : ''}
-          {olderCount > 0 ? ` · ${cards.length} primite în total` : ''}
+          {olderCount > 0 ? ` · ${pool.length} primite în total` : ''}
         </p>
         {filtered && (
           <button
@@ -451,9 +596,13 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
 
       {visible.length === 0 ? (
         <div className="bg-surface rounded-xl border border-border p-8 text-center text-sm text-gray-500">
-          {olderCount > 0
-            ? 'Nicio cerere din ultimele două săptămâni pentru filtrele selectate.'
-            : 'Nicio cerere pentru filtrele selectate.'}
+          {view === 'programate'
+            ? filtered
+              ? 'Nicio cerere programată pentru filtrele selectate.'
+              : 'Nicio cerere programată acum.'
+            : olderCount > 0
+              ? 'Nicio cerere din ultimele două săptămâni pentru filtrele selectate.'
+              : 'Nicio cerere pentru filtrele selectate.'}
           {filtered && (
             <button
               type="button"
@@ -465,17 +614,24 @@ export default function LeadFeed({ cards, claimCounts, watchCounts }: LeadFeedPr
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visible.map((card) => (
-            <LeadCard
-              key={card.id}
-              lead={card}
-              initialClaims={claimCounts[card.id] || 0}
-              initialWatches={watchCounts[card.id] || 0}
-              maxClaims={maxClaimsForLead(card.id)}
-              focused={card.id === focusId}
-              me={me}
-            />
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${sidebar ? 'xl:grid-cols-3' : 'lg:grid-cols-3'}`}>
+          {/* Partenerii după primele trei cereri, pe tot rândul (Radu, 15 dec 2026:
+              „intercalat, nu deasupra, că ia prea mult spațiu”). Firma vede întâi
+              cererile, iar reclama tot cade în primul ecran sau două. */}
+          {visible.map((card, i) => (
+            <Fragment key={card.id}>
+              <LeadCard
+                lead={card}
+                initialClaims={claimCounts[card.id] || 0}
+                initialWatches={watchCounts[card.id] || 0}
+                maxClaims={maxClaimsForLead(card.id)}
+                focused={card.id === focusId}
+                me={me}
+              />
+              {sponsor && i === Math.min(2, visible.length - 1) && (
+                <div className={`col-span-full ${sidebar ? 'lg:hidden' : ''}`}>{sponsor}</div>
+              )}
+            </Fragment>
           ))}
         </div>
       )}

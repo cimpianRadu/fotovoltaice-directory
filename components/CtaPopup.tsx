@@ -25,6 +25,12 @@ const HIDE_ON = [
   '/parteneri/electroprep',
   '/feedback',
   '/cerere/',
+  // Ghidul pentru firme („cum găsești clienți”): cititorul e instalator, nu client.
+  '/ghid/cum-gasesti-clienti-instalator-fotovoltaic-2026-canale-cereri',
+  '/ghid/casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii',
+  '/ghid/lead-uri-instalatori-fotovoltaice-2026-cost-pe-lead-vs-comision',
+  // Cine e aici are deja panouri și completează alt formular (8 dec 2026).
+  '/raport-prosumator',
 ];
 
 export default function CtaPopup() {
@@ -41,6 +47,9 @@ export default function CtaPopup() {
   useEffect(() => {
     if (hiddenHere) return;
     if (localStorage.getItem(STORAGE_KEY)) return;
+    // Firmele logate nu caută un instalator, iar colțul ăsta e al bulei Watt
+    // pentru firme din 19 nov 2026 (components/asistent/WattFirmeBubble).
+    if (document.cookie.split('; ').some((c) => c.startsWith('portal_hint='))) return;
 
     let done = false;
     const show = () => {
