@@ -527,7 +527,7 @@ export default async function CereriPage({ searchParams }: Props) {
       const active = cl.filter((c) => !c.releasedAt);
       const said = sit!.ultimaVorba!;
       return (
-        <li key={lead.timestamp} className="grid gap-2 py-2 text-xs md:grid-cols-[15rem_minmax(0,1fr)_14rem]">
+        <li key={lead.timestamp} className="grid gap-2 py-2 text-xs md:grid-cols-[15rem_minmax(0,1fr)_19rem]">
           <div>
             <Link href={cerereHref(lead.timestamp)} className="font-semibold text-slate-900 hover:underline">
               {isHot(lead) && '🔥 '}
