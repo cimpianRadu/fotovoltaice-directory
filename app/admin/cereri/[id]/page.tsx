@@ -43,7 +43,7 @@ import { getCompanies } from '@/lib/utils';
 import { necesitGeneratedAt } from '@/lib/necesit-match';
 import { fitRequestedFirms } from '@/lib/requested-firm-fit';
 import { firmDisplayName } from '@/lib/client-account';
-import { OPEN_STATE_TEXT } from '../SentFirms';
+import { OPEN_STATE, OpenStateChip } from '../SentFirms';
 import { OPEN_STATE_RANK, openClientLabel, openState, realClickAt } from '@/lib/lead-sends';
 import {
   CLICKS_SINCE,
@@ -127,7 +127,7 @@ function SendOpens({ sends }: { sends: LeadActivityDetail['sends'] }) {
           return (
             <li key={key} className="text-slate-600">
               <span className="text-slate-800">{name ? firmDisplayName(name) : key}</span>
-              <ul className="ml-2 text-xs">
+              <ul className="mt-0.5 ml-2 space-y-1 text-xs">
                 {[...new Set(rows.map((r) => r.firmEmail))].map((email) => (
                   <AddressOpens key={email} email={email} rows={rows.filter((r) => r.firmEmail === email)} />
                 ))}
@@ -150,16 +150,15 @@ function AddressOpens({ email, rows }: { email: string; rows: LeadActivityDetail
     .map((r) => realClickAt({ ...r, sentAt: r.at }))
     .filter((at): at is string => Boolean(at))
     .sort()[0];
-  const t = OPEN_STATE_TEXT[state];
   return (
     <li>
       {email} · trimis {rows.map((r) => fmtDay(r.at)).join(', ')} ·{' '}
-      <span className={t.tone} title={t.title}>
-        {t.label}
+      <OpenStateChip state={state}>
+        {OPEN_STATE[state].label}
         {clicked && ` ${fmtDateTime(clicked)}${first ? ', deschis' : ''}`}
         {first && ` ${fmtDateTime(first.openedAt!)} (${openClientLabel(first.openedUa).label})`}
         {opens > 1 && `, de ${opens} ori`}
-      </span>
+      </OpenStateChip>
     </li>
   );
 }

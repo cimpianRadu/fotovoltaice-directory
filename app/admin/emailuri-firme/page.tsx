@@ -3,7 +3,7 @@ import { OPENS_SINCE, getEmailEfficiency, type EmailEfficiency, type FirmEmailSt
 import { firmDisplayName } from '@/lib/client-account';
 import { cerereHref, fmtDateTime, fmtDay } from '../cereri/shared';
 import { EMAIL_CLICKS_SINCE } from '@/lib/lead-sends';
-import { OPEN_STATE_TEXT } from '../cereri/SentFirms';
+import { OPEN_STATE, OpenStateChip } from '../cereri/SentFirms';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,10 +37,10 @@ function verdict(f: FirmEmailStats): { text: string; tone: string } | null {
   const acts = f.claimed + f.clicked + f.emailClicks > 0;
   if (f.opened + f.maybe === 0) {
     return acts
-      ? { text: 'Nu se vede deschiderea, dar lucrează cererile', tone: 'text-slate-600' }
-      : { text: 'Niciun semn că le citește', tone: 'text-red-700 font-medium' };
+      ? { text: 'Nu se vede deschiderea, dar lucrează cererile', tone: 'bg-slate-100 text-slate-600' }
+      : { text: 'Niciun semn că le citește', tone: 'bg-red-50 text-red-700' };
   }
-  if (!acts) return { text: 'Deschide, dar nu apasă pe nicio cerere', tone: 'text-amber-700' };
+  if (!acts) return { text: 'Deschide, dar nu apasă pe nicio cerere', tone: 'bg-amber-50 text-amber-800' };
   return null;
 }
 
@@ -63,7 +63,11 @@ function FirmRow({ f }: { f: FirmEmailStats }) {
           <summary className="cursor-pointer list-none select-none">
             <span className="mr-1 inline-block text-slate-400 transition group-open:rotate-90">▸</span>
             <span className="font-medium text-slate-900">{firmDisplayName(f.name)}</span>
-            {v && <span className={`block pl-4 text-xs ${v.tone}`}>{v.text}</span>}
+            {v && (
+              <span className="mt-0.5 block pl-4">
+                <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${v.tone}`}>{v.text}</span>
+              </span>
+            )}
           </summary>
           <div className="mt-2 space-y-2 pl-4 text-xs text-slate-600">
             <ul>
@@ -81,10 +85,10 @@ function FirmRow({ f }: { f: FirmEmailStats }) {
                     {r.label || 'cerere'}
                   </Link>{' '}
                   · trimisă {fmtDay(r.sentAt)} ·{' '}
-                  <span className={OPEN_STATE_TEXT[r.state].tone} title={OPEN_STATE_TEXT[r.state].title}>
-                    {OPEN_STATE_TEXT[r.state].label}
+                  <OpenStateChip state={r.state}>
+                    {OPEN_STATE[r.state].label}
                     {r.openedAt && ` ${fmtDateTime(r.openedAt)}`}
-                  </span>
+                  </OpenStateChip>
                   {r.claimedAt && <span className="font-medium text-emerald-700"> · revendicată {fmtDay(r.claimedAt)}</span>}
                 </li>
               ))}
@@ -167,8 +171,8 @@ function Report({ r }: { r: EmailEfficiency }) {
             <tbody>
               {(['apasat', 'deschis', 'poate', 'nedeschis'] as const).map((s) => (
                 <tr key={s} className="border-t border-slate-100">
-                  <td className="py-1.5" title={OPEN_STATE_TEXT[s].title}>
-                    {OPEN_STATE_TEXT[s].label}
+                  <td className="py-1.5">
+                    <OpenStateChip state={s} />
                   </td>
                   <td className="py-1.5 text-right tabular-nums">{r.byOpen[s].pairs}</td>
                   <td className="py-1.5 text-right tabular-nums">

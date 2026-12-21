@@ -1,68 +1,102 @@
 import type { OpenState } from '@/lib/lead-sends';
 import type { SentFirm } from '@/lib/admin-cereri';
 import { firmDisplayName } from '@/lib/client-account';
+import { Icon, type IconName } from './icons';
 import { fmtDateTime, fmtDay } from './shared';
 
 // La ce firme a plecat cererea pe email și cine a deschis-o (21 dec 2026, cerut
 // de Radu: până atunci lista arăta doar cifrele, iar două adrese ale aceleiași
-// firme se numărau ca două firme).
+// firme se numărau ca două firme). Fiecare firmă e o etichetă cu culoare și
+// iconiță, aceleași peste tot în admin.
 
-export const OPEN_STATE_TEXT: Record<OpenState, { label: string; tone: string; title: string }> = {
-  apasat: { label: 'a apăsat', tone: 'text-emerald-700 font-semibold', title: 'A apăsat pe linkul spre cerere din email' },
-  deschis: { label: 'deschis', tone: 'text-emerald-700', title: 'Imaginea din email s-a încărcat' },
+export const OPEN_STATE: Record<OpenState, { label: string; icon: IconName; chip: string; title: string }> = {
+  apasat: {
+    label: 'a apăsat',
+    icon: 'click',
+    chip: 'border-emerald-600 bg-emerald-600 text-white',
+    title: 'A apăsat pe linkul spre cerere din email',
+  },
+  deschis: {
+    label: 'deschis',
+    icon: 'plicDeschis',
+    chip: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    title: 'Imaginea din email s-a încărcat',
+  },
   poate: {
     label: 'poate deschis',
-    tone: 'text-slate-500',
+    icon: 'intrebare',
+    chip: 'border-amber-200 bg-amber-50 text-amber-800',
     title: 'Apple Mail sau în primul minut după trimitere: imaginea se poate încărca și singură',
   },
   nedeschis: {
     label: 'nedeschis',
-    tone: 'text-slate-400',
+    icon: 'plic',
+    chip: 'border-slate-200 bg-slate-100 text-slate-600',
     title: 'Imaginea din email nu s-a încărcat. Unele programe o blochează, deci nu e sigur că nu l-a citit',
   },
   'fara-pixel': {
     label: 'nu se știe',
-    tone: 'text-slate-400',
+    icon: 'plic',
+    chip: 'border-dashed border-slate-300 bg-white text-slate-500',
     title: 'Email trimis înainte de 12 noiembrie, când am început să măsurăm deschiderile',
   },
 };
 
-export default function SentFirms({ firms, open = false }: { firms?: SentFirm[]; open?: boolean }) {
-  if (!firms?.length) return null;
-  const count = (s: OpenState) => firms.filter((f) => f.state === s).length;
-  const clicked = count('apasat');
-  const sure = count('deschis') + clicked;
-  const maybe = count('poate');
-  const measured = firms.length - count('fara-pixel');
+/** Eticheta colorată a unei stări; `children` pune altceva în locul numelui stării. */
+export function OpenStateChip({
+  state,
+  title,
+  children,
+}: {
+  state: OpenState;
+  title?: string;
+  children?: React.ReactNode;
+}) {
+  const s = OPEN_STATE[state];
   return (
-    <details open={open} className="group/email mt-0.5 font-normal">
-      <summary className="cursor-pointer list-none text-[11px] text-slate-500 select-none hover:text-slate-900">
-        <span className="mr-0.5 inline-block text-slate-400 transition group-open/email:rotate-90">▸</span>
-        email la {firms.length} {firms.length === 1 ? 'firmă' : 'firme'}
-        {measured > 0 && ` · ${sure} ${sure === 1 ? 'a deschis' : 'au deschis'}`}
-        {clicked > 0 && `, ${clicked} ${clicked === 1 ? 'a apăsat' : 'au apăsat'}`}
-        {maybe > 0 && `, ${maybe} poate`}
-      </summary>
-      <ul className="mt-0.5 space-y-0.5 text-[11px] leading-snug">
-        {firms.map((f) => {
-          const t = OPEN_STATE_TEXT[f.state];
-          const at = f.clickedAt ?? f.openedAt;
-          return (
-            <li key={f.emails[0]}>
-              <span className="text-slate-700" title={f.emails.join(', ')}>
-                {firmDisplayName(f.name)}
-              </span>{' '}
-              <span
-                className={t.tone}
-                title={`${t.title}${f.openedAt ? `. Deschis prima dată ${fmtDateTime(f.openedAt)}, de ${f.opens} ori în total` : ''}`}
-              >
-                {t.label}
-                {at && ` ${fmtDay(at)}`}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
+    <span
+      title={title ?? s.title}
+      className={`inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-snug ${s.chip}`}
+    >
+      <Icon name={s.icon} className="size-3" />
+      <span className="min-w-0">{children ?? s.label}</span>
+    </span>
+  );
+}
+
+/** Ce înseamnă culorile, o dată, deasupra listei. */
+export function OpenStateLegend() {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+      Emailul către firmă:
+      {(['apasat', 'deschis', 'poate', 'nedeschis'] as const).map((s) => (
+        <OpenStateChip key={s} state={s} />
+      ))}
+    </div>
+  );
+}
+
+export default function SentFirms({ firms }: { firms?: SentFirm[] }) {
+  if (!firms?.length) return null;
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {firms.map((f) => {
+        const s = OPEN_STATE[f.state];
+        const at = f.clickedAt ?? f.openedAt;
+        return (
+          <li key={f.emails[0]} className="max-w-full">
+            <OpenStateChip
+              state={f.state}
+              title={`${f.emails.join(', ')}\n${s.title}${
+                f.openedAt ? `. Deschis prima dată ${fmtDateTime(f.openedAt)}, de ${f.opens} ori în total` : ''
+              }`}
+            >
+              <span className="font-semibold">{firmDisplayName(f.name)}</span> {s.label}
+              {at && ` ${fmtDay(at)}`}
+            </OpenStateChip>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
