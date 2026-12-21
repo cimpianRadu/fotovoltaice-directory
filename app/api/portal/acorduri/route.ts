@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { peekPortalEmail } from '@/lib/portal-session';
 import { acceptaAcorduri, acorduriLipsa, dovadaCerere, numeFirmaPentru, verificaAcorduri } from '@/lib/acorduri';
 import { ACORDURI, type AcordId } from '@/lib/acorduri-shared';
+import { isAccountPaymentBlocked } from '@/lib/sheets';
 
 // Modalul de acorduri (20 nov 2026): ce mai are de bifat firma logată și
 // salvarea bifelor. Fără sesiune: { lipsa: [] }, ca vizitatorul să nu coste nimic.
@@ -13,11 +14,14 @@ const headers = { 'Cache-Control': 'no-store' };
 export async function GET() {
   const email = await peekPortalEmail();
   if (!email) return NextResponse.json({ lipsa: [], actualizate: [], firma: '' }, { headers });
+  // Oprită până la plată: pe /cereri modalul ăsta trece înaintea acordurilor.
+  // Lista e cea citită deja de sesiune (cache de un minut), deci fără citire în plus.
+  const plataRestanta = await isAccountPaymentBlocked(email);
   const stare = await verificaAcorduri(email);
   // Numele firmei (din Sheets) doar când e ceva de bifat: altfel fiecare pagină
   // vizitată de o firmă logată ar costa o citire din cotă.
   const firma = stare.lipsa.length > 0 ? await numeFirmaPentru(email) : '';
-  return NextResponse.json({ ...stare, firma }, { headers });
+  return NextResponse.json({ ...stare, firma, plataRestanta }, { headers });
 }
 
 export async function POST(request: Request) {

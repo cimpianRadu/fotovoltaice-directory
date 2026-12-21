@@ -11,6 +11,8 @@ import { NextResponse } from 'next/server';
 import { alertError } from '@/lib/alert';
 import { peekPortalEmail } from '@/lib/portal-session';
 import { acorduriLipsa } from '@/lib/acorduri';
+import { isAccountPaymentBlocked } from '@/lib/sheets';
+import { PLATA_EROARE_CONT } from '@/lib/plata-restanta';
 import {
   EVENIMENTE_BULA,
   WattFirmeEroare,
@@ -33,6 +35,7 @@ export async function GET() {
   if (!wattFirmePornit()) return NextResponse.json({ pornit: false }, { headers });
   const email = await peekPortalEmail();
   if (!email) return NextResponse.json({ pornit: false }, { headers });
+  if (await isAccountPaymentBlocked(email)) return NextResponse.json({ pornit: false }, { headers });
   // Fără acordurile bifate (care includ Watt AI) bula nu apare: modalul vine întâi.
   if ((await acorduriLipsa(email)).length > 0) return NextResponse.json({ pornit: false }, { headers });
   try {
@@ -47,6 +50,9 @@ export async function POST(request: Request) {
   if (!wattFirmePornit()) return NextResponse.json({ error: 'Watt nu e pornit.' }, { status: 404 });
   const email = await peekPortalEmail();
   if (!email) return NextResponse.json({ error: 'Intrați în contul firmei.' }, { status: 401 });
+  if (await isAccountPaymentBlocked(email)) {
+    return NextResponse.json({ error: PLATA_EROARE_CONT }, { status: 403 });
+  }
   if ((await acorduriLipsa(email)).length > 0) {
     return NextResponse.json(
       { error: 'Acceptă întâi termenii din cont. Reîncarcă pagina.', needsAcorduri: true },

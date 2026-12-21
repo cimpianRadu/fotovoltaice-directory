@@ -11,7 +11,7 @@ import 'server-only';
 import { db } from './db';
 import {
   getCountyAlertPrefs,
-  getDeactivatedAccounts,
+  getStoppedAccounts,
   getFirmEmailLinks,
   getFirmProfiles,
   getPortalAccessEvents,
@@ -285,7 +285,7 @@ export async function getRegisteredFirms(claims: LeadClaim[]): Promise<Registere
     getFirmEmailLinks().catch(() => []),
     getCountyAlertPrefs(),
     getFirmProfiles(),
-    getDeactivatedAccounts().catch(() => []),
+    getStoppedAccounts().catch(() => []),
   ]);
   const companies = getCompanies();
 

@@ -9,7 +9,8 @@
 // mai înalt decât ecranul, iar „Accept” nu trebuie căutat. Pagina din spate nu
 // se derulează cât e deschis, iar focusul rămâne în modal (Tab ciclează).
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useModalBlocant } from '@/lib/useModalBlocant';
 import {
   ACORDURI,
   DOCUMENT_PROMOVARE,
@@ -17,8 +18,6 @@ import {
   bifaPentru,
   type AcordId,
 } from '@/lib/acorduri-shared';
-
-const FOCUSABILE = 'a[href], button:not([disabled]), input:not([disabled])';
 
 export default function AcorduriModal({
   lipsa,
@@ -37,37 +36,10 @@ export default function AcorduriModal({
   const [bifate, setBifate] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<'idle' | 'saving'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const panou = useRef<HTMLDivElement>(null);
+  const { panou, tineFocusul } = useModalBlocant();
   const ramase = acorduri.filter((a) => !bifate[a.id]).length;
   // Prima dată vs o versiune nouă a unui acord bifat deja.
   const primaData = actualizate.length === 0;
-
-  useEffect(() => {
-    const inainte = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // setTimeout, nu focus direct: pe unele browsere focusul dat la montare se pierde.
-    const t = setTimeout(() => panou.current?.focus(), 0);
-    return () => {
-      document.body.style.overflow = inainte;
-      clearTimeout(t);
-    };
-  }, []);
-
-  function tineFocusul(e: React.KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== 'Tab' || !panou.current) return;
-    const el = [...panou.current.querySelectorAll<HTMLElement>(FOCUSABILE)];
-    if (el.length === 0) return;
-    const primul = el[0];
-    const ultimul = el[el.length - 1];
-    const activ = document.activeElement;
-    if (e.shiftKey && (activ === primul || activ === panou.current)) {
-      e.preventDefault();
-      ultimul.focus();
-    } else if (!e.shiftKey && activ === ultimul) {
-      e.preventDefault();
-      primul.focus();
-    }
-  }
 
   async function accepta() {
     if (ramase > 0) return;

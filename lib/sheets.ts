@@ -2046,24 +2046,31 @@ export async function hasPortalAccount(email: string): Promise<boolean> {
 // Un rând per ADRESĂ, nu per firmă: la dezactivare se scriu toate adresele
 // legate ale contului, ca verificarea de la login să nu aibă nevoie de
 // „Emailuri Firmă" (o citire de Sheets în plus la fiecare pagină de portal).
+//
+// Din 21 dec 2026 același tab ține și conturile OPRITE PÂNĂ LA PLATĂ (coloana C
+// = „plata"): firma se loghează, dar pe /portal și /cereri vede doar modalul
+// despre facturile restante, nu poate revendica și nu primește alerte.
 
 const DEACTIVATED_SHEET = 'Conturi Dezactivate';
 
 const DEACTIVATED_HEADER = [
   'Actualizat', // A — ISO
   'Email', // B — o adresă a contului
-  'Dezactivat', // C — „da" / „nu"; rândul rămâne ca istoric la reactivare
+  'Dezactivat', // C — „da" / „plata" / „nu"; rândul rămâne ca istoric la reactivare
   'Notă', // D — de ce, scris din admin
 ];
 
 export interface DeactivatedAccount {
   email: string;
-  /** ISO — când a fost dezactivat. */
+  /** ISO — când a fost dezactivat sau oprit până la plată. */
   at: string;
   note: string;
 }
 
-export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
+/** „da" = dezactivat, „plata" = oprit până la achitarea facturilor restante. */
+export type AccountStop = 'da' | 'plata';
+
+export async function getStoppedAccounts(): Promise<(DeactivatedAccount & { stop: AccountStop })[]> {
   let rows: string[][];
   try {
     rows = await readRows(DEACTIVATED_SHEET);
@@ -2071,31 +2078,33 @@ export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
     // Tabul nu există încă — prima dezactivare îl creează.
     return [];
   }
-  return rows
-    .filter((r) => (r[1] || '').includes('@') && (r[2] || '').trim().toLowerCase() === 'da')
-    .map((r) => ({
-      at: r[0] || '',
-      email: (r[1] || '').trim().toLowerCase(),
-      note: r[3] || '',
-    }));
+  return rows.flatMap((r) => {
+    const stop = (r[2] || '').trim().toLowerCase();
+    if (!(r[1] || '').includes('@') || (stop !== 'da' && stop !== 'plata')) return [];
+    return [{ at: r[0] || '', email: r[1].trim().toLowerCase(), note: r[3] || '', stop }];
+  });
 }
 
-/** Dezactivează sau reactivează adresele date. Upsert pe email, rândurile nu se șterg. */
-export async function setAccountsDeactivated(
+export async function getDeactivatedAccounts(): Promise<DeactivatedAccount[]> {
+  return (await getStoppedAccounts()).filter((a) => a.stop === 'da');
+}
+
+/** Oprește adresele date (dezactivate sau până la plată) ori, cu `null`, le redă accesul. Upsert pe email, rândurile nu se șterg. */
+export async function setAccountsStop(
   emails: string[],
-  deactivated: boolean,
+  stop: AccountStop | null,
   note = '',
 ): Promise<void> {
   const keys = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@')))];
   if (!keys.length) return;
   const now = new Date().toISOString();
-  const valuesFor = (email: string) => [now, email, deactivated ? 'da' : 'nu', note];
+  const valuesFor = (email: string) => [now, email, stop ?? 'nu', note];
 
   let rows: string[][];
   try {
     rows = await readRowsFresh(DEACTIVATED_SHEET);
   } catch {
-    if (!deactivated) return;
+    if (!stop) return;
     await createSheetTab(DEACTIVATED_SHEET);
     await appendRow(DEACTIVATED_SHEET, DEACTIVATED_HEADER);
     rows = [DEACTIVATED_HEADER];
@@ -2106,7 +2115,7 @@ export async function setAccountsDeactivated(
     const index = rows.findIndex((r) => (r[1] || '').trim().toLowerCase() === email);
     if (index !== -1) {
       data.push({ range: `${DEACTIVATED_SHEET}!A${index + 1}:D${index + 1}`, values: [valuesFor(email)] });
-    } else if (deactivated) {
+    } else if (stop) {
       await appendRow(DEACTIVATED_SHEET, valuesFor(email));
     }
   }
@@ -2121,7 +2130,7 @@ export async function setAccountsDeactivated(
       'update conturi dezactivate',
     );
   }
-  deactivatedCache = null;
+  stoppedCache = null;
 }
 
 /**
@@ -2130,14 +2139,14 @@ export async function setAccountsDeactivated(
  * pe celelalte instanțe în cel mult un minut.
  */
 const DEACTIVATED_CACHE_MS = 60_000;
-let deactivatedCache: { at: number; emails: Set<string> } | null = null;
+let stoppedCache: { at: number; emails: Map<string, AccountStop> } | null = null;
 
-export async function getDeactivatedEmails(): Promise<Set<string>> {
-  if (deactivatedCache && Date.now() - deactivatedCache.at < DEACTIVATED_CACHE_MS) {
-    return deactivatedCache.emails;
+async function getStoppedEmails(): Promise<Map<string, AccountStop>> {
+  if (stoppedCache && Date.now() - stoppedCache.at < DEACTIVATED_CACHE_MS) {
+    return stoppedCache.emails;
   }
-  const emails = new Set((await getDeactivatedAccounts()).map((a) => a.email));
-  deactivatedCache = { at: Date.now(), emails };
+  const emails = new Map((await getStoppedAccounts()).map((a) => [a.email, a.stop]));
+  stoppedCache = { at: Date.now(), emails };
   return emails;
 }
 
@@ -2150,17 +2159,47 @@ export async function isPortalEmailDeactivated(email: string): Promise<boolean> 
   const key = email.trim().toLowerCase();
   if (!key) return false;
   try {
-    return (await getDeactivatedEmails()).has(key);
+    return (await getStoppedEmails()).get(key) === 'da';
   } catch (err) {
     console.error('[portal] conturi dezactivate:', err);
     return false;
   }
 }
 
-/** Pentru alerte: aceeași listă, fail-open pe „nimeni dezactivat". */
+/** Contul e oprit până la achitarea facturilor restante? Aceeași listă, tot fail-open. */
+export async function isAccountPaymentBlocked(email: string): Promise<boolean> {
+  try {
+    return (await getStoppedEmails()).get(email.trim().toLowerCase()) === 'plata';
+  } catch (err) {
+    console.error('[portal] conturi oprite până la plată:', err);
+    return false;
+  }
+}
+
+/**
+ * Aceeași întrebare pentru formularul fără cont de pe /cereri: firma oprită nu
+ * trece cu altă adresă, dacă telefonul sau numele apar pe revendicările ei.
+ */
+export async function isFirmPaymentBlocked(
+  claims: LeadClaim[],
+  firm: { email: string; numeFirma: string; telefon: string },
+): Promise<boolean> {
+  if (await isAccountPaymentBlocked(firm.email)) return true;
+  try {
+    const stopped = await getStoppedEmails();
+    return claims.some(
+      (c) => stopped.get(c.email.trim().toLowerCase()) === 'plata' && isSameFirm(c, firm),
+    );
+  } catch (err) {
+    console.error('[portal] firme oprite până la plată:', err);
+    return false;
+  }
+}
+
+/** Pentru alerte: conturile dezactivate și cele oprite până la plată, fail-open pe „nimeni". */
 export async function getDeactivatedEmailsForAlerts(): Promise<string[]> {
   try {
-    return [...(await getDeactivatedEmails())];
+    return [...(await getStoppedEmails()).keys()];
   } catch (err) {
     console.error('[alerte] conturi dezactivate:', err);
     return [];

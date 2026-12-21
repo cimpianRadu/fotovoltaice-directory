@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getPortalEmail } from '@/lib/portal-session';
 import {
   findSubscriptionForCounty,
+  isAccountPaymentBlocked,
   getClaimsForAccount,
   getCountyAlertPrefs,
   resolveGroupAlertPref,
@@ -92,6 +93,7 @@ import { firmDisplayName } from '@/lib/verificare-status';
 import { numeFirmaPentru, stareAcorduriFirma, verificaAcorduri } from '@/lib/acorduri';
 import PortalAcorduriGate from './PortalAcorduriGate';
 import PortalAcorduri from './PortalAcorduri';
+import PlataRestantaModal from '@/components/portal/PlataRestantaModal';
 
 /** Fereastra „cereri noi" din cardul contului: cât de proaspătă e o cerere care merită sunată azi. */
 const NEW_LEADS_DAYS = 7;
@@ -152,6 +154,16 @@ export default async function PortalPage() {
   // publică: /portal e adresa pe care o aud firmele în afara site-ului.
   const email = await getPortalEmail();
   if (!email) return <PortalLanding />;
+
+  // Oprită până la plată (21 dec 2026): doar modalul, fără nicio dată de client
+  // în pagină. Înaintea acordurilor, ca firma să nu bifeze degeaba.
+  if (await isAccountPaymentBlocked(email)) {
+    return (
+      <div className="max-w-3xl mx-auto min-h-[70vh] px-4 pt-6 pb-10 sm:pt-8">
+        <PlataRestantaModal />
+      </div>
+    );
+  }
 
   // Acordurile (20 nov 2026): fără termeni și grila de comision bifate la
   // versiunea curentă, firma vede doar modalul. Înaintea oricărei citiri din

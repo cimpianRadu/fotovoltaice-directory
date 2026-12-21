@@ -15,6 +15,7 @@ import {
   getFirmIdentity,
   getLeadSubscriptions,
   hasPortalAccount,
+  isFirmPaymentBlocked,
   isLeadClosed,
   isPriorityHeld,
   isSameFirm,
@@ -25,6 +26,7 @@ import { isProbaAccount, isValidEmail, normalizeEmail } from '@/lib/portal-auth'
 import { peekPortalEmail } from '@/lib/portal-session';
 import { acceptaAcorduri, acorduriLipsa, dovadaCerere } from '@/lib/acorduri';
 import { alertError } from '@/lib/alert';
+import { PLATA_EROARE_CONT, PLATA_EROARE_PUBLIC } from '@/lib/plata-restanta';
 import { sanitizeAttribution } from '@/lib/attribution';
 import { isFirmSource } from '@/lib/utils-shared';
 import { cleanPhone, PHONE_ERROR } from '@/lib/phone';
@@ -158,6 +160,15 @@ export async function POST(request: Request) {
     // (duplicat, plafonul pe firmă), dar nu ia locul nimănui. Vezi `isProbaAccount`.
     const proba = isProbaAccount(email);
     const allClaims = proba ? await getProbaClaims() : await getClaims();
+    // Oprită până la plată (21 dec 2026). Motivul îl află doar firma logată: în
+    // formularul public, oricine ar putea scrie numele altei firme și afla că
+    // are datorii.
+    if (!proba && (await isFirmPaymentBlocked(allClaims, { email, numeFirma, telefon }))) {
+      return NextResponse.json(
+        { error: body?.fromAccount === true ? PLATA_EROARE_CONT : PLATA_EROARE_PUBLIC },
+        { status: 403 },
+      );
+    }
     // Renunțările nu ocupă locuri — dar rămân în `allClaimsForLead` pentru
     // regula de duplicat: cine a renunțat nu-și mai ia înapoi aceeași cerere
     // singur (ne scrie, o dăm manual — altfel renunțatul devine un buton de

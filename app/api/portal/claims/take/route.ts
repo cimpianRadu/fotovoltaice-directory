@@ -11,10 +11,12 @@ import {
   getFirmEmailGroup,
   getFullLeadById,
   getLeadSubscriptions,
+  isAccountPaymentBlocked,
   isLeadClosed,
   isSameFirm,
   saveClaimToSheet,
 } from '@/lib/sheets';
+import { PLATA_EROARE_CONT } from '@/lib/plata-restanta';
 import { sendClaimNotification } from '@/lib/email';
 import {
   getConnectionLabel,
@@ -36,6 +38,9 @@ export async function POST(request: Request) {
   const email = await getPortalEmail();
   if (!email) {
     return NextResponse.json({ error: 'Sesiune expirată. Intră din nou în portal.' }, { status: 401 });
+  }
+  if (await isAccountPaymentBlocked(email)) {
+    return NextResponse.json({ error: PLATA_EROARE_CONT }, { status: 403 });
   }
   if ((await acorduriLipsa(email)).length > 0) {
     return NextResponse.json(

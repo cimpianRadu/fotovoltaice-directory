@@ -8,7 +8,7 @@ import {
   getLeadsSince,
   getCountyAlertPrefs,
   getFirmEmailLinks,
-  getDeactivatedAccounts,
+  getStoppedAccounts,
   getFirmProfiles,
   groupPhone,
   resolveGroupProfile,
@@ -134,6 +134,8 @@ interface PortalAccount {
    * Dezactivate"). Cardul stă doar pe filtrul lui, nu intră în cifre.
    */
   deactivated: DeactivatedAccount | null;
+  /** Oprit până la plata facturilor restante; rămâne în liste, cu eticheta lui. */
+  paymentBlocked: DeactivatedAccount | null;
 }
 
 /**
@@ -491,6 +493,13 @@ function AccountCard({
           {account.deactivated.note && <> Motiv: {account.deactivated.note}</>}
         </div>
       )}
+      {account.paymentBlocked && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          Oprit până la plată din {fmtDateTime(account.paymentBlocked.at)}: vede doar mesajul despre
+          facturile restante, nu revendică, nu primește alerte.
+          {account.paymentBlocked.note && <> Factura: {account.paymentBlocked.note}</>}
+        </div>
+      )}
 
       <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
         <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
@@ -590,6 +599,7 @@ function AccountCard({
           label={firmName || account.email}
           emails={account.addresses.map((a) => a.email)}
           deactivatedAt={account.deactivated?.at ?? ''}
+          paymentBlockedAt={account.paymentBlocked?.at ?? ''}
         />
       </div>
 
@@ -625,10 +635,10 @@ export default async function PortalAccessPage({ searchParams }: Props) {
   let leads: NewLead[];
   let alertPrefs: CountyAlertPref[];
   let emailLinks: FirmEmailLink[];
-  let deactivatedList: DeactivatedAccount[];
+  let stoppedList: Awaited<ReturnType<typeof getStoppedAccounts>>;
   let profiles: FirmProfile[];
   try {
-    [events, claims, firms, leads, alertPrefs, emailLinks, deactivatedList, profiles] =
+    [events, claims, firms, leads, alertPrefs, emailLinks, stoppedList, profiles] =
       await Promise.all([
         getPortalAccessEvents(),
         getClaims(),
@@ -636,7 +646,7 @@ export default async function PortalAccessPage({ searchParams }: Props) {
         getLeadsSince(new Date(0)),
         getCountyAlertPrefs(),
         getFirmEmailLinks(),
-        getDeactivatedAccounts(),
+        getStoppedAccounts(),
         getFirmProfiles(),
       ]);
   } catch (err) {
@@ -796,7 +806,8 @@ export default async function PortalAccessPage({ searchParams }: Props) {
       giveFirm,
       giveCount,
       giveMembers: members,
-      deactivated: deactivatedList.find((d) => members.includes(d.email)) ?? null,
+      deactivated: stoppedList.find((d) => d.stop === 'da' && members.includes(d.email)) ?? null,
+      paymentBlocked: stoppedList.find((d) => d.stop === 'plata' && members.includes(d.email)) ?? null,
     };
   });
 
