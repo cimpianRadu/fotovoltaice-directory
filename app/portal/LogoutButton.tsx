@@ -33,8 +33,7 @@ export default function LogoutButton() {
           d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
         />
       </svg>
-      {/* Pe telefon doar iconița: rândul cu numele firmei rămâne întreg. */}
-      <span className="hidden sm:inline">Ieși din cont</span>
+      <span>Ieși din cont</span>
     </button>
   );
 }

@@ -79,10 +79,10 @@ export default function PortalCountyAlerts({
 
   return (
     <div id="alerte" className="mb-8 scroll-mt-24 rounded-xl border border-border bg-surface p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-4 max-sm:flex-wrap max-sm:items-center max-sm:gap-y-2">
+        <div className="max-sm:contents">
           <h2 className="font-semibold text-gray-900">Alerte pe județ</h2>
-          <p className="mt-1 text-sm text-gray-600 leading-relaxed">
+          <p className="mt-1 text-sm text-gray-600 leading-relaxed max-sm:order-1 max-sm:mt-0 max-sm:w-full">
             Bifează județele în care lucrezi. Primești email pe loc la cererile la care clientul
             plătește din banii lui sau prin credit și vrea montajul în cel mult trei luni, și la
             toate cererile comerciale. Pe celelalte le găsești în feed și în rezumatul de luni.

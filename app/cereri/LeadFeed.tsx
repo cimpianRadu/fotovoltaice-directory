@@ -1,9 +1,10 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { slugifyCity, getFinancingShort, isRetrofit } from '@/lib/utils-shared';
 import { maxClaimsForLead } from '@/lib/sheets-shared';
+import { usePortalLoggedIn } from '@/lib/portal-hint';
 import LeadCard, { type LeadCardData, type PortalMe } from './LeadCard';
 import FilterDropdown, { type FilterOption } from './FilterDropdown';
 
@@ -198,6 +199,9 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sid
     };
   }, []);
 
+  const firma = usePortalLoggedIn();
+  const [panou, setPanou] = useState(false);
+  const panouRef = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [view, setView] = useState<View>('active');
   const programateCards = cards
@@ -367,13 +371,78 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sid
     if (next !== view) update(next === 'programate' ? { termen: [] } : {}, next);
   };
 
+  // Filtrele rapide, în panou și, pe telefon, pe rândul firmei.
+  const quickPills = (
+    [
+      {
+        key: 'gata',
+        label: 'Gata de ofertă',
+        title: 'Bani proprii sau credit, montaj în cel mult 3 luni',
+        on: 'border-emerald-600 bg-emerald-600 text-white',
+        icon: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
+      },
+      {
+        key: 'poze',
+        label: 'Cu poze',
+        title: 'Clientul a urcat poze cu acoperișul sau tabloul',
+        on: 'border-sky-600 bg-sky-600 text-white',
+        icon: (
+          <>
+            <rect x="2.5" y="5" width="15" height="11" rx="2" />
+            <circle cx="10" cy="10.5" r="2.8" />
+          </>
+        ),
+      },
+    ] as const
+  ).map((q) => {
+    const active = filters[q.key];
+    return (
+      <button
+        key={q.key}
+        type="button"
+        title={q.title}
+        onClick={() => update({ [q.key]: !active })}
+        aria-pressed={active}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+          active ? q.on : 'border-border bg-white text-gray-700 hover:border-gray-400'
+        }`}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          className="h-3.5 w-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          {q.icon}
+        </svg>
+        {q.label}
+        <span className={active ? 'opacity-80' : 'text-gray-400'}>{countWith({ [q.key]: true })}</span>
+      </button>
+    );
+  });
+
+  const judeteleMele = (me?.judete ?? []).filter((j) => pool.some((c) => c.judet === j));
+  const doarJudeteleMele =
+    judeteleMele.length > 0 && counties.length === judeteleMele.length && judeteleMele.every((j) => counties.includes(j));
+  // Ce e ales în panoul strâns, ca firma să știe că mai e ceva filtrat acolo.
+  const inPanou =
+    (segment !== 'toate' ? 1 : 0) +
+    (view === 'active' && age !== DEFAULT_AGE ? 1 : 0) +
+    (counties.length > 0 && !doarJudeteleMele ? 1 : 0) +
+    MULTI_KEYS.filter((k) => filters[k].length > 0).length;
+
   return (
     <>
       {/* Firma logată vede că e recunoscută și că revendică dintr-un click,
           înainte să dea de primul card. Fără nume și telefon (n-a revendicat
           niciodată) prima revendicare trece încă prin formular. */}
       {me && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+        // Pe telefon, contul și locurile sunt la un tap, în bara de jos.
+        <div className="mb-4 hidden items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 sm:flex">
           <div className="min-w-0 text-sm">
             <p className="truncate text-gray-800">
               Conectat ca <strong>{me.numeFirma || me.email}</strong>
@@ -424,7 +493,41 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sid
         </p>
       )}
 
-      <div className="mb-4 rounded-xl border border-border bg-white p-3 sm:p-4">
+      {/* Firma pe telefon: un rând lipit sub antet, ca la „Clienții mei”. Panoul
+          întreg împingea prima cerere sub ecran. */}
+      {firma && (
+        <div className="no-scrollbar sticky top-16 z-20 -mx-4 mb-3 flex gap-2 overflow-x-auto overscroll-x-contain border-b border-border bg-white px-4 py-2 sm:hidden [&>button]:h-9 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+          <button
+            type="button"
+            aria-expanded={panou}
+            onClick={() => {
+              setPanou(!panou);
+              if (!panou) requestAnimationFrame(() => panouRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }));
+            }}
+            className="inline-flex items-center rounded-full border border-gray-300 bg-white px-3.5 text-sm font-semibold text-gray-800 active:bg-gray-100"
+          >
+            Filtre{inPanou > 0 ? ` (${inPanou})` : ''}
+          </button>
+          {judeteleMele.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={doarJudeteleMele}
+              onClick={() => update({ counties: doarJudeteleMele ? [] : judeteleMele })}
+              className={`rounded-full border px-3.5 text-sm font-medium transition-colors ${
+                doarJudeteleMele ? 'border-primary bg-primary text-white' : 'border-gray-300 bg-white text-gray-700'
+              }`}
+            >
+              Județele mele
+            </button>
+          )}
+          {quickPills}
+        </div>
+      )}
+
+      <div
+        ref={panouRef}
+        className={`mb-4 scroll-mt-32 rounded-xl border border-border bg-white p-3 sm:p-4 ${firma && !panou ? 'max-sm:hidden' : ''}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex w-full items-center gap-1 rounded-full border border-border bg-surface p-1 sm:w-auto">
             {SEGMENT_FILTERS.map((f) => (
@@ -471,60 +574,9 @@ export default function LeadFeed({ cards, claimCounts, watchCounts, sponsor, sid
 
         {/* Filtrele rapide: cele două lucruri după care firmele aleg ce sună
             întâi. Comutatoare, nu dropdown: se apasă dintr-un deget pe telefon. */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+        <div className={`mt-3 flex-wrap items-center gap-2 border-t border-border pt-3 ${firma ? 'hidden sm:flex' : 'flex'}`}>
           <span className="text-xs font-medium text-gray-500">Arată doar:</span>
-          {(
-            [
-              {
-                key: 'gata',
-                label: 'Gata de ofertă',
-                title: 'Bani proprii sau credit, montaj în cel mult 3 luni',
-                on: 'border-emerald-600 bg-emerald-600 text-white',
-                icon: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
-              },
-              {
-                key: 'poze',
-                label: 'Cu poze',
-                title: 'Clientul a urcat poze cu acoperișul sau tabloul',
-                on: 'border-sky-600 bg-sky-600 text-white',
-                icon: (
-                  <>
-                    <rect x="2.5" y="5" width="15" height="11" rx="2" />
-                    <circle cx="10" cy="10.5" r="2.8" />
-                  </>
-                ),
-              },
-            ] as const
-          ).map((q) => {
-            const active = filters[q.key];
-            return (
-              <button
-                key={q.key}
-                type="button"
-                title={q.title}
-                onClick={() => update({ [q.key]: !active })}
-                aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
-                  active ? q.on : 'border-border bg-white text-gray-700 hover:border-gray-400'
-                }`}
-              >
-                <svg
-                  viewBox="0 0 20 20"
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  {q.icon}
-                </svg>
-                {q.label}
-                <span className={active ? 'opacity-80' : 'text-gray-400'}>{countWith({ [q.key]: true })}</span>
-              </button>
-            );
-          })}
+          {quickPills}
         </div>
 
         {/* Pe telefon grilă de două coloane: în rând liber, cinci pastile cu

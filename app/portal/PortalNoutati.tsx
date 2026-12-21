@@ -23,7 +23,7 @@ export default function PortalNoutati() {
         className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
       >
         <BellIcon className="h-4 w-4" />
-        <span className="hidden sm:inline">Noutăți</span>
+        <span>Noutăți</span>
         <NoutatiCount count={unreadCount} />
       </button>
       <NoutatiModal {...modalProps} />

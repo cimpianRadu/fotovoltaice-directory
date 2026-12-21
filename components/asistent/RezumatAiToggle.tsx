@@ -35,10 +35,10 @@ export default function RezumatAiToggle() {
 
   return (
     <section className="rounded-xl border border-border bg-white p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="font-semibold text-gray-900">Precalificarea Watt AI pe cereri</h3>
-          <p className="mt-1 text-sm leading-relaxed text-gray-600">
+      <div className="flex items-start justify-between gap-4 max-sm:flex-wrap max-sm:gap-y-2">
+        <div className="max-sm:contents">
+          <h3 className="font-semibold text-gray-900 max-sm:min-w-0 max-sm:flex-1">Precalificarea Watt AI pe cereri</h3>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600 max-sm:order-1 max-sm:mt-0 max-sm:w-full">
             După ce trimite cererea, clientul poate răspunde la câteva întrebări puse de Watt AI, asistentul nostru. Pe
             cererile preluate, „Precalificare” îți arată ce a confirmat (consum, acoperiș, fazare, invertor), ce nu se potrivește și ce vrea să afle de la tine.
           </p>

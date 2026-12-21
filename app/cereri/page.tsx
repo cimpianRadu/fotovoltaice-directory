@@ -233,9 +233,12 @@ export default async function CereriPage() {
           numără impresii: un element cu `display: none` nu intersectează ecranul. */}
       <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
       <div className="min-w-0">
-        <Breadcrumbs items={[{ label: 'Cereri Clienți' }]} />
+        {/* Firma logată, pe telefon, vine aici din bara de jos: direct la cereri. */}
+        <div data-doar-vizitatori>
+          <Breadcrumbs items={[{ label: 'Cereri Clienți' }]} />
+        </div>
 
-        <div className="mt-6 mb-6 sm:mb-8 max-w-3xl">
+        <div data-doar-vizitatori className="mt-6 mb-6 sm:mb-8 max-w-3xl">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
             Cereri active de la clienți
           </h1>

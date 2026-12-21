@@ -12,6 +12,7 @@ import PublicChrome from '@/components/layout/PublicChrome';
 import { getCompanies, getCoveredCounties } from '@/lib/utils';
 import './globals.css';
 import ReportIssueDialog from '@/components/report/ReportIssueDialog';
+import PortalNav from '@/components/portal/PortalNav';
 import WattFirmeBubble from '@/components/asistent/WattFirmeBubble';
 import AcorduriGate from '@/components/acorduri/AcorduriGate';
 
@@ -106,6 +107,7 @@ export default function RootLayout({
             <PartnerCarousel />
             <CtaPopup />
             <WattFirmeBubble />
+            <PortalNav />
           </PublicChrome>
           <ReportIssueDialog />
           <AcorduriGate />

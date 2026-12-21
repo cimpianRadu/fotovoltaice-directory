@@ -66,10 +66,10 @@ export default function PortalFirmEmails({
 
   return (
     <div id="adrese" className="mb-8 scroll-mt-24 rounded-xl border border-border bg-surface p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-4 max-sm:flex-wrap max-sm:items-center max-sm:gap-y-2">
+        <div className="max-sm:contents">
           <h2 className="font-semibold text-gray-900">Utilizatorii firmei</h2>
-          <p className="mt-1 text-sm text-gray-600 leading-relaxed">
+          <p className="mt-1 text-sm text-gray-600 leading-relaxed max-sm:order-1 max-sm:mt-0 max-sm:w-full">
             Colegii adăugați aici intră cu emailul lor și văd aceleași cereri. Alertele pe email
             ajung la cel mult două adrese ale firmei, alese la Alerte pe județ. Ca să schimbi emailul
             contului, adaugă adresa nouă, intră cu ea și scoate-o pe cea veche.

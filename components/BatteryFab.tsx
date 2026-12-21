@@ -139,6 +139,7 @@ export default function BatteryFab() {
       {/* Mobil: bandă sub header. */}
       {!dismissed && (
         <div
+          data-doar-vizitatori
           style={{ top: headerH }}
           className="md:hidden sticky z-40 flex items-center gap-2 bg-secondary px-3 py-2.5 text-white shadow-md"
         >

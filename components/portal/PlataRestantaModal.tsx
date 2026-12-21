@@ -4,6 +4,8 @@
 // se închide: singura ieșire e „Ieși din cont”. Se pornește și se oprește din
 // /admin/portal („Oprește până la plată”). Accesul real îl taie serverul
 // (pagina /portal, revendicarea, urmărirea, Watt AI), modalul explică de ce.
+// Pagina de sub el se blurează din globals.css (data-cont-blocat): cu
+// `backdrop-filter`, textul de la marginile ecranului rămânea citibil.
 
 import { useModalBlocant } from '@/lib/useModalBlocant';
 
@@ -17,7 +19,8 @@ export default function PlataRestantaModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-gray-900/60 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-gray-900/80 p-0 sm:items-center sm:p-4"
+      data-cont-blocat
       role="dialog"
       aria-modal="true"
       aria-labelledby="plata-titlu"

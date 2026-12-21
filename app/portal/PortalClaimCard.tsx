@@ -4,9 +4,9 @@
 // sesiunea, deci n-au URL public pe care next/image să-l poată optimiza.
 /* eslint-disable @next/next/no-img-element */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import PortalOfferBox from './PortalOfferBox';
+import PortalOfferBox, { OfferForm } from './PortalOfferBox';
 import RezumatFirma from '@/components/asistent/RezumatFirma';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
@@ -334,6 +334,22 @@ export default function PortalClaimCard({
   const [releaseError, setReleaseError] = useState<string | null>(null);
   const [justReleased, setJustReleased] = useState(false);
 
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerSent, setOfferSent] = useState(false);
+
+  const offerSentRef = useRef<HTMLParagraphElement>(null);
+  // Fereastra închisă și tastatura pot lăsa lista derulată în altă parte.
+  useEffect(() => {
+    if (offerSent) offerSentRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [offerSent]);
+
+  function openOffer() {
+    trackEvent('portal_oferta_deschisa', { sursa });
+    setOfferSent(false);
+    setOfferOpen(true);
+  }
+
   function toggle() {
     if (!open) trackEvent('portal_row_opened', { sursa });
     setOpen(!open);
@@ -448,6 +464,8 @@ export default function PortalClaimCard({
     }
   }
 
+  // Prima ofertă pe cererea asta: butonul stă pe card, nu la „Detalii”.
+  const firstOffer = claim.canSendOffer && claim.offers.length === 0 && !offerSent;
   const offerOpened = claim.offers.some((o) => o.clientOpenedAt);
   const clientMessages = claim.offers.reduce((n, o) => n + o.notes.length, 0);
   const clientName = claim.client
@@ -807,6 +825,25 @@ export default function PortalClaimCard({
         </form>
       </Modal>
 
+      <Modal
+        open={offerOpen}
+        onClose={() => !offerBusy && setOfferOpen(false)}
+        title={`Oferta pentru ${claim.client?.nume || 'client'}`}
+        width="max-w-md"
+      >
+        <OfferForm
+          leadId={claim.leadId}
+          onBusy={setOfferBusy}
+          onCancel={() => setOfferOpen(false)}
+          onSent={() => {
+            setOfferOpen(false);
+            setOfferSent(true);
+            // Serverul mută statusul pe „Ofertă trimisă”; cardul nu așteaptă reîncărcarea.
+            onPatch({ firmStatus: status === 'castigat' ? status : 'ofertat', updatedDays: 0 });
+          }}
+        />
+      </Modal>
+
       {justReleased && (
         <p className="mt-2 text-sm text-emerald-700">
           Marcată „{CLAIM_STATUS_LABELS.pierdut}”. Locul s-a eliberat pentru altă firmă.
@@ -824,10 +861,22 @@ export default function PortalClaimCard({
         </div>
       )}
 
+      {offerSent && (
+        <p
+          role="status"
+          ref={offerSentRef}
+          className="mt-2 scroll-mb-28 scroll-mt-40 text-sm font-medium text-emerald-700"
+        >
+          Oferta e trimisă. Clientul o vede în contul lui.
+        </p>
+      )}
+
       {/* Telefon: întrebarea noastră sau ultima notă, pe un rând, cu „+ Notă” la
-          capăt. */}
+          capăt. Cu ofertă de trimis, cele două acțiuni stau pe rândul lor, ca butoane. */}
       {!done && !noteOpen && (
-        <div className="-mb-2 mt-0.5 flex items-center gap-2 sm:hidden">
+        <div
+          className={`sm:hidden ${firstOffer ? 'mt-2 space-y-2' : '-mb-2 mt-0.5 flex items-center gap-2'}`}
+        >
           <p
             className={`min-w-0 flex-1 text-[13px] leading-snug ${
               ask && !justReleased
@@ -847,6 +896,7 @@ export default function PortalClaimCard({
               </>
             ) : null}
           </p>
+          <div className={firstOffer ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-2' : 'contents'}>
           <button
             type="button"
             onClick={() => {
@@ -854,10 +904,24 @@ export default function PortalClaimCard({
               flushSync(() => setNoteOpen(true));
               noteRef.current?.focus();
             }}
-            className="-mr-2 flex h-10 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-gray-700 active:bg-gray-100"
+            className={
+              firstOffer
+                ? 'flex h-11 items-center justify-center rounded-lg border border-gray-300 text-sm font-medium text-gray-700 active:bg-gray-100'
+                : '-mr-2 flex h-10 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-gray-700 active:bg-gray-100'
+            }
           >
             + Notă
           </button>
+          {firstOffer && (
+            <button
+              type="button"
+              onClick={openOffer}
+              className="flex h-11 items-center justify-center rounded-lg border border-primary bg-primary/10 text-sm font-semibold text-gray-900 active:bg-primary/20"
+            >
+              Trimite oferta
+            </button>
+          )}
+          </div>
         </div>
       )}
 
@@ -881,6 +945,15 @@ export default function PortalClaimCard({
             <Button type="submit" variant="outline" disabled={noteBusy}>
               {noteBusy ? '...' : 'Adaugă'}
             </Button>
+          )}
+          {firstOffer && !noteText.trim() && (
+            <button
+              type="button"
+              onClick={openOffer}
+              className="hidden shrink-0 items-center rounded-lg border border-primary bg-primary/10 px-4 text-sm font-semibold text-gray-900 hover:bg-primary/20 sm:flex"
+            >
+              Trimite oferta
+            </button>
           )}
         </form>
       )}
@@ -967,7 +1040,7 @@ export default function PortalClaimCard({
             </p>
           )}
           {claim.approved && !done && (
-            <PortalOfferBox leadId={claim.leadId} offers={claim.offers} canSend={claim.canSendOffer} />
+            <PortalOfferBox offers={claim.offers} canSend={claim.canSendOffer} onSend={openOffer} />
           )}
           {released && claim.releaseReason && (
             <div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-gray-500">

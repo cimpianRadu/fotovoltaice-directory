@@ -88,6 +88,9 @@ type EventName =
   // (3 nov 2026). Statusul și nota au `sursa` = de_actualizat | lista, ca să se
   // vadă dacă firmele chiar răspund la „mai lucrezi la ea?”.
   | 'portal_row_opened'
+  // Bara de jos a firmei, pe telefon: ce tab a atins.
+  | 'portal_tab'
+  | 'portal_oferta_deschisa'
   | 'portal_recommended_click'
   | 'portal_claim_released'
   // Locul lucrării (6 nov 2026): clientul salvează adresa/GPS (`sursa` =

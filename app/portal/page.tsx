@@ -14,12 +14,10 @@ import {
   getLeadsSince,
   isLeadClosed,
   isLeadHidden,
-  isPubliclyClaimable,
   getFirmProfiles,
   latestClaimIdentity,
   groupPhone,
   resolveGroupProfile,
-  maxClaimsForLead,
   isPriorityHeld,
   sanitizeMesajPublic,
   type NewLead,
@@ -37,13 +35,13 @@ import {
   CLAIM_STATUS_LABELS,
   MAX_ACTIVE_CLAIMS_PER_FIRM,
   claimLastActivity,
-  claimOccupiesLeadSlot,
   claimUpdateAsk,
   countActiveClaimsForFirm,
   isPozeLink,
 } from '@/lib/sheets-shared';
 import { getFirmStatusMoves } from '@/lib/lead-history';
 import { digestRow, isHotLead } from '@/lib/open-leads-digest';
+import { NEW_LEADS_DAYS, newLeadFilter } from '@/lib/cereri-noi';
 import {
   getCounties,
   getConnectionShort,
@@ -96,8 +94,6 @@ import PortalAcorduriGate from './PortalAcorduriGate';
 import PortalAcorduri from './PortalAcorduri';
 import PlataRestantaModal from '@/components/portal/PlataRestantaModal';
 
-/** Fereastra „cereri noi" din cardul contului: cât de proaspătă e o cerere care merită sunată azi. */
-const NEW_LEADS_DAYS = 7;
 const RECOMMENDED_ROWS = 3;
 
 // Datele firmei logate nu au voie în cache-ul static — mereu proaspete, per sesiune.
@@ -499,15 +495,7 @@ export default async function PortalPage() {
     slotsUsed = identity ? countActiveClaimsForFirm(claims, identity) : 0;
 
     const wanted = new Set(alertCounties);
-    const heldByLead = new Map<string, number>();
-    for (const c of claims) {
-      if (claimOccupiesLeadSlot(c)) heldByLead.set(c.leadId, (heldByLead.get(c.leadId) || 0) + 1);
-    }
-    const isNewForFirm = (l: NewLead) =>
-      isPubliclyClaimable(l) &&
-      calendarAgeDays(l.reactivataLa || l.timestamp) <= NEW_LEADS_DAYS &&
-      !claimedByMe.has(l.timestamp) &&
-      (heldByLead.get(l.timestamp) || 0) < maxClaimsForLead(l.timestamp);
+    const isNewForFirm = newLeadFilter(claims, claimedByMe);
     newInCounties = leads.filter((l) => wanted.has(l.judet) && isNewForFirm(l)).length;
 
     // Fără județe bifate alegem după județele cererilor pe care le-a luat, ca în
@@ -551,8 +539,8 @@ export default async function PortalPage() {
   // Cardul contului e mic intenționat (Radu, 23 nov 2026): firma intră pentru
   // cereri, nu pentru cont. Numele, cine revendică și locurile, pe câte un rând.
   const accountHeader = (withNoutati: boolean) => (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
+    <div className="flex items-start justify-between gap-3 max-sm:flex-col">
+      <div className="min-w-0 max-sm:w-full">
         <h1 className="line-clamp-2 text-lg font-bold leading-tight text-gray-900 sm:text-xl">
           {firmName || 'Cererile firmei tale'}
         </h1>
@@ -561,7 +549,7 @@ export default async function PortalPage() {
           {linked.length > 0 && ` + ${linked.length} ${linked.length === 1 ? 'coleg' : 'colegi'}`}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
         {withNoutati && <PortalNoutati />}
         <LogoutButton />
       </div>
@@ -572,7 +560,7 @@ export default async function PortalPage() {
   // pagina se reîmprospătează și firma intră în portalul întreg.
   if (needsProfile) {
     return (
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-10 sm:pt-8">
+      <div data-fara-nav className="max-w-3xl mx-auto px-4 pt-6 pb-10 sm:pt-8">
         <section className="rounded-2xl border border-border bg-white p-4 sm:p-5">
           {accountHeader(false)}
           <PortalFirmProfile initial={profile} saved={false} gate />
@@ -594,8 +582,11 @@ export default async function PortalPage() {
       }`}
     >
     <div className="min-w-0">
-      {/* Contul: cine ești, cu ce date revendici, cât loc mai ai. Cât mai scund,
-          ca pe telefon cererile să înceapă în primul ecran. */}
+        <PortalTabs
+          claimsCount={mine.length}
+          settingsBadge={alertCounties.length === 0}
+          // Contul: cine ești, cu ce date revendici, cât loc mai ai.
+          account={
       <section className="rounded-2xl border border-border bg-white p-3.5 sm:p-4">
         {accountHeader(true)}
 
@@ -632,7 +623,8 @@ export default async function PortalPage() {
         {recommended.length === 0 && (
           <Link
             href={cereriHref}
-            className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-white transition-colors hover:bg-primary-dark"
+            // Pe telefon, cererile noi au tabul lor în bara de jos.
+            className="mt-4 hidden items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-white transition-colors hover:bg-primary-dark sm:flex"
           >
             <span className="text-sm font-semibold leading-snug">
               {alertCounties.length === 0
@@ -650,19 +642,17 @@ export default async function PortalPage() {
           </Link>
         )}
       </section>
-
-      {reserved.length > 0 && (
-        <div className="mt-5">
-          <PortalReservedLeads leads={reserved} />
-        </div>
-      )}
-
-      <div className="mt-3 sm:mt-5">
-        <PortalTabs
-          claimsCount={mine.length}
-          settingsBadge={alertCounties.length === 0}
+          }
+          reserved={reserved.length > 0 && <PortalReservedLeads leads={reserved} />}
           claims={
             <>
+              {/* Pe ecran lat stă în cardul contului, cu bara locurilor. */}
+              {!loadError && slotsUsed >= MAX_ACTIVE_CLAIMS_PER_FIRM && (
+                <p className="mb-2.5 rounded-lg bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-800 sm:hidden">
+                  Ai {slotsUsed} din {MAX_ACTIVE_CLAIMS_PER_FIRM} locuri ocupate. Mută statusul cererilor la care ai sunat și
+                  se eliberează.
+                </p>
+              )}
               {loadError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 mb-6">
                   Nu am putut încărca cererile. Reîmprospătează pagina.
@@ -719,21 +709,22 @@ export default async function PortalPage() {
               )}
             </>
           }
+          alerts={
+            <PortalCountyAlerts
+              counties={getCounties()}
+              initial={alertCounties}
+              current={email}
+              alertTo={emails.length > 1 ? alertTo : [email]}
+            />
+          }
           settings={
             <>
-              <PortalCountyAlerts
-                counties={getCounties()}
-                initial={alertCounties}
-                current={email}
-                alertTo={emails.length > 1 ? alertTo : [email]}
-              />
               <PortalFirmEmails current={email} addresses={emails} max={MAX_FIRM_EMAILS} />
               <RezumatAiToggle />
             </>
           }
-          conditii={<PortalAcorduri acorduri={acorduriFirma} />}
+          conditii={<div className="max-sm:mt-5"><PortalAcorduri acorduri={acorduriFirma} /></div>}
         />
-      </div>
 
     </div>
       {sidebar && (

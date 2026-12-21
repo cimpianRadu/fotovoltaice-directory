@@ -122,6 +122,8 @@ export interface PortalMe {
   telefon: string;
   activeClaims?: number;
   maxActiveClaims?: number;
+  /** Județele bifate la alerte, pentru filtrul „Județele mele”. */
+  judete?: string[];
 }
 
 interface LeadCardProps {

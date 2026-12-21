@@ -10,7 +10,6 @@ import {
   type ClaimStatus,
 } from '@/lib/sheets-shared';
 import PortalClaimCard, { StatusIcon, type ClaimPatch, type PortalClaim } from './PortalClaimCard';
-import PortalBottomBar from './PortalBottomBar';
 import { usePersistedToggle } from './usePersistedToggle';
 
 function ChevronIcon({ open }: { open: boolean }) {
@@ -240,9 +239,9 @@ export default function PortalClaimList({
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }));
   }
 
-  const searchBox = (id: string) => (
+  const searchBox = (
     <div className="relative">
-      <label htmlFor={id} className="sr-only">
+      <label htmlFor="portal-cauta" className="sr-only">
         Caută clientul după nume sau telefon
       </label>
       <svg
@@ -257,24 +256,15 @@ export default function PortalClaimList({
         <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
       </svg>
       <input
-        id={id}
+        id="portal-cauta"
         type="search"
         enterKeyHint="search"
         value={query}
         onChange={(e) => {
-          if (!searching && e.target.value.trim()) toResults();
           setQuery(e.target.value);
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
-        }}
-        // Safari pe iPhone derulează pagina ca să aducă în ecran un câmp lipit jos,
-        // iar lista fugea de sub ochi. Punem noi focusul, fără derulare; bara
-        // urcă singură deasupra tastaturii.
-        onTouchEnd={(e) => {
-          if (document.activeElement === e.currentTarget) return;
-          e.preventDefault();
-          e.currentTarget.focus({ preventScroll: true });
         }}
         // Doar faptul că s-a căutat, nu ce: în analytics nu ajung nume de clienți.
         onBlur={() => {
@@ -312,9 +302,11 @@ export default function PortalClaimList({
   return (
     <>
       {/* Căutarea pe tot rândul, prima: o firmă cu multe cereri caută clientul
-          care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). Pe telefon
-          stă în bara de jos, mereu la îndemână. */}
-      {showSearch && <div className="mb-3 hidden sm:block">{searchBox('portal-cauta')}</div>}
+          care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). Pe telefon,
+          bara de jos e a taburilor; un al doilea tap pe „Clienții mei” urcă aici. */}
+      {showSearch && (
+        <div className={showFilter ? 'max-sm:mb-1 sm:mb-3' : 'mb-3'}>{searchBox}</div>
+      )}
       {showFilter && (
         <div className="mb-4 hidden sm:block">
           <SearchableSelect
@@ -328,8 +320,7 @@ export default function PortalClaimList({
           />
         </div>
       )}
-      {/* Telefon: filtrele pe un rând derulabil, lipit sub antet, căutarea singură
-          în bara de jos (Radu, 12 dec 2026). */}
+      {/* Telefon: filtrele pe un rând derulabil, lipit sub antet. */}
       {showFilter && (
         <div
           role="group"
@@ -359,7 +350,6 @@ export default function PortalClaimList({
           })}
         </div>
       )}
-      {showSearch && <PortalBottomBar>{searchBox('portal-cauta-jos')}</PortalBottomBar>}
 
       {/* Aici ajunge pagina când începe o căutare sau se schimbă filtrul. */}
       <div ref={topRef} className="scroll-mt-[7.25rem]" />

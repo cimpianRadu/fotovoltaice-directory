@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useSegment } from '@/components/segment/SegmentProvider';
 import { trackEvent } from '@/lib/analytics';
 import { useClientLoggedIn, usePortalLoggedIn } from '@/lib/portal-hint';
+import { arePortalNav } from '@/lib/portal-tab';
 import { BellIcon, NoutatiCount, NoutatiModal, useNoutati } from '@/components/noutati/Noutati';
 
 // În bara principală stau destinațiile pentru clientul care caută, plus pagina
@@ -299,7 +300,10 @@ export default function Header() {
             // lângă el, eticheta încape și pe 375px.
             <Link
               href="/portal"
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              // Pe paginile firmei, contul e în bara de jos.
+              className={`min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark ${
+                arePortalNav(pathname) ? 'hidden sm:inline-flex' : 'inline-flex'
+              }`}
             >
               <PersonIcon className="h-4 w-4" />
               {portalLabel}
