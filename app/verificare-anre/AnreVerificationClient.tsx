@@ -73,7 +73,8 @@ export default function AnreVerificationClient() {
   }, []);
 
   const searchByName = useCallback(async (text: string) => {
-    if (text.length < 2) {
+    // Portalul ANRE nu întoarce JSON sub 3 caractere; spațiile de pe margini nu contează.
+    if (text.trim().length < 3) {
       setSuggestions([]);
       return;
     }
