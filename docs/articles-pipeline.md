@@ -2097,7 +2097,7 @@ kit panouri fotovoltaice 5 kw cu acumulatori pret     590
 - **Delimitare:** detaliile rămân în `certificat-de-racordare-prosumator-2026` și `aviz-tehnic-racordare-atr-prosumator-2026` (linkuri din #97); #97 e lista unică + costul.
 - **Imagine:** nano-banana, JPEG 1600 px.
 - **Cluster:** `dosar prosumator` **260** (CPC 1,39 lei); AEO I13 „cine face dosarul și cât costă”.
-- **De făcut:** link spre #97 din secțiunea „Acte necesare” a ghidului de certificat și din „documente-atr” (nefăcut azi).
+- **Linkuri spre #97:** adăugate pe 28.12 la finalul secțiunilor „Acte necesare” (certificat) și „documente-atr” (ATR).
 - **Recheck:** Request Indexing în GSC; poziție la 14/30 de zile (11 ian, 27 ian). **Coada activă e goală după #97.**
 
 
