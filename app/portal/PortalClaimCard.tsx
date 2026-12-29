@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import PortalOfferBox, { OfferForm } from './PortalOfferBox';
+import PortalOfferBox, { OfferForm, dayTime } from './PortalOfferBox';
 import RezumatFirma from '@/components/asistent/RezumatFirma';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
@@ -36,6 +36,7 @@ export interface PortalOffer {
   createdAt: string;
   files: { name: string; size: number }[];
   clientOpenedAt: string | null;
+  clientLastOpenedAt: string | null;
   clientOpens: number;
   /** Ce a scris clientul despre oferta asta. */
   notes: { id: number; text: string; at: string }[];
@@ -466,7 +467,8 @@ export default function PortalClaimCard({
 
   // Prima ofertă pe cererea asta: butonul stă pe card, nu la „Detalii”.
   const firstOffer = claim.canSendOffer && claim.offers.length === 0 && !offerSent;
-  const offerOpened = claim.offers.some((o) => o.clientOpenedAt);
+  const offerOpens = claim.offers.reduce((n, o) => n + o.clientOpens, 0);
+  const offerLastOpened = claim.offers.map((o) => o.clientLastOpenedAt ?? '').sort().at(-1);
   const clientMessages = claim.offers.reduce((n, o) => n + o.notes.length, 0);
   const clientName = claim.client
     ? [claim.client.nume, claim.client.companie].filter(Boolean).join(' · ')
@@ -697,21 +699,34 @@ export default function PortalClaimCard({
         </div>
 
       {/* Starea ofertei trimise prin platformă, din capul cardului: pe email firma
-          primește doar rezumatul la două zile (Radu, 2 nov 2026). Pe telefon, cu
-          cardul strâns, apare doar când clientul a făcut ceva. */}
+          primește doar rezumatul la două zile (Radu, 2 nov 2026). La vedere și pe
+          telefon, cu de câte ori și când ultima dată (Radu, 29 dec 2026): așa știe
+          firma pe cine să sune întâi. */}
       {claim.offers.length > 0 && (
         <button
           type="button"
           onClick={() => !open && toggle()}
-          className={`mt-2 flex min-h-10 flex-wrap items-center gap-1.5 text-left sm:min-h-0 ${offerOpened || clientMessages ? '' : onlyOpen}`}
+          className="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 text-left sm:min-h-0"
         >
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-              offerOpened ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'
+              offerLastOpened ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'
             }`}
           >
-            {offerOpened ? 'Clientul a deschis oferta' : 'Oferta nu a fost deschisă încă'}
+            {offerLastOpened ? (
+              <>
+                Clientul a deschis oferta <strong className="font-bold">{offerOpens === 1 ? 'o dată' : `de ${offerOpens} ori`}</strong>
+              </>
+            ) : (
+              'Oferta nu a fost deschisă încă'
+            )}
           </span>
+          {offerLastOpened && (
+            <span className="text-xs text-gray-600">
+              {offerOpens === 1 ? '' : 'ultima dată '}
+              {dayTime(offerLastOpened)}
+            </span>
+          )}
           {clientMessages > 0 && (
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
               {clientMessages === 1 ? 'Un mesaj despre ofertă' : `${clientMessages} mesaje despre ofertă`}

@@ -69,7 +69,8 @@ export interface OfferForClient {
   mesaj: string | null;
   /** Prima deschidere a unui fișier de către client. */
   clientOpenedAt: string | null;
-  /** De câte ori a deschis clientul fișierele ofertei. */
+  clientLastOpenedAt: string | null;
+  /** De câte ori a deschis clientul oferta (vezi `recordOfferView`). */
   clientOpens: number;
   /** Ce i-a scris clientul firmei despre ofertă. Vede firma acestei oferte, clientul și adminul. */
   notes: OfferNote[];
@@ -98,6 +99,7 @@ function toOffer(r: Row): OfferForClient {
     putereKw: r.putere_kw === null || r.putere_kw === undefined ? null : Number(r.putere_kw),
     mesaj: (r.mesaj as string | null) ?? null,
     clientOpenedAt: r.client_opened_at ? new Date(r.client_opened_at as string).toISOString() : null,
+    clientLastOpenedAt: r.client_last_opened_at ? new Date(r.client_last_opened_at as string).toISOString() : null,
     clientOpens: Number(r.client_opens ?? 0),
     notes: [],
   };
@@ -144,6 +146,7 @@ export async function deleteOfferNote(leadId: string, id: number): Promise<boole
 export async function offersForLead(leadId: string): Promise<OfferForClient[]> {
   const rows = await db()`
     SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT max(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_last_opened_at,
            (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.lead_id = ${leadId} AND o.withdrawn_at IS NULL
     ORDER BY o.created_at
@@ -156,6 +159,7 @@ export async function offersForFirm(emails: string[]): Promise<(OfferForClient &
   if (!emails.length) return [];
   const rows = await db()`
     SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT max(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_last_opened_at,
            (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.firm_email = ANY(${emails}) AND o.withdrawn_at IS NULL
     ORDER BY o.created_at DESC
@@ -166,6 +170,7 @@ export async function offersForFirm(emails: string[]): Promise<(OfferForClient &
 export async function getOffer(id: number): Promise<(OfferForClient & { leadId: string; firmEmail: string; filesFull: OfferFile[] }) | null> {
   const [r] = await db()`
     SELECT o.*, (SELECT min(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opened_at,
+           (SELECT max(v.at) FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_last_opened_at,
            (SELECT count(*)::int FROM offer_views v WHERE v.offer_id = o.id AND v.viewer = 'client') AS client_opens
     FROM offers o WHERE o.id = ${id} AND o.withdrawn_at IS NULL
   `;
@@ -192,13 +197,26 @@ export async function createOffer(o: {
   return Number(row.id);
 }
 
-/** Notează deschiderea. Întoarce true dacă e prima deschidere a clientului pe oferta asta. */
+/**
+ * Notează deschiderea. Întoarce true dacă e prima deschidere a clientului pe oferta asta.
+ * Firma vede numărul pe card, deci trebuie să fie de oameni, nu de cereri HTTP: unele
+ * telefoane cer același PDF de două ori, iar o ofertă cu două fișiere se citește o dată.
+ * De aceea ce vine în același minut nu se mai numără. Lacătul le pune la rând pe cele simultane.
+ */
 export async function recordOfferView(offerId: number, fileIndex: number, viewer: 'client' | 'firma' | 'admin'): Promise<boolean> {
-  const rows = await db()`
-    WITH prev AS (SELECT count(*)::int AS n FROM offer_views WHERE offer_id = ${offerId} AND viewer = 'client')
-    INSERT INTO offer_views (offer_id, file_index, viewer) SELECT ${offerId}, ${fileIndex}, ${viewer}
-    RETURNING (SELECT n FROM prev) AS before
-  `;
+  const sql = db();
+  const [, rows] = await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(${offerId}::int)`,
+    sql`
+      WITH prev AS (SELECT count(*)::int AS n FROM offer_views WHERE offer_id = ${offerId} AND viewer = 'client')
+      INSERT INTO offer_views (offer_id, file_index, viewer) SELECT ${offerId}, ${fileIndex}, ${viewer}
+      WHERE NOT EXISTS (
+        SELECT 1 FROM offer_views
+        WHERE offer_id = ${offerId} AND viewer = ${viewer} AND at > now() - interval '1 minute'
+      )
+      RETURNING (SELECT n FROM prev) AS before
+    `,
+  ]);
   return viewer === 'client' && Number(rows[0]?.before ?? 1) === 0;
 }
 

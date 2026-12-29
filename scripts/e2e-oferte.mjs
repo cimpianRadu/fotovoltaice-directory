@@ -200,7 +200,14 @@ try {
     if (f.status !== 200 || !(await f.text()).startsWith('%PDF')) return `fișierul: HTTP ${f.status}`;
     for (let i = 0; i < 5; i++) {
       const [{ n }] = await sql`SELECT count(*)::int AS n FROM offer_views WHERE offer_id = ${offerId} AND viewer = 'client'`;
-      if (n === 1) return null;
+      if (n === 1) {
+        // Unele telefoane cer același PDF de două ori: firma trebuie să vadă o singură deschidere.
+        const cere = () => fetch(`${TARGET}/api/cont/oferta?id=${offerId}&f=0`, { headers: { Cookie: proprietar } }).then((x) => x.arrayBuffer());
+        await Promise.all([cere(), cere()]);
+        await new Promise((r) => setTimeout(r, 2_500));
+        const [{ n: dupa }] = await sql`SELECT count(*)::int AS n FROM offer_views WHERE offer_id = ${offerId} AND viewer = 'client'`;
+        return dupa === 1 ? null : `trei cereri în același minut se numără ${dupa}`;
+      }
       await new Promise((r) => setTimeout(r, 800));
     }
     return 'deschiderea nu s-a notat';

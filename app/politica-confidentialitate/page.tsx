@@ -70,7 +70,7 @@ export default function PoliticaConfidentialitate() {
             prin platformă. Notițele sunt text liber: le citim doar noi, firma nu le vede, iar
             dumneavoastră le puteți șterge oricând din pagina cererii. Mesajul pe care îl scrieți despre
             o ofertă primită prin platformă ajunge la firma care a trimis-o și îl putem citi și noi;
-            firma vede și când ați deschis oferta. Îl puteți șterge oricând din pagina cererii
+            firma vede și când și de câte ori ați deschis oferta. Îl puteți șterge oricând din pagina cererii
           </li>
         </ul>
 

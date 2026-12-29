@@ -408,6 +408,7 @@ export default async function PortalPage() {
             createdAt: o.createdAt,
             files: o.files.map((f) => ({ name: f.name, size: f.size })),
             clientOpenedAt: o.clientOpenedAt,
+            clientLastOpenedAt: o.clientLastOpenedAt,
             clientOpens: o.clientOpens,
             notes: o.notes,
           })),

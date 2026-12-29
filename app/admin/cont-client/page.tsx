@@ -99,6 +99,7 @@ const DEMO_DATA: AccountLeadData = {
           putereKw: 10,
           mesaj: 'Am inclus și varianta cu baterie de 10 kWh, pe pagina 3.',
           clientOpenedAt: '2026-10-22T18:12:00.000Z',
+          clientLastOpenedAt: '2026-10-23T07:40:00.000Z',
         },
       ],
     },

@@ -139,6 +139,49 @@ async function telefon(m, { accepta }) {
     });
 
     const card = () => p.locator('li, article, div').filter({ hasText: m.contact }).filter({ has: p.getByRole('button', { name: 'Trimite oferta' }) }).last();
+    await check(m.nume, 'Căutarea rămâne la vedere în josul listei și duce la rezultat', async () => {
+      const el = p.locator('#portal-cauta');
+      await p.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+      await p.waitForTimeout(400);
+      const sus = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + 60, r.top + r.height / 2) === e ? r.top : -1; });
+      if (sus < 60 || sus > 90) return `căutarea e la ${Math.round(sus)}px`;
+      const jos = await p.getByRole('group', { name: 'Filtrează după status' }).evaluate((e) => e.parentElement.getBoundingClientRect().bottom);
+      if (jos > 175) return `antetul, căutarea și filtrele țin ${Math.round(jos)}px`;
+      await poza(p, 'cautare-jos');
+      await el.fill(m.contact);
+      const card = vizibil(p, `text=${m.contact}`).first();
+      await card.waitFor({ timeout: 5_000 });
+      await p.waitForTimeout(400);
+      const y = await card.evaluate((e) => e.getBoundingClientRect().top);
+      await el.fill('');
+      return y > jos && y < 500 ? null : `rezultatul e la ${Math.round(y)}px`;
+    });
+
+    await check(m.nume, 'Bara stă pe tot site-ul, dar nu pe formulare și pe pagina clientului', async () => {
+      const s = await mk(firma);
+      for (const [cale, cu] of [['/firme', 1], ['/ghid', 1], ['/pentru-instalatori', 1], ['/cere-oferta', 0], ['/listeaza-firma', 0], ['/portal/login', 0], ['/', 1]]) {
+        await s.goto(`${TARGET}${cale}`, { waitUntil: 'load', timeout: 60_000 });
+        if (cale === '/portal/login' && new URL(s.url()).pathname !== cale) continue;
+        await s.waitForTimeout(700);
+        const are = await vizibil(s, '[data-portal-nav]').count();
+        if (are !== cu) return `${cale}: ${are ? 'apare' : 'lipsește'}`;
+        if (!cu) continue;
+        if (await s.locator('[data-portal-nav] [aria-current]').count()) return `${cale}: un tab e aprins`;
+        await s.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        await s.waitForTimeout(300);
+        const acoperit = await s.evaluate(() => document.querySelector('[data-footer-site]').getBoundingClientRect().bottom - document.querySelector('[data-portal-nav]').getBoundingClientRect().top);
+        if (acoperit > 1) return `${cale}: bara acoperă ${Math.round(acoperit)}px din footer`;
+        if (!(await s.evaluate(() => document.documentElement.scrollWidth <= screen.width))) return `${cale}: pagina e mai lată decât ecranul`;
+      }
+      await s.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await s.waitForTimeout(1_800);
+      await poza(s, 'prima-pagina');
+      await s.locator('[data-portal-nav]').getByRole('link', { name: 'Clienții mei' }).tap();
+      await s.waitForURL('**/portal', { timeout: 30_000 });
+      await s.locator('#portal-cauta').waitFor({ timeout: 10_000 });
+      return s.erori.join(' | ') || null;
+    });
+
     await check(m.nume, 'Oferta de pe card: greșeli prinse, dublu tap, o singură ofertă', async () => {
       await p.locator('#portal-cauta').fill(m.contact);
       await p.getByRole('button', { name: 'Trimite oferta' }).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
@@ -174,8 +217,14 @@ async function telefon(m, { accepta }) {
       }
       await c.getByText('Oferta-10-kW.pdf').first().scrollIntoViewIfNeeded();
       const href = await c.locator('a', { hasText: 'Oferta-10-kW.pdf' }).first().getAttribute('href');
-      const r = await c.request.get(`${TARGET}${href}`);
-      if (r.status() !== 200) return `fișierul: HTTP ${r.status()}`;
+      const id = new URL(href, TARGET).searchParams.get('id');
+      // Două deschideri la o oră distanță: prima se mută în trecut, direct în baza de test.
+      for (const inainte of [true, false]) {
+        const r = await c.request.get(`${TARGET}${href}`);
+        if (r.status() !== 200) return `fișierul: HTTP ${r.status()}`;
+        await c.waitForTimeout(1_500);
+        if (inainte) await sql`UPDATE offer_views SET at = at - interval '1 hour' WHERE offer_id = ${id}`;
+      }
       await c.getByPlaceholder(/aș vrea și baterie/).fill('Vreau și baterie, sunați-mă după 17');
       await c.getByRole('button', { name: 'Trimiteți firmei' }).tap();
       await c.getByText('Firma vede mesajul în portal.').waitFor({ timeout: 10_000 });
@@ -196,7 +245,9 @@ async function telefon(m, { accepta }) {
       await nav.waitFor();
       await p.waitForTimeout(1500);
       await p.locator('#portal-cauta').fill(m.contact);
-      await vizibil(p, 'text=Clientul a deschis oferta').first().waitFor({ timeout: 10_000 });
+      await vizibil(p, 'text=Clientul a deschis oferta de 2 ori').first().waitFor({ timeout: 10_000 });
+      await vizibil(p, 'text=ultima dată').first().waitFor({ timeout: 3_000 });
+      await poza(p, 'card-deschideri');
       await vizibil(p, 'text=Un mesaj despre ofertă').first().waitFor({ timeout: 3_000 });
       await vizibil(p, 'text=Un mesaj despre ofertă').first().tap();
       await vizibil(p, 'text=Vreau și baterie, sunați-mă după 17').first().waitFor({ timeout: 5_000 });
@@ -208,6 +259,9 @@ async function telefon(m, { accepta }) {
       await v.goto(`${TARGET}/cereri`, { waitUntil: 'load', timeout: 60_000 });
       await v.getByRole('heading', { name: 'Cereri active de la clienți' }).waitFor({ timeout: 10_000 });
       if (await v.locator('[data-portal-nav]').count()) return 'vizitatorul vede bara';
+      await v.goto(`${TARGET}/`, { waitUntil: 'load', timeout: 60_000 });
+      await v.waitForTimeout(700);
+      if (await v.locator('[data-portal-nav]').count()) return 'vizitatorul vede bara pe prima pagină';
       const d = await mk(firma, { ...devices['Desktop Chrome'], defaultBrowserType: undefined, viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
       await d.goto(`${TARGET}/portal`, { waitUntil: 'load', timeout: 60_000 });
       await d.getByRole('tab', { name: /Cererile mele/ }).waitFor({ timeout: 10_000 });

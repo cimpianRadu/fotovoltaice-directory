@@ -9,8 +9,19 @@ import { useSyncExternalStore } from 'react';
  */
 export type PortalTab = 'cereri' | 'alerte' | 'cont' | 'conditii';
 
-/** Paginile firmei: aici stă bara de jos, iar butonul „Contul firmei” din antet nu mai e necesar pe telefon. */
-export const arePortalNav = (pathname: string | null) => pathname === '/portal' || pathname === '/cereri';
+// Pagini cu o singură treabă (formulare, intrarea în cont) și cele ale clientului:
+// acolo bara ar acoperi butonul principal sau ar arăta contul firmei unui client.
+const FARA_BARA = ['/admin', '/previzualizare', '/cere-oferta', '/listeaza-firma', '/cerere', '/cont', '/feedback', '/dezabonare'];
+
+/**
+ * Unde stă bara de jos a firmei logate: pe tot site-ul (Radu, 29 dec 2026), ca
+ * firma care intră pe prima pagină să fie la un tap de cererile ei. Acolo butonul
+ * „Contul firmei” din antet nu mai e necesar pe telefon.
+ */
+export const arePortalNav = (pathname: string | null) =>
+  Boolean(pathname) &&
+  !pathname!.startsWith('/portal/') &&
+  !FARA_BARA.some((p) => pathname === p || pathname!.startsWith(`${p}/`));
 
 const TAB_EVENT = 'portal-tab';
 

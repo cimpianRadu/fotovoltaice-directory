@@ -3,7 +3,7 @@
 // Bara de jos a firmei logate, doar pe telefon (Radu, 21 dec 2026): aproape
 // jumătate din intrările în portal sunt de pe telefon, iar cererile noi și
 // clienții firmei stăteau pe pagini fără nicio legătură între ele. Stă în
-// layout, ca să rămână pe loc când firma trece de la /cereri la /portal.
+// layout, ca să rămână pe loc de la o pagină la alta (unde anume: `arePortalNav`).
 //
 // Bara își scrie înălțimea în `--bara-jos`, pe <html>: pagina lasă atâta loc la
 // capăt (globals.css), iar bula Watt AI se ridică deasupra ei.
@@ -91,7 +91,9 @@ function Bar({ pathname }: { pathname: string }) {
     };
   }, []);
 
-  const current: Id = pathname === '/cereri' ? 'noi' : portalTab === 'conditii' ? 'cont' : portalTab;
+  // Pe restul site-ului niciun tab nu e cel deschis.
+  const current: Id | null =
+    pathname === '/cereri' ? 'noi' : pathname !== '/portal' ? null : portalTab === 'conditii' ? 'cont' : portalTab;
   const active = loading ?? current;
   const judete = info?.judete ?? [];
 
@@ -113,7 +115,7 @@ function Bar({ pathname }: { pathname: string }) {
   ];
 
   function onTap(e: React.MouseEvent, id: Id) {
-    trackEvent('portal_tab', { tab: id });
+    trackEvent('portal_tab', { tab: id, din: pathname === '/portal' || pathname === '/cereri' ? 'firma' : 'site' });
     // Al doilea tap pe tabul deschis urcă la început, ca în aplicațiile de telefon.
     if (id === current) {
       e.preventDefault();

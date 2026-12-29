@@ -21,7 +21,7 @@ import type { PortalOffer } from './PortalClaimCard';
 // 2026). Clientul o vede în contul lui, iar firma vede aici când a deschis-o și ce
 // i-a scris. Fișierele urcă direct din browser în Blob, ca pozele cererii.
 
-const dayTime = (iso: string) =>
+export const dayTime = (iso: string) =>
   new Date(iso).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /**

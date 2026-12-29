@@ -227,15 +227,17 @@ export default function PortalClaimList({
         ? null
         : new Set(claims.filter((c) => inView(live(c), next)).map(claimKey)),
     );
-    // Doar dacă firma e deja în josul listei; de sus, filtrul schimbă lista pe loc.
-    if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) toResults();
+    toResults();
     if (next !== 'active') trackEvent('portal_filter_applied', { filtru: 'status', valoare: next });
   }
 
   // Căutarea și filtrele sunt la îndemână din orice loc al listei:
   // rezultatele încep de sus, altfel firma ar rămâne pe un ecran gol.
   function toResults() {
-    if (!window.matchMedia('(max-width: 639px)').matches) return;
+    const el = topRef.current;
+    if (!el || !window.matchMedia('(max-width: 639px)').matches) return;
+    // Doar dacă firma e deja în josul listei; de sus, lista se schimbă pe loc.
+    if (el.getBoundingClientRect().top >= parseFloat(getComputedStyle(el).scrollMarginTop)) return;
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }));
   }
 
@@ -262,6 +264,7 @@ export default function PortalClaimList({
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
+          toResults();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
@@ -303,10 +306,11 @@ export default function PortalClaimList({
     <>
       {/* Căutarea pe tot rândul, prima: o firmă cu multe cereri caută clientul
           care tocmai a sunat (Radu, 23 nov 2026: „pe un rând, vizibil”). Pe telefon,
-          bara de jos e a taburilor; un al doilea tap pe „Clienții mei” urcă aici. */}
-      {showSearch && (
-        <div className={showFilter ? 'max-sm:mb-1 sm:mb-3' : 'mb-3'}>{searchBox}</div>
-      )}
+          căutarea și filtrele stau lipite sub antet cât derulează lista (Radu, 29 dec
+          2026); pe ecran lat învelișul dispare din aranjare (`contents`). */}
+      {(showSearch || showFilter) && (
+      <div className="sticky top-16 z-20 -mx-4 mb-1 border-b border-border bg-white px-4 py-2 sm:contents">
+      {showSearch && <div className="sm:mb-3">{searchBox}</div>}
       {showFilter && (
         <div className="mb-4 hidden sm:block">
           <SearchableSelect
@@ -320,12 +324,12 @@ export default function PortalClaimList({
           />
         </div>
       )}
-      {/* Telefon: filtrele pe un rând derulabil, lipit sub antet. */}
+      {/* Telefon: filtrele pe un rând derulabil. */}
       {showFilter && (
         <div
           role="group"
           aria-label="Filtrează după status"
-          className="sticky top-16 z-20 -mx-4 mb-1 flex gap-2 overflow-x-auto overscroll-x-contain border-b border-border bg-white px-4 py-2 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
+          className={`-mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden ${showSearch ? 'pt-2' : ''}`}
         >
           {[{ value: 'active', label: `Active (${activeCount})` }, ...options].map((o) => {
             const on = view === o.value;
@@ -351,8 +355,15 @@ export default function PortalClaimList({
         </div>
       )}
 
-      {/* Aici ajunge pagina când începe o căutare sau se schimbă filtrul. */}
-      <div ref={topRef} className="scroll-mt-[7.25rem]" />
+      </div>
+      )}
+
+      {/* Aici ajunge pagina când începe o căutare sau se schimbă filtrul: sub
+          antet și sub ce e lipit de el. */}
+      <div
+        ref={topRef}
+        className={showSearch && showFilter ? 'scroll-mt-[10.5rem]' : showSearch ? 'scroll-mt-[7.75rem]' : 'scroll-mt-[7.25rem]'}
+      />
       {/* Cât un ecran și cu un singur rezultat: altfel pagina n-are cât să urce și
           rezultatul rămâne sub tastatură. */}
       <div className="max-sm:min-h-[calc(100dvh-8rem)] max-sm:pt-2">

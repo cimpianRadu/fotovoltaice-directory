@@ -49,7 +49,10 @@ async function events(search) {
 }
 
 const all = new Map();
-for (const list of await Promise.all(['/portal', '/cereri', 'portal_', 'claim'].map(events))) for (const e of list) all.set(e.id, e);
+const [admin, ...liste] = await Promise.all(['/admin', '/portal', '/cereri', 'portal_', 'claim'].map(events));
+// Telefoanele și calculatoarele care intră și în /admin sunt ale lui Radu, nu ale firmelor.
+const aleNoastre = new Set(admin.filter((e) => e.urlPath?.startsWith('/admin')).map((e) => e.sessionId));
+for (const list of liste) for (const e of list) if (!aleNoastre.has(e.sessionId)) all.set(e.id, e);
 
 const visits = new Map();
 for (const e of all.values()) {
