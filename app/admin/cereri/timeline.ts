@@ -10,7 +10,7 @@ import { FIRM_REPORT_OPTIONS, REFUZ_REASON_OPTIONS } from '@/lib/client-account-
 import type { LeadActivityDetail } from '@/lib/admin-cereri';
 import type { LeadChangeBy } from '@/lib/lead-history';
 import { firmDisplayName } from '@/lib/client-account';
-import { openClientLabel, openState } from '@/lib/lead-sends';
+import { openClientLabel, openState, realClickAt } from '@/lib/lead-sends';
 
 // Cronologia unei cereri, adunată din tot ce are o dată: coloanele din Leads,
 // revendicările, urmăririle și jurnalele din Neon. Nimic nu se scrie: se
@@ -235,6 +235,14 @@ export function buildTimeline(
   }
   // Prima deschidere a fiecărui email (pixelul din lib/email.ts, din 27 oct).
   for (const s of activity.sends) {
+    const clickedAt = realClickAt({ ...s, sentAt: s.at });
+    if (clickedAt) {
+      push(clickedAt, {
+        kind: 'email',
+        title: `${s.firmName ? firmDisplayName(s.firmName) : s.firmEmail} a apăsat pe linkul din email`,
+        detail: SEND_KIND_LABEL[s.kind] ?? s.kind,
+      });
+    }
     if (!s.openedAt) continue;
     const client = openClientLabel(s.openedUa);
     const maybe = openState({ ...s, sentAt: s.at }) === 'poate';

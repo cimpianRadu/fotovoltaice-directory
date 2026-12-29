@@ -10,7 +10,7 @@ import 'server-only';
 import { db } from './db';
 import { getLeadClickStats, type LeadClickStats } from './lead-clicks';
 import { getLeadChanges, type LeadChange } from './lead-history';
-import { OPEN_STATE_RANK, openState, type OpenState } from './lead-sends';
+import { OPEN_STATE_RANK, openState, realClickAt, type EmailSignals, type OpenState } from './lead-sends';
 import { normalizeEmail } from './portal-auth';
 import { getClaims, getFirmEmailLinksForAlerts, getFirmProfiles, resolveEmailGroup } from './sheets';
 
@@ -34,6 +34,8 @@ export interface SentFirm {
   state: OpenState;
   /** Prima deschidere, dacă există. */
   openedAt: string | null;
+  /** Primul click pe linkul din email, dacă există. */
+  clickedAt: string | null;
   opens: number;
 }
 
@@ -147,8 +149,8 @@ export async function getLeadsActivity(
       FROM client_lead_views WHERE lead_id = ANY(${ids}) GROUP BY lead_id`,
     q`SELECT DISTINCT lead_id FROM client_events WHERE event = 'cta_click' AND lead_id = ANY(${ids})`,
     getLeadClickStats(ids),
-    q`SELECT lead_id, firm_email, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
-      FROM lead_sends WHERE lead_id = ANY(${ids}) ORDER BY sent_at`,
+    q`SELECT lead_id, firm_email, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua, clicked_at, last_clicked_at
+      FROM lead_sends WHERE lead_id = ANY(${ids}) AND canal = 'email' ORDER BY sent_at`,
     getLeadChanges(ids),
   ]);
 
@@ -164,17 +166,22 @@ export async function getLeadsActivity(
     const firm = firms.get(email) ?? { key: email, name: email };
     const byFirm = sentBy.get(String(r.lead_id)) ?? new Map<string, SentFirm>();
     sentBy.set(String(r.lead_id), byFirm);
-    const f = byFirm.get(firm.key) ?? { name: firm.name, emails: [], state: 'fara-pixel' as OpenState, openedAt: null, opens: 0 };
+    const f = byFirm.get(firm.key) ?? { name: firm.name, emails: [], state: 'fara-pixel' as OpenState, openedAt: null, clickedAt: null, opens: 0 };
     byFirm.set(firm.key, f);
     if (!f.emails.includes(email)) f.emails.push(email);
     const openedAt = iso(r.opened_at);
-    const state = openState({
+    const signals: EmailSignals = {
       tracked: Boolean(r.tracked),
       sentAt: iso(r.sent_at) as string,
       openedAt,
       lastOpenedAt: iso(r.last_opened_at),
       openedUa: (r.opened_ua as string) ?? null,
-    });
+      clickedAt: iso(r.clicked_at),
+      lastClickedAt: iso(r.last_clicked_at),
+    };
+    const state = openState(signals);
+    const clickedAt = realClickAt(signals);
+    if (clickedAt && (!f.clickedAt || clickedAt < f.clickedAt)) f.clickedAt = clickedAt;
     if (OPEN_STATE_RANK[state] > OPEN_STATE_RANK[f.state]) f.state = state;
     if (openedAt && (!f.openedAt || openedAt < f.openedAt)) f.openedAt = openedAt;
     f.opens += Number(r.opens ?? 0);
@@ -223,6 +230,8 @@ export interface LeadActivityDetail {
     tracked: boolean;
     openedAt: string | null;
     lastOpenedAt: string | null;
+    clickedAt: string | null;
+    lastClickedAt: string | null;
     opens: number;
     openedUa: string | null;
   }[];
@@ -267,8 +276,8 @@ export async function getLeadActivityDetail(lead: {
       accountsFor([normalizeEmail(lead.email || '')].filter(Boolean)),
       q`SELECT day::text AS day, via, views, first_at, last_at FROM client_lead_views WHERE lead_id = ${id} ORDER BY day`,
       q`SELECT event, props, at FROM client_events WHERE lead_id = ${id} ORDER BY at`,
-      q`SELECT firm_email, firm_name, kind, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua
-        FROM lead_sends WHERE lead_id = ${id} ORDER BY sent_at`,
+      q`SELECT firm_email, firm_name, kind, sent_at, open_token IS NOT NULL AS tracked, opened_at, last_opened_at, opens, opened_ua, clicked_at, last_clicked_at
+        FROM lead_sends WHERE lead_id = ${id} AND canal = 'email' ORDER BY sent_at`,
       q`SELECT at, firms_notified FROM lead_bumps WHERE lead_id = ${id} ORDER BY at`,
       q`SELECT claim_ts, firm_name, status, motiv, putere, comentariu, created_at FROM client_firm_reports
         WHERE lead_id = ${id} ORDER BY created_at`,
@@ -311,6 +320,8 @@ export async function getLeadActivityDetail(lead: {
       tracked: Boolean(r.tracked),
       openedAt: iso(r.opened_at),
       lastOpenedAt: iso(r.last_opened_at),
+      clickedAt: iso(r.clicked_at),
+      lastClickedAt: iso(r.last_clicked_at),
       opens: Number(r.opens ?? 0),
       openedUa: (r.opened_ua as string) ?? null,
     })),

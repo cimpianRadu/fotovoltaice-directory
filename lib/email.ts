@@ -104,6 +104,15 @@ function openPixel(token: string): string {
   return `<img src="${PORTAL_BASE_URL}/api/e/${token}.gif" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`;
 }
 
+/**
+ * Linkul dintr-un email cu cereri, numărat (21 dec 2026): trece prin
+ * app/api/e/[token]/click, care duce firma la `path`. Fără cod (previzualizarea
+ * din /admin) merge direct. Doar /cereri și /portal, vezi emailClickTarget.
+ */
+function trackedHref(path: string, token?: string): string {
+  return token ? `${PORTAL_BASE_URL}/api/e/${token}/click?la=${encodeURIComponent(path)}` : `${PORTAL_BASE_URL}${path}`;
+}
+
 export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -928,7 +937,7 @@ export async function sendCountyLeadAlert(data: {
         ${row('Județ', escapeHtml(data.judet))}
       </table>
       <div style="text-align:center;margin-top:20px">
-        <a href="${PORTAL_BASE_URL}${reserved ? '/portal' : '/cereri'}" style="display:inline-block;padding:12px 24px;background:#f59e0b;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none">${reserved ? 'Preia cererea din portal' : informez ? 'Vezi cererea și urmărește-o' : 'Vezi cererea și revendic-o'}</a>
+        <a href="${trackedHref(reserved ? '/portal' : '/cereri', openToken)}" style="display:inline-block;padding:12px 24px;background:#f59e0b;color:#ffffff;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none">${reserved ? 'Preia cererea din portal' : informez ? 'Vezi cererea și urmărește-o' : 'Vezi cererea și revendic-o'}</a>
       </div>
       <p style="font-size:13px;color:#6b7280;margin:16px 0 0;text-align:center;line-height:1.5">
         ${
@@ -1060,7 +1069,7 @@ export function renderOpenLeadsDigest(data: Parameters<typeof sendOpenLeadsDiges
   const shown = data.leads.slice(0, DIGEST_MAX_ROWS);
   const overflow = data.leads.length - shown.length;
   const rest = overflow + data.restCount;
-  const feedHref = `${PORTAL_BASE_URL}/cereri?judet=${judete.map(slugifyCity).join(',')}`;
+  const feedHref = trackedHref(`/cereri?judet=${judete.map(slugifyCity).join(',')}`, data.openToken);
 
   const intro = judetNou
     ? `Ai bifat ${escapeHtml(judeteText)} la alerte. Cererile noi de acolo îți vin de acum pe email, iar mai jos sunt cele care așteaptă deja o firmă.`
@@ -1071,7 +1080,7 @@ export function renderOpenLeadsDigest(data: Parameters<typeof sendOpenLeadsDiges
       (l) => `<tr><td style="padding:12px 0;border-top:1px solid #f3f4f6">
         <div style="font-size:15px;font-weight:600;color:#111827">${escapeHtml(l.titlu)}</div>
         ${l.detalii ? `<div style="font-size:13px;color:#374151;margin-top:2px">${escapeHtml(l.detalii)}</div>` : ''}
-        <div style="font-size:12px;color:#6b7280;margin-top:2px">${escapeHtml(l.judet)} · ${escapeHtml(cerereAgeLabel(l.ageDays))} · <a href="${PORTAL_BASE_URL}/cereri?cerere=${encodeURIComponent(l.id)}" style="color:#2563eb">vezi cererea</a></div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px">${escapeHtml(l.judet)} · ${escapeHtml(cerereAgeLabel(l.ageDays))} · <a href="${trackedHref(`/cereri?cerere=${encodeURIComponent(l.id)}`, data.openToken)}" style="color:#2563eb">vezi cererea</a></div>
       </td></tr>`,
     )
     .join('');

@@ -85,6 +85,10 @@ export default function PoliticaConfidentialitate() {
             aplicația de email care a cerut-o. Imaginea nu se încarcă dacă aplicația de email blochează
             imaginile. Emailurile trimise clienților nu conțin această imagine
           </li>
+          <li>
+            Apăsarea linkului spre cerere din emailurile trimise firmelor: linkul trece printr-o adresă a
+            site-ului nostru, unde notăm data și ora apăsării, apoi deschide pagina cu cereri
+          </li>
           <li>Nu folosim cookie-uri de tracking sau publicitate</li>
         </ul>
 

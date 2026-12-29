@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { OPENS_SINCE, getEmailEfficiency, type EmailEfficiency, type FirmEmailStats } from '@/lib/email-firme';
 import { firmDisplayName } from '@/lib/client-account';
 import { cerereHref, fmtDateTime, fmtDay } from '../cereri/shared';
-import { OPEN_STATE_TEXT } from '../cereri/SentFirms';
+import { EMAIL_CLICKS_SINCE } from '@/lib/lead-sends';
+import { OPEN_STATE, OpenStateChip } from '../cereri/SentFirms';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,13 +34,13 @@ function hours(h: number | null): string {
 /** Ce spune rândul firmei, când spune ceva clar. Sub 5 emailuri nu trag concluzii. */
 function verdict(f: FirmEmailStats): { text: string; tone: string } | null {
   if (f.emails < 5) return null;
-  const acts = f.claimed + f.clicked > 0;
+  const acts = f.claimed + f.clicked + f.emailClicks > 0;
   if (f.opened + f.maybe === 0) {
     return acts
-      ? { text: 'Nu se vede deschiderea, dar lucrează cererile', tone: 'text-slate-600' }
-      : { text: 'Niciun semn că le citește', tone: 'text-red-700 font-medium' };
+      ? { text: 'Nu se vede deschiderea, dar lucrează cererile', tone: 'bg-slate-100 text-slate-600' }
+      : { text: 'Niciun semn că le citește', tone: 'bg-red-50 text-red-700' };
   }
-  if (!acts) return { text: 'Deschide, dar nu apasă pe nicio cerere', tone: 'text-amber-700' };
+  if (!acts) return { text: 'Deschide, dar nu apasă pe nicio cerere', tone: 'bg-amber-50 text-amber-800' };
   return null;
 }
 
@@ -62,7 +63,11 @@ function FirmRow({ f }: { f: FirmEmailStats }) {
           <summary className="cursor-pointer list-none select-none">
             <span className="mr-1 inline-block text-slate-400 transition group-open:rotate-90">▸</span>
             <span className="font-medium text-slate-900">{firmDisplayName(f.name)}</span>
-            {v && <span className={`block pl-4 text-xs ${v.tone}`}>{v.text}</span>}
+            {v && (
+              <span className="mt-0.5 block pl-4">
+                <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${v.tone}`}>{v.text}</span>
+              </span>
+            )}
           </summary>
           <div className="mt-2 space-y-2 pl-4 text-xs text-slate-600">
             <ul>
@@ -80,10 +85,10 @@ function FirmRow({ f }: { f: FirmEmailStats }) {
                     {r.label || 'cerere'}
                   </Link>{' '}
                   · trimisă {fmtDay(r.sentAt)} ·{' '}
-                  <span className={OPEN_STATE_TEXT[r.state].tone} title={OPEN_STATE_TEXT[r.state].title}>
-                    {OPEN_STATE_TEXT[r.state].label}
+                  <OpenStateChip state={r.state}>
+                    {OPEN_STATE[r.state].label}
                     {r.openedAt && ` ${fmtDateTime(r.openedAt)}`}
-                  </span>
+                  </OpenStateChip>
                   {r.claimedAt && <span className="font-medium text-emerald-700"> · revendicată {fmtDay(r.claimedAt)}</span>}
                 </li>
               ))}
@@ -95,6 +100,15 @@ function FirmRow({ f }: { f: FirmEmailStats }) {
       <td className="px-3 py-2.5 text-right tabular-nums">
         {f.opened} <span className="text-xs text-slate-400">{pct(f.opened, f.emails)}</span>
         {f.maybe > 0 && <span className="block text-xs text-slate-400">+{f.maybe} poate</span>}
+      </td>
+      <td className="px-3 py-2.5 text-right tabular-nums">
+        {f.linked ? (
+          <>
+            {f.emailClicks} <span className="text-xs text-slate-400">{pct(f.emailClicks, f.linked)}</span>
+          </>
+        ) : (
+          <span className="text-slate-400">–</span>
+        )}
       </td>
       <td className="px-3 py-2.5 text-right whitespace-nowrap text-slate-600">{hours(f.medianHours)}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{f.leads}</td>
@@ -114,12 +128,21 @@ function Report({ r }: { r: EmailEfficiency }) {
   const t = r.totals;
   return (
     <>
-      <section className="grid gap-5 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-5 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Emailuri trimise" value={String(t.emails)} note={`la ${t.firms} firme, despre ${t.leads} cereri`} />
         <Stat
           label="Deschise"
           value={pct(t.opened, t.emails)}
           note={`${t.opened} sigur${t.maybe ? `, încă ${t.maybe} poate` : ''}`}
+        />
+        <Stat
+          label="Click pe link"
+          value={pct(t.emailClicks, t.linked)}
+          note={
+            t.linked
+              ? `${t.emailClicks} din ${t.linked} trimise din ${fmtDay(EMAIL_CLICKS_SINCE)}`
+              : `se măsoară din ${fmtDay(EMAIL_CLICKS_SINCE)}`
+          }
         />
         <Stat
           label="Cereri revendicate după email"
@@ -146,10 +169,10 @@ function Report({ r }: { r: EmailEfficiency }) {
               </tr>
             </thead>
             <tbody>
-              {(['deschis', 'poate', 'nedeschis'] as const).map((s) => (
+              {(['apasat', 'deschis', 'poate', 'nedeschis'] as const).map((s) => (
                 <tr key={s} className="border-t border-slate-100">
-                  <td className="py-1.5" title={OPEN_STATE_TEXT[s].title}>
-                    {OPEN_STATE_TEXT[s].label}
+                  <td className="py-1.5">
+                    <OpenStateChip state={s} />
                   </td>
                   <td className="py-1.5 text-right tabular-nums">{r.byOpen[s].pairs}</td>
                   <td className="py-1.5 text-right tabular-nums">
@@ -197,6 +220,12 @@ function Report({ r }: { r: EmailEfficiency }) {
               <th className="px-3 py-2 font-medium">Firma</th>
               <th className="px-3 py-2 text-right font-medium">Emailuri</th>
               <th className="px-3 py-2 text-right font-medium">Deschise</th>
+              <th
+                className="px-3 py-2 text-right font-medium"
+                title={`Emailuri în care a apăsat pe linkul spre cereri, din cele trimise din ${fmtDay(EMAIL_CLICKS_SINCE)}`}
+              >
+                Click
+              </th>
               <th className="px-3 py-2 text-right font-medium" title="Jumătate din deschideri au venit în cel mult atâta timp">
                 Deschide în
               </th>
@@ -204,7 +233,7 @@ function Report({ r }: { r: EmailEfficiency }) {
                 Cereri
               </th>
               <th className="px-3 py-2 text-right font-medium" title="Cereri pe care a apăsat în /cereri după email, logată în portal">
-                A apăsat
+                Apăsate pe site
               </th>
               <th className="px-3 py-2 text-right font-medium">Revendicate după</th>
               <th className="px-3 py-2 text-right font-medium">Ultima deschidere</th>
@@ -236,7 +265,7 @@ export default async function EmailuriFirmePage({ searchParams }: { searchParams
           <h1 className="text-xl font-bold text-slate-900">Emailuri către firme</h1>
           <p className="mt-1 max-w-3xl text-xs text-slate-500">
             Deschiderile se măsoară din {fmtDay(OPENS_SINCE)} și sunt un minim: unele programe de email blochează imaginea
-            prin care le vedem. „Revendicată după email” nu înseamnă neapărat din cauza lui, firma poate intra și singură pe
+            prin care le vedem. Click-ul pe link se numără din {fmtDay(EMAIL_CLICKS_SINCE)} și e semnul cel mai sigur. „Revendicată după email” nu înseamnă neapărat din cauza lui, firma poate intra și singură pe
             /cereri.
           </p>
         </div>

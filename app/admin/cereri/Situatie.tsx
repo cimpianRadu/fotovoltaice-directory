@@ -80,14 +80,14 @@ function askedCount(r: SituatieRow): number {
   return [...r.email, ...r.whatsapp].filter((e) => e.who === 'noi').length;
 }
 
-/** Celula din tabel: semnale, firma numită, ultima vorbă, motivele, pasul următor, istoricul. */
+/** Coloana din listă: semnale, firma numită, ultima vorbă, motivele, pasul următor, istoricul. */
 export function SituatieCell({ r }: { r: SituatieRow | undefined }) {
-  if (!r) return <span className="text-slate-300">nu l-am întrebat</span>;
+  if (!r) return <span className="text-slate-400">nu l-am întrebat</span>;
   const said = r.ultimaVorba;
   const asked = askedCount(r);
   const hasHistory = r.email.length > 0 || r.whatsapp.length > 0;
   return (
-    <div className="w-72 space-y-1">
+    <div className="min-w-0 space-y-1">
       {r.flags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {r.flags.map((f) => (

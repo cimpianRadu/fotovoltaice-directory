@@ -7,8 +7,8 @@ import type { CerereActivitate } from './timeline';
 import TimelineList from './TimelineList';
 import { cerereHref, fmtDateTime } from './shared';
 
-// Click pe un rând din tabel deschide istoricul cererii într-un modal: cine ce
-// a făcut și ce note a lăsat. Linkurile din rând merg ca înainte (titlul duce
+// Click pe o cerere din listă deschide istoricul cererii într-un modal: cine ce
+// a făcut și ce note a lăsat. Linkurile din ea merg ca înainte (titlul duce
 // tot la fișă). Istoricul se citește la primul click și se ține cât stai pe
 // pagină: fiecare citire costă trei lecturi din Sheets, cu cota comună cu prod.
 
@@ -48,7 +48,7 @@ export default function ActivityTable({ children }: { children: React.ReactNode 
     if (target.closest('a, button, input, select, textarea, label, dialog, details')) return;
     // Text selectat cu mouse-ul (un telefon, un nume): nu e click pe rând.
     if (window.getSelection()?.toString()) return;
-    const id = target.closest<HTMLElement>('tr[data-cerere]')?.dataset.cerere;
+    const id = target.closest<HTMLElement>('[data-cerere]')?.dataset.cerere;
     if (id) open(id);
   }
 

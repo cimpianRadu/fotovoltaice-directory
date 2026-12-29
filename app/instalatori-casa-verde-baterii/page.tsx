@@ -195,6 +195,7 @@ export default function InstalatoriCasaVerdeBateriiPage() {
               ['/calculator-casa-verde-baterii', 'Calculează-ți punctajul'],
               ['/ghid/casa-verde-baterii-2026-program-stocare-afm', 'Casa Verde Baterii 2026: tot programul'],
               ['/ghid/casa-verde-baterii-instalatori-validati-afm-2026-cum-ajung-beneficiarii', 'Pentru instalatori: ce urmează după validare'],
+              ['/ghid/casa-verde-fotovoltaice-2026#casa-verde-2027', 'Casa Verde 2027: ce se știe'],
             ].map(([href, label]) => (
               <Link
                 key={href}
