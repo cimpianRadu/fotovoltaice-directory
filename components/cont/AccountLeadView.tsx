@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
+import CasaVerdeBateriiBadge from '@/components/company/CasaVerdeBateriiBadge';
 import {
   FIRM_REPORT_OPTIONS,
   BUMPS_PER_WEEK,
@@ -514,6 +515,11 @@ function FirmCard({
             {firm.city ? `${firm.city} · ` : ''}a preluat cererea pe {dayShort(firm.claimedAt)}
             {firm.withdrawnAt && <span className="text-red-700"> · a renunțat pe {dayShort(firm.withdrawnAt)}</span>}
           </p>
+          {firm.casaVerdeBaterii && !withdrawn && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600">
+              <CasaVerdeBateriiBadge /> instalator aprobat de AFM
+            </p>
+          )}
         </div>
         {firm.phone && !withdrawn && (
           <a

@@ -15,7 +15,7 @@ export default function PoliticaConfidentialitate() {
 
       <article className="mt-6 prose prose-gray max-w-none">
         <h1>Politica de Confidențialitate</h1>
-        <p className="text-sm text-gray-500">Ultima actualizare: 21 decembrie 2026</p>
+        <p className="text-sm text-gray-500">Ultima actualizare: 29 decembrie 2026</p>
 
         <p>
           Instalatori Fotovoltaice România (&quot;noi&quot;, &quot;site-ul&quot;) operează site-ul{' '}
@@ -68,7 +68,9 @@ export default function PoliticaConfidentialitate() {
             ultimei vizite, ce ne spuneți despre fiecare firmă (dacă v-a sunat, dacă ați primit ofertă,
             dacă ați semnat), notițele pe care le scrieți despre o firmă și ofertele trimise de firme
             prin platformă. Notițele sunt text liber: le citim doar noi, firma nu le vede, iar
-            dumneavoastră le puteți șterge oricând din pagina cererii
+            dumneavoastră le puteți șterge oricând din pagina cererii. Mesajul pe care îl scrieți despre
+            o ofertă primită prin platformă ajunge la firma care a trimis-o și îl putem citi și noi;
+            firma vede și când ați deschis oferta. Îl puteți șterge oricând din pagina cererii
           </li>
         </ul>
 

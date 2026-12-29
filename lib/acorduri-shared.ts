@@ -60,22 +60,22 @@ export function inNumeleFirmei(firma: string): string {
 export const ACORDURI: readonly Acord[] = [
   {
     id: 'termeni',
-    versiune: '2026-11-20.2',
-    dataVersiunii: '20 noiembrie 2026',
+    versiune: '2026-12-29',
+    dataVersiunii: '29 decembrie 2026',
     titlu: 'Termenii și condițiile',
     href: '/termeni-conditii',
     bifa: `Am citit și accept, în numele ${LOC_FIRMA}, Termenii și condițiile platformei, inclusiv regulile cererilor și folosirea Watt AI. Confirm că pot reprezenta firma.`,
     schimbari:
-      'Bifa se dă acum în numele firmei, iar cine bifează confirmă că o poate reprezenta. Restul termenilor e neschimbat.',
+      'Când trimiteți o ofertă prin portal, clientul vă poate scrie un mesaj despre ea. Îl folosiți doar pentru cererea respectivă. Restul termenilor e neschimbat.',
   },
   {
     id: 'comision',
-    versiune: '2026-11-20.2',
-    dataVersiunii: '20 noiembrie 2026',
+    versiune: '2026-12-29',
+    dataVersiunii: '29 decembrie 2026',
     titlu: 'Grila de comision',
     href: '/termeni-conditii#comision',
     bifa: `Accept, în numele ${LOC_FIRMA}, grila de comision de mai sus pentru lucrările pe care firma le contractează cu clienți primiți prin platformă. Comisionul apare doar la contractul semnat, iar factura se plătește în ${COMISION_TERMEN_PLATA_ZILE} de zile.`,
-    schimbari: 'Bifa se dă acum în numele firmei. Grila, sumele și termenul de plată sunt aceleași.',
+    schimbari: 'Grila, sumele și termenul de plată sunt aceleași. S-a completat doar partea despre ofertele trimise prin portal.',
   },
 ];
 

@@ -13,6 +13,8 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { db } from './db';
+import { isCasaVerdeBaterii } from './casa-verde-baterii';
+import { peListaCasaVerdeBaterii } from './casa-verde-baterii-lista';
 import {
   getClaims,
   getClaimsForLeadView,
@@ -162,6 +164,8 @@ export interface AccountFirm {
   /** Logoul de pe fișa din director, dacă firma e listată și are unul. */
   logo: string | null;
   city: string | null;
+  /** Pe lista AFM a instalatorilor aprobați la Casa Verde Baterii. */
+  casaVerdeBaterii: boolean;
   claimedAt: string;
   /** Firma a renunțat la cerere după ce i-a primit datele (coloana J din Revendicări). Motivul nu-l arătăm. */
   withdrawnAt: string | null;
@@ -339,6 +343,7 @@ export async function loadAccountLead(lead: NewLead, now = Date.now()): Promise<
       profileSlug: company?.slug ?? null,
       logo: company?.logo || null,
       city: company?.location.city ?? null,
+      casaVerdeBaterii: company ? isCasaVerdeBaterii(company.slug) : peListaCasaVerdeBaterii(c.numeFirma),
       claimedAt: c.approvedAt || c.timestamp,
       withdrawnAt: c.releasedAt || null,
       tried: tries.get(c.timestamp) ?? null,

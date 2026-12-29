@@ -160,7 +160,10 @@ export function OfferForm({
             <input
               inputMode="decimal"
               value={valoare}
-              onChange={(e) => setValoare(e.target.value)}
+              onChange={(e) => {
+                setValoare(e.target.value);
+                if (error?.field === 'valoare') setError(null);
+              }}
               placeholder="31.500"
               className="min-h-11 w-32 rounded-lg border border-border bg-white px-2 py-1.5 text-sm max-sm:text-base"
             />
@@ -173,7 +176,10 @@ export function OfferForm({
             <input
               inputMode="decimal"
               value={putere}
-              onChange={(e) => setPutere(e.target.value)}
+              onChange={(e) => {
+                setPutere(e.target.value);
+                if (error?.field === 'putere') setError(null);
+              }}
               placeholder="10"
               className="min-h-11 w-20 rounded-lg border border-border bg-white px-2 py-1.5 text-sm max-sm:text-base"
             />

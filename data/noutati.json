@@ -1,5 +1,19 @@
 [
   {
+    "data": "2026-12-29",
+    "titlu": "Pe telefon, cererile noi și clienții sunt la un tap",
+    "text": "Portalul are pe telefon o bară jos: „Cereri noi”, „Clienții mei”, „Alerte” și „Cont”. Lângă „Cereri noi” vedeți câte cereri libere sunt acum în județele dumneavoastră, iar lista se deschide direct pe ele.",
+    "link": "/portal",
+    "linkText": "Intră în portal"
+  },
+  {
+    "data": "2026-12-29",
+    "titlu": "Trimiteți oferta din portal și vedeți când o deschide clientul",
+    "text": "Încărcați oferta direct pe cererea clientului. El o primește pe email și în contul lui, iar pe card vedeți când a deschis-o și ce v-a scris despre ea. O activăm pe rând: dacă o vreți pentru firma dumneavoastră, scrieți-ne la contact@instalatori-fotovoltaice.ro.",
+    "link": "/portal",
+    "linkText": "Vezi clienții"
+  },
+  {
     "data": "2026-12-16",
     "titlu": "Datele clientului apar imediat, de la prima cerere",
     "text": "Când revendicați o cerere, numele, telefonul și adresa clientului apar pe loc în portal, inclusiv la prima cerere a firmei pe platformă. Puteți suna clientul imediat.",

@@ -11,7 +11,14 @@ import 'server-only';
 import { get, head } from '@vercel/blob';
 import { db } from './db';
 import type { OfferFile } from './oferte-shared';
-import { getClaimsForAccount, getFirmEmailGroup, getFullLeadById, isTestLead, type LeadClaim } from './sheets';
+import {
+  getClaimsForAccount,
+  getFirmEmailGroup,
+  getFullLeadById,
+  isAccountPaymentBlocked,
+  isTestLead,
+  type LeadClaim,
+} from './sheets';
 import { clientOffersLive, deliveredClaims } from './client-account';
 
 /**
@@ -41,7 +48,14 @@ export async function setOfferFirm(emails: string[], on: boolean): Promise<void>
 /** Firma, cu oricare dintre adresele ei, e pornită. */
 export async function firmCanSendOffers(group: string[]): Promise<boolean> {
   const firms = await getOfferFirms();
-  return group.some((e) => firms.has(e.trim().toLowerCase()));
+  if (!group.some((e) => firms.has(e.trim().toLowerCase()))) return false;
+  // Firma oprită până la plată: modalul o oprește doar pe ecran, aici se oprește și trimiterea.
+  return !(await firmPaymentBlocked(group));
+}
+
+/** Contul are o adresă oprită din /admin/portal până la achitarea facturilor? */
+export async function firmPaymentBlocked(group: string[]): Promise<boolean> {
+  return (await Promise.all(group.map((e) => isAccountPaymentBlocked(e)))).includes(true);
 }
 
 export interface OfferForClient {
