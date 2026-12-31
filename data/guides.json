@@ -11028,6 +11028,129 @@
         "rezidential"
       ],
       "updatedAt": "2026-12-28"
+    },
+    {
+      "slug": "dimensiuni-panouri-fotovoltaice-2026-tabel-putere-greutate",
+      "published": true,
+      "publishedAt": "2026-12-31",
+      "author": "Radu, Specialist Instalatori Fotovoltaice",
+      "title": "Dimensiuni Panouri Fotovoltaice 2026: Tabel și Greutate",
+      "metaDescription": "Dimensiuni panouri fotovoltaice 2026: 1.722–1.800 × 1.134 mm și 21–22 kg la 450–495 W. Tabel pe 9 modele, greutate pe m², câte încap pe acoperiș.",
+      "heroDescription": "Lungime, lățime, grosime și greutate pentru 9 serii de panouri din 2026, din fișele producătorilor, cu greutatea pe m² de acoperiș și câte panouri încap pe patru mărimi de acoperiș.",
+      "image": "/images/guides/dimensiuni-panouri-fotovoltaice-2026-tabel-putere-greutate.jpg",
+      "sections": [
+        {
+          "id": "raspuns-scurt",
+          "title": "Dimensiuni Panouri Fotovoltaice 2026: Răspunsul Scurt",
+          "content": "Un panou fotovoltaic pentru casă, de 430–495 W, măsoară în 2026 între 1.722 și 1.800 mm lungime și 1.134 mm lățime, are 30 mm grosime, cântărește 20,6–22 kg și ocupă aproximativ 2 m². Panourile mari, de 570–630 W, au 2.382–2.384 mm lungime, aceeași lățime de 1.134 mm și 32,4–33,7 kg.\n\nCifrele vin din fișele tehnice publicate de producători (LONGi, Jinko, Trina, JA Solar, AIKO), citite pe 31 decembrie 2026. Le găsiți pe model în tabelul de mai jos, fiecare cu linkul la fișă.\n\nCe trebuie reținut în trei rânduri:\n\n- **Lățimea e aproape mereu 1.134 mm.** Diferența dintre modele stă în lungime: 1.722, 1.757, 1.762, 1.800, 1.961 sau 2.382 mm.\n- **Un panou de casă cântărește 10,3–11 kg pe m².** Panourile mari, cu sticlă pe ambele fețe, ajung la 12–12,5 kg pe m², fără structura de montaj.\n- **Pe un acoperiș mic, panoul mai mare nu înseamnă mai multă putere.** Pe o pantă utilă de 7 × 4 m încap 12 panouri de 1,72–1,96 m (5,4–6,2 kWp), dar doar 6 panouri de 2,38 m (3,8 kWp). Calculul e în secțiunea [câte panouri încap pe acoperiș](#cate-panouri-incap-pe-acoperis).\n\nDacă știți deja suprafața acoperișului, [cereți oferte de la instalatori din județul dumneavoastră](/cere-oferta?segment=rezidential&sursa=ghid-dimensiuni-panouri): firmele aleg panoul care scoate cei mai mulți kWp din locul pe care îl aveți."
+        },
+        {
+          "id": "tabel-dimensiuni-pe-putere",
+          "title": "Tabel: Dimensiunile Panourilor Fotovoltaice pe Putere și Model",
+          "content": "Tabelul are nouă serii de panouri din gamele vândute în România în 2026, de la panourile compacte pentru case la cele de peste 600 W pentru hale și terenuri. Suprafața și greutatea pe m² sunt calculate din dimensiunile și masa din fișă.\n\n| Model (serie) | Putere în fișă | Dimensiuni (L × l × g) | Suprafață | Greutate | kg/m² |\n|---|---|---|---|---|---|\n| [LONGi Hi-MO 6 LR5-54HTH](https://static.longi.com/Hi_MO_6_Scientist_LR_5_54_HTH_435_450_M_V03_DG_21637b209b.pdf) | 435–450 W | 1.722 × 1.134 × 30 mm | 1,95 m² | 20,8 kg | 10,7 |\n| [Jinko Tiger Neo 54HL4R-B](https://jinkosolar.com/uploads/JKM420-440N-54HL4R-B-F1.3-EN.pdf) | 420–440 W | 1.762 × 1.134 × 30 mm | 2,00 m² | 22,0 kg | 11,0 |\n| [Trina Vertex S+ NEG9R.28](https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf) | până la 475 W | 1.762 × 1.134 × 30 mm | 2,00 m² | 21,0 kg | 10,5 |\n| [JA Solar JAM54D40 LB](https://jasolar.eu/en/products/jam54d40-lb-25y) | 430–455 W | 1.762 × 1.134 × 30 mm | 2,00 m² | 22,0 kg | 11,0 |\n| [AIKO Neostar 2P MAH54Mw](https://aikosolar.com/wp-content/uploads/2025/12/Neostar-2P54_AIKO-A-MAH54Mw_450-485W_1757x1134x30mm_DsDr_DE.pdf) | 450–485 W | 1.757 × 1.134 × 30 mm | 1,99 m² | 20,6 kg | 10,3 |\n| [LONGi Hi-MO 9 LR7-54HVB](https://static.longi.com/LR_7_54_HVB_475_495_M_30_30_and_15_Frame_BGV_02_20250820_EN_1_4353069bff.pdf) | 475–495 W | 1.800 × 1.134 × 30 mm | 2,04 m² | 21,6 kg | 10,6 |\n| [Trina Vertex S+ NEG18R.28](https://static.trinasolar.com/sites/default/files/DT-M-0088-G-EN%20F%20Datasheet_Vertex%20S+_NEG18R.28_2025_B_0.pdf) | 490–520 W | 1.961 × 1.134 × 30 mm | 2,22 m² | 23,5 kg | 10,6 |\n| [Jinko Tiger Neo 66HL4M-BDV](https://jinkosolarcdn.shwebspace.com/uploads/JKM605-630N-66HL4M-BDV-F3-EN.pdf) | 605–630 W | 2.382 × 1.134 × 30 mm | 2,70 m² | 32,4 kg | 12,0 |\n| [Trina Vertex N NEG19RC.20](https://static.trinasolar.com/sites/default/files/Datasheet%20NEG19RC.20.pdf) | 570–605 W | 2.384 × 1.134 × 30 mm | 2,70 m² | 33,7 kg | 12,5 |\n\nSursa: fișele tehnice ale producătorilor, din linkurile de pe fiecare rând, citite pe 31.12.2026. Toleranța declarată la lungime și lățime este de ±2 mm (de exemplu, în fișele Jinko și LONGi).\n\nTrei lucruri ies din tabel:\n\n1. **Șapte din nouă serii au între 1,95 și 2,22 m².** Aici intră aproape toate panourile pe care le montează instalatorii pe case în 2026.\n2. **La aceeași dimensiune, puterea diferă cu până la 55 W.** Pe formatul de 1.762 × 1.134 mm, fișele merg de la 420 W (Jinko 54HL4R-B) la 475 W (Trina Vertex S+, fișa 2026). Diferența vine din tehnologia celulei, nu din mărime.\n3. **Panourile de peste 570 W sunt cu aproape 40% mai lungi și cu 50% mai grele.** Sunt gândite pentru hale, terase industriale și parcuri la sol.\n\nCum citiți o fișă tehnică: dimensiunile sunt la rubrica „Mechanical Characteristics” sau „Mechanical Data”, pe rândurile „Dimensions” și „Weight”. Prima cifră e lungimea, a doua lățimea, a treia grosimea ramei."
+        },
+        {
+          "id": "dimensiune-panou-400-450-500-600-w",
+          "title": "Dimensiunea unui Panou Fotovoltaic de 400, 450, 500 și 600 W",
+          "content": "Un panou de 450 W are în 2026 aproximativ 1,72–1,76 m × 1,13 m și 21–22 kg, unul de 500 W are 1,80–1,96 m × 1,13 m, iar unul de 600 W are 2,38 m × 1,13 m și 32–34 kg. Puterea nu fixează singură dimensiunea: contează și eficiența celulei.\n\n| Putere căutată | Dimensiune tipică (din tabel) | Greutate | Exemplu de model |\n|---|---|---|---|\n| **400–440 W** | 1.722–1.762 × 1.134 mm | 20,8–22 kg | Jinko Tiger Neo 54HL4R-B (420–440 W) |\n| **450 W** | 1.722–1.762 × 1.134 mm | 20,8–22 kg | LONGi Hi-MO 6 (450 W), JA Solar JAM54D40 LB (450 W) |\n| **475–485 W** | 1.757–1.800 × 1.134 mm | 20,6–21,6 kg | Trina Vertex S+ NEG9R.28 (475 W), AIKO Neostar 2P (485 W) |\n| **495–520 W** | 1.800–1.961 × 1.134 mm | 21,6–23,5 kg | LONGi Hi-MO 9 (495 W), Trina Vertex S+ NEG18R.28 (520 W) |\n| **570–630 W** | 2.382–2.384 × 1.134 mm | 32,4–33,7 kg | Trina Vertex N NEG19RC.20, Jinko Tiger Neo 66HL4M-BDV |\n\nSursa: aceleași fișe ca în tabelul principal.\n\n**Panou fotovoltaic de 400 W.** Formatul clasic de 400 W din anii trecuți a fost înlocuit în gamele de casă cu panouri de 420–450 W pe aceeași dimensiune de circa 1,72–1,76 × 1,13 m. Dacă o ofertă vă propune 400 W, întrebați ce model este și comparați-l cu tabelul.\n\n**Panou de 450 W.** E puterea cea mai des întâlnită pe case. LONGi Hi-MO 6 de 450 W are 1.722 × 1.134 mm și 20,8 kg ([fișa LONGi](https://static.longi.com/Hi_MO_6_Scientist_LR_5_54_HTH_435_450_M_V03_DG_21637b209b.pdf)).\n\n**Panou de 500 W.** Sunt două drumuri: celule mai eficiente pe un panou de 1,80 m (LONGi Hi-MO 9, 475–495 W) sau un panou mai lung, de 1,96 m (Trina Vertex S+ NEG18R.28, 490–520 W, 23,5 kg, [fișa Trina](https://static.trinasolar.com/sites/default/files/DT-M-0088-G-EN%20F%20Datasheet_Vertex%20S+_NEG18R.28_2025_B_0.pdf)).\n\n**Panou de 600 W.** Toate cele două serii din tabel au 2,38 m lungime. Jinko Tiger Neo 66HL4M-BDV are 605–630 W la 2.382 × 1.134 × 30 mm și 32,4 kg ([fișa Jinko](https://jinkosolarcdn.shwebspace.com/uploads/JKM605-630N-66HL4M-BDV-F3-EN.pdf))."
+        },
+        {
+          "id": "de-ce-1134-mm-latime",
+          "title": "De Ce Aproape Toate Panourile Au 1.134 mm Lățime",
+          "content": "Lățimea de 1.134 mm vine din numărul de celule pe rând: panourile din 2026 au șase rânduri de celule, iar celulele au dimensiuni standardizate în industrie, deci lățimea a ajuns aceeași la aproape toți producătorii.\n\nFișele arată asta direct. Jinko Tiger Neo 54HL4R-B are 108 celule „(6×18)” ([fișa Jinko](https://jinkosolar.com/uploads/JKM420-440N-54HL4R-B-F1.3-EN.pdf)), adică șase coloane de câte 18 jumătăți de celulă. Panoul de 132 de celule (Jinko 66HL4M-BDV) are tot șase pe lățime, dar mai multe pe lungime, de aceea ajunge la 2.382 mm.\n\nCe înseamnă pentru dumneavoastră:\n\n- **Structura de montaj se calculează mai ales pe lungime.** Șinele se pun perpendicular pe lungimea panoului, iar distanța dintre ele depinde de zonele de prindere din manualul producătorului.\n- **Pe lățimea acoperișului încap aceleași panouri, indiferent de marcă.** Pe o lățime utilă de 7 m încap 6 panouri așezate portret la oricare model din tabel (1.134 mm plus clemele dintre ele).\n- **Diferența apare pe înălțimea pantei.** Acolo un panou de 1,72 m și unul de 2,38 m dau rezultate foarte diferite.\n\nCe s-a schimbat în ultimii ani: panourile de 60 de celule întregi, frecvente în ofertele vechi, au fost înlocuite de panouri cu jumătăți de celulă (108 sau 132 de jumătăți). Panourile actuale au o putere mai mare pe aceeași lățime."
+        },
+        {
+          "id": "greutate-panou-fotovoltaic",
+          "title": "Greutate Panou Fotovoltaic: Cât Cântărește un Panou și un Sistem Întreg",
+          "content": "Un panou fotovoltaic de casă cântărește 20,6–23,5 kg, iar unul de peste 570 W cântărește 32,4–33,7 kg, conform fișelor producătorilor. Un sistem de 5 kW cu panouri de 450 W are aproximativ 230–250 kg doar în panouri.\n\n| Model | Greutate panou | Greutate pe kWp de panouri |\n|---|---|---|\n| AIKO Neostar 2P (485 W) | 20,6 kg | 42,5 kg/kWp |\n| LONGi Hi-MO 9 (495 W) | 21,6 kg | 43,6 kg/kWp |\n| Trina Vertex S+ NEG9R.28 (475 W) | 21,0 kg | 44,2 kg/kWp |\n| Trina Vertex S+ NEG18R.28 (520 W) | 23,5 kg | 45,2 kg/kWp |\n| LONGi Hi-MO 6 (450 W) | 20,8 kg | 46,2 kg/kWp |\n| JA Solar JAM54D40 LB (455 W) | 22,0 kg | 48,4 kg/kWp |\n| Jinko Tiger Neo 54HL4R-B (440 W) | 22,0 kg | 50,0 kg/kWp |\n| Jinko Tiger Neo 66HL4M-BDV (630 W) | 32,4 kg | 51,4 kg/kWp |\n| Trina Vertex N NEG19RC.20 (605 W) | 33,7 kg | 55,7 kg/kWp |\n\nCalcul: greutatea din fișă împărțită la puterea maximă din fișă.\n\n**Greutatea unui sistem întreg, doar panourile** (exemplu cu LONGi Hi-MO 6 de 450 W, 20,8 kg):\n\n| Sistem | Panouri | Greutate panouri |\n|---|---|---|\n| 3 kWp | 7 × 450 W (3,15 kWp) | 146 kg |\n| 5 kWp | 12 × 450 W (5,4 kWp) | 250 kg |\n| 10 kWp | 23 × 450 W (10,35 kWp) | 478 kg |\n\nLa greutatea panourilor se adaugă structura (șine, cleme, cârlige sau balast pe terasă). Greutatea ei diferă de la un sistem de montaj la altul și o găsiți în fișa sistemului ales de instalator, nu în fișa panoului.\n\nDe ce diferă greutatea la aceeași dimensiune: panourile cu sticlă pe ambele fețe (dual glass) folosesc de obicei două foi mai subțiri. Trina Vertex S+ NEG9R.28 are două foi de 1,6 mm și 21,0 kg ([fișa Trina](https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf)), iar Jinko 54HL4R-B are o foaie de 3,2 mm în față și 22 kg ([fișa Jinko](https://jinkosolar.com/uploads/JKM420-440N-54HL4R-B-F1.3-EN.pdf))."
+        },
+        {
+          "id": "greutate-pe-m2-acoperis",
+          "title": "Greutatea pe m² de Acoperiș și Ce Trebuie Să Suporte Acoperișul",
+          "content": "Panourile din 2026 apasă pe acoperiș cu 10,3–12,5 kg pe m² de suprafață acoperită, fără structură, adică aproximativ 0,10–0,12 kN/m². Pentru un acoperiș de casă în stare bună, partea grea nu e panoul, ci zăpada și vântul, care se adună peste el.\n\n**Cât apasă panoul, pe m²** (din tabelul principal):\n\n- panouri de casă, de 1,72–1,96 m: **10,3–11,0 kg/m²**;\n- panouri mari, de 2,38 m, cu sticlă dublă: **12,0–12,5 kg/m²**.\n\n**Ce rezistă panoul.** Fișele dau sarcina mecanică la care a fost testat modulul:\n\n| Model | Zăpadă (față) | Vânt (spate) |\n|---|---|---|\n| Jinko Tiger Neo 54HL4R-B | 6.000 Pa (≈ 612 kg/m²) | 4.000 Pa (≈ 408 kg/m²) |\n| Trina Vertex S+ NEG9R.28 (2026) | 5.400 Pa (≈ 551 kg/m²) | 4.000 Pa (≈ 408 kg/m²) |\n\nSursa: [fișa Jinko 54HL4R-B](https://jinkosolar.com/uploads/JKM420-440N-54HL4R-B-F1.3-EN.pdf), [fișa Trina Vertex S+ 2026](https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf). Conversia: 1 Pa = 1 N/m², împărțit la 9,81.\n\nAceste cifre arată cât rezistă panoul, nu cât rezistă acoperișul. Încărcarea din zăpadă și vânt pentru clădirea dumneavoastră se calculează după codurile românești de proiectare: **CR 1-1-3/2012** pentru zăpadă și **CR 1-1-4/2012** pentru vânt. Valorile diferă de la o zonă la alta a țării.\n\nCând cereți verificare de structură:\n\n- **Acoperiș vechi, cu căpriori subțiri sau deja lăsați.** Verificarea o face un inginer constructor, înainte de montaj.\n- **Terasă cu balast.** Pe terasele fără găurire, structura se ține cu greutăți, iar greutatea totală pe m² crește mult față de panouri.\n- **Hale cu tablă subțire.** La acoperișurile industriale verificarea structurii e parte din proiect; detalii în [ghidul pentru panouri pe hale](/ghid/panouri-fotovoltaice-hale-industriale)."
+        },
+        {
+          "id": "cate-panouri-incap-pe-acoperis",
+          "title": "Câte Panouri Încap pe Acoperiș: Tabel pe 4 Mărimi de Acoperiș",
+          "content": "Pe o pantă de acoperiș de 8 × 5 m încap 12 panouri de 1,72–1,96 m, adică 5,4–6,2 kWp, dar doar 6 panouri de 2,38 m (3,8 kWp). Pe acoperișurile mici, panourile compacte dau mai multă putere totală decât cele mari.\n\n**Ipotezele calculului** (le schimbă instalatorul după acoperișul real):\n\n- câte 50 cm liberi pe fiecare margine a pantei, deci suprafața utilă e cu 1 m mai mică pe lățime și pe înălțime;\n- 2 cm între panouri, pentru clemele de mijloc;\n- panourile se așază toate portret sau toate peisaj, în varianta care încape mai mult;\n- fără coșuri, ferestre de mansardă sau umbre pe pantă.\n\n| Pantă (lățime × înălțime) | LONGi Hi-MO 6, 450 W (1.722 mm) | Trina Vertex S+, 475 W (1.762 mm) | LONGi Hi-MO 9, 495 W (1.800 mm) | Trina NEG18R.28, 520 W (1.961 mm) | Jinko 66HL4M-BDV, 630 W (2.382 mm) |\n|---|---|---|---|---|---|\n| **6 × 4 m** | 4 panouri · 1,80 kWp | 4 · 1,90 kWp | 4 · 1,98 kWp | 4 · 2,08 kWp | 4 · 2,52 kWp |\n| **8 × 5 m** | 12 · 5,40 kWp | 12 · 5,70 kWp | 12 · 5,94 kWp | 12 · 6,24 kWp | 6 · 3,78 kWp |\n| **10 × 5 m** | 15 · 6,75 kWp | 15 · 7,13 kWp | 14 · 6,93 kWp | 14 · 7,28 kWp | 9 · 5,67 kWp |\n| **12 × 6 m** | 24 · 10,80 kWp | 24 · 11,40 kWp | 24 · 11,88 kWp | 20 · 10,40 kWp | 18 · 11,34 kWp |\n\nCalcul: dimensiunile din fișele producătorilor și ipotezele de mai sus.\n\nCe se vede din tabel:\n\n- **La 5 m înălțime de pantă**, panourile de 1,72–1,96 m încap pe două rânduri, iar cele de 2,38 m pe unul singur. De aceea panoul mare pierde aproape jumătate din putere pe acoperișul de 8 × 5 m.\n- **La 6 × 4 m**, toate încap câte patru, iar panoul mare câștigă, pentru că fiecare dă mai mulți wați.\n- **La 12 × 6 m**, panoul de 1,96 m pierde un rând față de cele de 1,72–1,80 m și iese sub ele.\n\nRegula practică: înainte de a alege puterea panoului, măsurați înălțimea pantei (de la streașină la coamă, pe acoperiș) și împărțiți-o la lungimea panoului plus 2 cm. Numărul întreg de rânduri contează mai mult decât wații pe panou.\n\nCâte panouri vă trebuie după consum, nu după acoperiș, aflați din [tabelul cu numărul de panouri după factură](/ghid/cate-panouri-fotovoltaice-imi-trebuie-dupa-consum-factura-tabel-2026) sau din [calculatorul de panouri fotovoltaice](/calculator-panouri-fotovoltaice)."
+        },
+        {
+          "id": "portret-sau-peisaj",
+          "title": "Portret sau Peisaj: Cum Se Așază Panourile pe Acoperiș",
+          "content": "Portret înseamnă panoul cu latura lungă pe pantă, peisaj înseamnă latura lungă pe orizontală; pe casele din România se montează de obicei portret, dar pe pantele joase peisajul poate scoate un rând în plus.\n\nExemplu cu LONGi Hi-MO 6 (1.722 × 1.134 mm) pe o pantă utilă de 9 × 4 m:\n\n| Așezare | Pe lățime (9 m) | Pe înălțime (4 m) | Total |\n|---|---|---|---|\n| Portret | 7 panouri | 2 rânduri | 14 panouri |\n| Peisaj | 5 panouri | 3 rânduri | **15 panouri** |\n\nCalcul: 1.134 sau 1.722 mm plus 2 cm între panouri.\n\nCând alegeți peisaj:\n\n- pantă joasă și lată, unde un rând portret lasă mult loc gol sus;\n- acoperișuri cu ferestre de mansardă, unde panourile trebuie să ocolească golurile.\n\nCând rămâneți la portret:\n\n- structura e mai simplă, cu două șine orizontale pe rând;\n- zăpada alunecă mai ușor pe o latură lungă înclinată.\n\nIndiferent de așezare, clemele se pun doar în zonele de prindere indicate în manualul de instalare al producătorului; în afara lor, garanția panoului poate fi pierdută. Cereți instalatorului să vă spună pe ce zone prinde panoul ales."
+        },
+        {
+          "id": "panouri-mari-600w-pe-casa",
+          "title": "Panouri de 600 W pe Casă: Când Merită și Când Nu",
+          "content": "Panourile de 570–630 W merită pe casă doar când acoperișul are o pantă înaltă de cel puțin 4,8 m utili sau o terasă mare; pe pantele obișnuite de casă pierdeți un rând întreg și ieșiți cu mai puțini kWp.\n\nArgumente din fișe:\n\n- **Lungime 2.382–2.384 mm.** Un rând de panouri mari cere 2,4 m de pantă, două rânduri cer aproape 4,8 m.\n- **Greutate 32,4–33,7 kg pe panou.** Panoul se urcă și se manevrează pe acoperiș mai greu decât unul de 21–22 kg.\n- **Sticlă pe ambele fețe la ambele serii din tabel.** Sunt panouri bifaciale, care produc și pe spate când lumina se reflectă de pe sol sau de pe o terasă albă. Pe un acoperiș de țiglă, spatele nu primește aproape nimic.\n\nUnde se potrivesc:\n\n- **hale și acoperișuri industriale** cu suprafețe mari, unde contează numărul de panouri de montat;\n- **sisteme la sol**, unde spatele bifacial primește lumină reflectată;\n- **terase plate mari**, cu structură înclinată.\n\nPentru firme și hale, prețurile și pașii sunt în [ghidul sistemelor de 50, 100 și 250 kW pentru firme](/ghid/sistem-fotovoltaic-50-100-250-kw-firma-pret-suprafata-productie)."
+        },
+        {
+          "id": "suprafata-pe-kwp",
+          "title": "Câți m² Ocupă 1 kWp și Câți Wați Dă un m² de Panou",
+          "content": "Un kWp ocupă în 2026 între 4,1 și 4,5 m² de panou, iar un m² de panou dă 220–243 W, după fișele din tabel. Pe acoperiș, cu margini și spații, socotiți 5–5,5 m² pe kWp la acoperișul înclinat.\n\n| Model | W pe m² de panou | m² de panou pe kWp |\n|---|---|---|\n| AIKO Neostar 2P (485 W) | 243 W/m² | 4,1 m² |\n| LONGi Hi-MO 9 (495 W) | 243 W/m² | 4,1 m² |\n| Trina Vertex S+ NEG9R.28 (475 W) | 238 W/m² | 4,2 m² |\n| Trina Vertex S+ NEG18R.28 (520 W) | 234 W/m² | 4,3 m² |\n| Jinko Tiger Neo 66HL4M-BDV (630 W) | 233 W/m² | 4,3 m² |\n| LONGi Hi-MO 6 (450 W) | 230 W/m² | 4,3 m² |\n| JA Solar JAM54D40 LB (455 W) | 228 W/m² | 4,4 m² |\n| Trina Vertex N NEG19RC.20 (605 W) | 224 W/m² | 4,5 m² |\n| Jinko Tiger Neo 54HL4R-B (440 W) | 220 W/m² | 4,5 m² |\n\nCalcul: puterea maximă din fișă împărțită la suprafața panoului.\n\nWații pe m² sunt, practic, eficiența panoului: 243 W/m² înseamnă aproximativ 24,3% eficiență. Pe un acoperiș mic, un panou cu W/m² mare scoate mai mulți kWp din același loc.\n\nSuprafața brută pe acoperiș, cu margini și zone libere, pe tipuri de acoperiș și pe sistemele de 3, 5 și 10 kW, este în [ghidul sistemelor de 3, 5 și 10 kW](/ghid/sistem-fotovoltaic-3-5-10-kw-casa-pret-productie-amortizare-2026)."
+        },
+        {
+          "id": "grosime-rama-transport",
+          "title": "Grosime, Ramă și Transport: Ce Mai Contează la Dimensiuni",
+          "content": "Toate cele nouă serii din tabel au 30 mm grosime a ramei, deci grosimea nu face diferența între modele; contează lungimea la transport și greutatea la urcatul pe acoperiș.\n\n- **Grosime 30 mm** la toate panourile din tabel. Clemele de prindere se aleg pe grosimea ramei, deci la schimbarea unui panou vechi cu ramă de altă grosime se schimbă și clemele.\n- **Paletul.** Jinko livrează 36 de panouri pe palet la seria 54HL4R-B ([fișa Jinko](https://jinkosolar.com/uploads/JKM420-440N-54HL4R-B-F1.3-EN.pdf)), la fel Trina la Vertex S+ ([fișa Trina](https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf)). La 21–22 kg pe panou, un palet are în jur de 760–790 kg doar în panouri.\n- **Transportul.** Un panou de 1,72–1,80 m intră culcat într-o dubă obișnuită; unul de 2,38 m cere platformă sau dubă lungă.\n- **Panouri înlocuite peste ani.** Dacă un panou se strică după garanție, cel nou poate avea altă lungime. Pe același șir, instalatorul caută un model cu dimensiuni și curent apropiate, ca să nu schimbe structura și invertorul.\n\nPentru întreținerea panourilor după montaj, inclusiv iarna, vedeți [ghidul despre producția panourilor iarna](/ghid/productie-panouri-fotovoltaice-iarna-2026-pvgis-zapada-orientare)."
+        },
+        {
+          "id": "cere-oferta",
+          "title": "Cereți Oferte după Suprafața Acoperișului",
+          "content": "Pe instalatori-fotovoltaice.ro trimiteți o singură cerere, cu suprafața și poza acoperișului, și primiți oferte de la instalatori verificați din județul dumneavoastră, fără să sunați pe rând la firme.\n\nCe să treceți în cerere, ca oferta să vină pe dimensiunile reale:\n\n- **lățimea și înălțimea fiecărei pante** pe care vreți panouri (măsurate pe acoperiș, nu pe planul casei);\n- **orientarea** (sud, est, vest) și ce umbrește acoperișul;\n- **tipul acoperișului** (țiglă, tablă, terasă) și cam câți ani are;\n- **consumul anual** din factură, ca firma să potrivească numărul de panouri.\n\nCu aceste date, instalatorul alege panoul care încape cel mai bine: de multe ori un panou de 1,72–1,80 m pe o casă obișnuită și unul mare doar pe terase sau hale.\n\n[Cereți oferte gratuite pentru acoperișul dumneavoastră](/cere-oferta?segment=rezidential&sursa=ghid-dimensiuni-panouri)"
+        }
+      ],
+      "faq": [
+        {
+          "question": "Ce dimensiuni are un panou fotovoltaic în 2026?",
+          "answer": "Un panou fotovoltaic pentru casă, de 430–495 W, are 1.722–1.800 mm lungime, 1.134 mm lățime și 30 mm grosime, adică aproximativ 2 m². Panourile de 570–630 W au 2.382–2.384 × 1.134 mm. Cifrele sunt din fișele LONGi, Jinko, Trina, JA Solar și AIKO, citite pe 31.12.2026."
+        },
+        {
+          "question": "Cât cântărește un panou fotovoltaic?",
+          "answer": "Un panou fotovoltaic de casă cântărește 20,6–23,5 kg, iar unul de peste 570 W cântărește 32,4–33,7 kg, conform fișelor producătorilor. De exemplu, LONGi Hi-MO 6 de 450 W are 20,8 kg, iar Jinko Tiger Neo 66HL4M-BDV de 630 W are 32,4 kg."
+        },
+        {
+          "question": "Ce dimensiune are un panou fotovoltaic de 450 W?",
+          "answer": "Un panou de 450 W are 1.722–1.762 × 1.134 mm și 20,8–22 kg. LONGi Hi-MO 6 LR5-54HTH de 450 W măsoară 1.722 × 1.134 × 30 mm și cântărește 20,8 kg, după fișa LONGi."
+        },
+        {
+          "question": "Ce dimensiune are un panou fotovoltaic de 500 W?",
+          "answer": "Un panou de aproximativ 500 W are 1.800–1.961 × 1.134 mm. LONGi Hi-MO 9 (475–495 W) are 1.800 × 1.134 mm și 21,6 kg, iar Trina Vertex S+ NEG18R.28 (490–520 W) are 1.961 × 1.134 mm și 23,5 kg."
+        },
+        {
+          "question": "Câți m² ocupă un panou fotovoltaic?",
+          "answer": "Un panou fotovoltaic de casă ocupă 1,95–2,22 m², iar unul de peste 570 W ocupă 2,70 m². Pe acoperiș, cu margini și spații între panouri, socotiți 5–5,5 m² pe kWp la acoperișul înclinat."
+        },
+        {
+          "question": "Câte kg pe m² pun panourile fotovoltaice pe acoperiș?",
+          "answer": "Panourile pun 10,3–12,5 kg pe m² de suprafață acoperită, fără structura de montaj, adică aproximativ 0,10–0,12 kN/m². Încărcarea din zăpadă și vânt se calculează separat, după codurile CR 1-1-3/2012 și CR 1-1-4/2012."
+        },
+        {
+          "question": "Câte panouri fotovoltaice încap pe acoperiș?",
+          "answer": "Pe o pantă de 8 × 5 m încap 12 panouri de 1,72–1,96 m (5,4–6,2 kWp), cu 50 cm liberi pe margini și 2 cm între panouri. Panourile de 2,38 m încap doar 6 pe aceeași pantă, pentru că intră un singur rând."
+        },
+        {
+          "question": "Merită panourile de 600 W pe o casă?",
+          "answer": "Nu, pe majoritatea caselor nu merită: au 2,38 m lungime și 32–34 kg, iar pe o pantă de 5 m încape un singur rând, deci ieșiți cu mai puțini kWp decât cu panouri de 1,72–1,80 m. Se potrivesc pe hale, terase mari și sisteme la sol."
+        },
+        {
+          "question": "Ce grosime are un panou fotovoltaic?",
+          "answer": "Toate cele nouă serii analizate au 30 mm grosime a ramei, conform fișelor tehnice. Grosimea contează la alegerea clemelor de prindere, nu la producție."
+        },
+        {
+          "question": "De unde aflu dimensiunile exacte ale panoului din oferta mea?",
+          "answer": "Din fișa tehnică a modelului exact din ofertă, la rubrica „Mechanical Characteristics”, rândurile „Dimensions” și „Weight”. Cereți instalatorului codul complet al panoului (de exemplu LR5-54HTH-450M) și verificați fișa pe site-ul producătorului."
+        }
+      ],
+      "relatedSpecializations": [
+        "rezidential"
+      ],
+      "tags": [
+        "dimensionare",
+        "panouri-fotovoltaice-casa",
+        "tehnic",
+        "rezidential"
+      ]
     }
   ]
 }
